@@ -54,3 +54,10 @@ GitHub Actions also runs Turbo affected lint/typecheck/test on PRs (and web buil
 ### Web auth (optional locally)
 
 Copy `apps/web/.env.example` to `apps/web/.env` and set `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` to exercise the Account gate. See `supabase/README.md` for OTP email templates, provider stubs, and the custom auth domain plan.
+
+Built-in Supabase email is capped at 2 emails/hour. To unblock dogfood (Google Sign-In or Resend custom SMTP):
+
+```bash
+./scripts/supabase-auth-dogfood-wizard.sh
+```
+
