@@ -50,14 +50,13 @@ function shareForDetail(
 function bikeStylePriority(bikeStyle: BikeStyle) {
   if (bikeStyle === "Gravel") {
     return [
-      { if: "highway == motorway", multiply_by: "0" },
       { if: "road_class == MOTORWAY", multiply_by: "0" },
+      { if: "road_class == TRUNK", multiply_by: "0" },
       { if: "surface == PAVED", multiply_by: "0.25" },
       { if: "surface == ASPHALT", multiply_by: "0.25" },
     ];
   }
   return [
-    { if: "highway == motorway", multiply_by: "0" },
     { if: "road_class == MOTORWAY", multiply_by: "0" },
     { if: "road_class == TRACK", multiply_by: "0" },
     { if: "road_class == PATH", multiply_by: "0" },
@@ -82,6 +81,7 @@ function moodPriority(mood: Mood) {
       return [
         { if: "max_slope > 2", multiply_by: "1.25" },
         { if: "average_slope > 1.5", multiply_by: "1.15" },
+        { if: "road_class == CYCLEWAY", multiply_by: "1.1" },
       ];
     case "Easy":
       return [
@@ -89,12 +89,15 @@ function moodPriority(mood: Mood) {
         { if: "average_slope > 2", multiply_by: "0.55" },
         { if: "road_class == TRACK", multiply_by: "0" },
         { if: "road_class == PATH", multiply_by: "0" },
+        { if: "road_class == RESIDENTIAL", multiply_by: "1.15" },
+        { if: "road_class == CYCLEWAY", multiply_by: "1.25" },
       ];
     case "Scenic":
       return [
         { if: "road_class == MOTORWAY", multiply_by: "0" },
         { if: "road_class == TRUNK", multiply_by: "0.45" },
-        { if: "road_environment == RURAL", multiply_by: "1.15" },
+        { if: "road_class == CYCLEWAY", multiply_by: "1.2" },
+        { if: "road_class == TERTIARY", multiply_by: "1.1" },
       ];
   }
 }
@@ -181,8 +184,15 @@ export function createGraphHopperRouter(options: {
       }
 
       if (!response.ok) {
+        let detail = "";
+        try {
+          const errorBody = (await response.json()) as { message?: string };
+          detail = errorBody.message ? `: ${errorBody.message}` : "";
+        } catch {
+          detail = "";
+        }
         throw new RouterUnavailableError(
-          `GraphHopper responded ${response.status}`,
+          `GraphHopper responded ${response.status}${detail}`,
         );
       }
 
