@@ -22,6 +22,9 @@ graphhopper:
   graph.elevation.provider: srtm
   graph.elevation.cache_dir: /data/ele_cache
   graph.elevation.dataaccess: RAM_STORE
+  graph.elevation.interpolate: bilinear
+  graph.elevation.edge_smoothing: ramer
+  graph.elevation.edge_smoothing.ramer.max_elevation: 5
 
   prepare.min_network_size: 200
   prepare.subnetworks.threads: 1

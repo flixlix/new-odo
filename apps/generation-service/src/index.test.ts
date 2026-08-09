@@ -367,6 +367,7 @@ describe("generation-service seam 1", () => {
     expect(posted).toMatchObject({ elevation: true });
     expect(result.distanceMeters).toBe(49_500);
     expect(result.elevation).toEqual([40, 120, 40]);
+    expect(result.climbMeters).toBe(80);
     expect(result.details?.primaryRoadShare).toBeCloseTo(0.5);
   });
 

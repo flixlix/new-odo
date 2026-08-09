@@ -1,4 +1,5 @@
 import type { BikeStyle, Mood } from "@odo-bike/domain";
+import { climbMetersFromElevation } from "./climb-meters.js";
 import {
   RouterUnavailableError,
   type LoopRouter,
@@ -215,7 +216,7 @@ export function createGraphHopperRouter(options: {
         geometry: { type: "LineString", coordinates },
         elevation,
         distanceMeters: Math.round(path.distance ?? 0),
-        climbMeters: Math.round(path.ascend ?? 0),
+        climbMeters: climbMetersFromElevation(elevation),
         durationSeconds: Math.round((path.time ?? 0) / 1000),
         details: pathDetails(path, coordinates.length),
       };

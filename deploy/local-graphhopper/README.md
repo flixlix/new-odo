@@ -56,7 +56,8 @@ First elevated import downloads SRTM tiles into `data/ele_cache` and can take se
 ## Config notes
 
 - `config.yml` enables **bike / racingbike / mtb** CH profiles (with `bike_elevation.json`) and ignores motorway/trunk on import.
-- Elevation uses GraphHopper’s **SRTM** provider for local dogfood (`average_slope` / `max_slope` encoded). Production ADR-0005 still targets Copernicus GLO-30 on the always-on host.
+- Elevation uses GraphHopper’s **SRTM** provider for local dogfood (`average_slope` / `max_slope` encoded), with **ramer** edge smoothing so DEM noise doesn’t inflate climb. Production ADR-0005 still targets Copernicus GLO-30 on the always-on host.
+- Generation-service climb uses ~8 m hysteresis on the elevation profile (Strava-like for DEM / non-barometric sources) instead of raw GraphHopper `ascend`.
 - Point generation-service at this box with `GRAPHHOPPER_URL=http://127.0.0.1:8989`.
 
 ## Out of scope here
