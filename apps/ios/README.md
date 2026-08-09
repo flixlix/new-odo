@@ -5,7 +5,8 @@ Native SwiftUI app for odo. Outside the JS Turbo graph — open `Odo.xcodeproj` 
 - Bundle ID: `com.odo.bike`
 - Delivery: App Store Connect + TestFlight via **manual** archive/upload (ADR-0004). No CI → TestFlight in this plan.
 - Generate API: `ODO_GENERATE_BASE_URL` (default `http://localhost:8787`); dogfood JWT `dev-local` when unsigned-in
-- MapLibre Native + shared Kinetic style is the Preview target (ADR-0003); this shell draws the Preview path until the MapLibre package is wired in Xcode
+- MapLibre Native via SPM (`maplibre-gl-native-distribution`); Kinetic style bundled at `Odo/Resources/kinetic.json` (ADR-0003)
+- Optional Supabase: set `ODOSupabaseURL` + `ODOSupabaseAnonKey` in `Odo/Info.plist` for Account sync / migrate-on-signup against RLS
 
 ## TestFlight (manual)
 

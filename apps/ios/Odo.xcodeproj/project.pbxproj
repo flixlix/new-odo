@@ -20,6 +20,9 @@
 		B101A007A001A001A001A007 /* OdoGpxExport.swift in Sources */ = {isa = PBXBuildFile; fileRef = F101A007A001A001A001A007 /* OdoGpxExport.swift */; };
 		B101A008A001A001A001A008 /* OdoAppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F101A008A001A001A001A008 /* OdoAppModel.swift */; };
 		B101A009A001A001A001A009 /* OdoScreens.swift in Sources */ = {isa = PBXBuildFile; fileRef = F101A009A001A001A001A009 /* OdoScreens.swift */; };
+		B101A00AA001A001A001A00A /* MapPreviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F101A00AA001A001A001A00A /* MapPreviewView.swift */; };
+		B101A00BB001A001A001A00B /* kinetic.json in Resources */ = {isa = PBXBuildFile; fileRef = F101A00BB001A001A001A00B /* kinetic.json */; };
+		B1MAPLIBREPRODUCT0000001 /* MapLibre in Frameworks */ = {isa = PBXBuildFile; productRef = B1MAPLIBREPACKAGEREF0001 /* MapLibre */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -37,6 +40,9 @@
 		F101A007A001A001A001A007 /* OdoGpxExport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OdoGpxExport.swift; sourceTree = "<group>"; };
 		F101A008A001A001A001A008 /* OdoAppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OdoAppModel.swift; sourceTree = "<group>"; };
 		F101A009A001A001A001A009 /* OdoScreens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OdoScreens.swift; sourceTree = "<group>"; };
+		F101A00AA001A001A001A00A /* MapPreviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapPreviewView.swift; sourceTree = "<group>"; };
+		F101A00BB001A001A001A00B /* kinetic.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = kinetic.json; sourceTree = "<group>"; };
+		C0INFOPLIST00000000000001 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -44,6 +50,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				B1MAPLIBREPRODUCT0000001 /* MapLibre in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -68,6 +75,8 @@
 				A201A004A001A001A001A004 /* Generate */,
 				A201A005A001A001A001A005 /* Export */,
 				A201A006A001A001A001A006 /* Views */,
+				A201A007A001A001A001A007 /* Resources */,
+				C0INFOPLIST00000000000001 /* Info.plist */,
 				F101A008A001A001A001A008 /* OdoAppModel.swift */,
 				12B884A4F30545938A5C9EC8 /* OdoApp.swift */,
 				233BF025C4DE413F88171CFC /* ContentView.swift */,
@@ -138,8 +147,17 @@
 			isa = PBXGroup;
 			children = (
 				F101A009A001A001A001A009 /* OdoScreens.swift */,
+				F101A00AA001A001A001A00A /* MapPreviewView.swift */,
 			);
 			path = Views;
+			sourceTree = "<group>";
+		};
+		A201A007A001A001A001A007 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				F101A00BB001A001A001A00B /* kinetic.json */,
+			);
+			path = Resources;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -158,6 +176,9 @@
 			dependencies = (
 			);
 			name = Odo;
+			packageProductDependencies = (
+				B1MAPLIBREPACKAGEREF0001 /* MapLibre */,
+			);
 			productName = Odo;
 			productReference = 814C7E3869B643FAA3B7C7C7 /* Odo.app */;
 			productType = "com.apple.product-type.application";
@@ -186,6 +207,9 @@
 				Base,
 			);
 			mainGroup = 2A38D6B2C3214348AB583FCF;
+			packageReferences = (
+				B1MAPLIBREPKG00000000001 /* XCRemoteSwiftPackageReference "maplibre-gl-native-distribution" */,
+			);
 			productRefGroup = 3F9464D5815C43059F97300B /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
@@ -201,6 +225,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				25D31E45FEB14A32B61BCD10 /* Assets.xcassets in Resources */,
+				B101A00BB001A001A001A00B /* kinetic.json in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -223,6 +248,7 @@
 				B101A007A001A001A001A007 /* OdoGpxExport.swift in Sources */,
 				B101A008A001A001A001A008 /* OdoAppModel.swift in Sources */,
 				B101A009A001A001A001A009 /* OdoScreens.swift in Sources */,
+				B101A00AA001A001A001A00A /* MapPreviewView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -267,10 +293,8 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;
-				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = odo;
-				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
-				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Odo/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -293,10 +317,8 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;
-				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = odo;
-				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
-				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Odo/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -334,6 +356,25 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		B1MAPLIBREPKG00000000001 /* XCRemoteSwiftPackageReference "maplibre-gl-native-distribution" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/maplibre/maplibre-gl-native-distribution";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 6.11.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		B1MAPLIBREPACKAGEREF0001 /* MapLibre */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = B1MAPLIBREPKG00000000001 /* XCRemoteSwiftPackageReference "maplibre-gl-native-distribution" */;
+			productName = MapLibre;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 4CEAE9F5422D4BCF84E22179 /* Project object */;
 }

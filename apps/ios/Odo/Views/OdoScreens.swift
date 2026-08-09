@@ -40,32 +40,8 @@ struct PreviewMapCanvas: View {
 
     var body: some View {
         ZStack(alignment: .bottomLeading) {
-            RoundedRectangle(cornerRadius: 0)
-                .fill(
-                    LinearGradient(
-                        colors: [Color.Odo.surface, Color.Odo.paper],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
-            if let geometry {
-                Path { path in
-                    let points = geometry.coordinates
-                    guard let first = points.first else { return }
-                    path.move(to: project(first, in: points))
-                    for point in points.dropFirst() {
-                        path.addLine(to: project(point, in: points))
-                    }
-                }
-                .stroke(Color.Odo.ink, style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
-                .padding(24)
-                .accessibilityLabel("Preview path")
-            } else {
-                Text("Generate to draw a Kinetic Preview path.")
-                    .foregroundStyle(Color.Odo.muted)
-                    .padding(24)
-            }
-            Text("Preview path · Start \(String(format: "%.2f", start.latitude)), \(String(format: "%.2f", start.longitude)) · MapLibre Native + Kinetic style next in Xcode")
+            MapPreviewView(geometry: geometry, start: start)
+            Text("MapLibre Native + Kinetic daylight style. © OpenStreetMap © OpenFreeMap.")
                 .font(.caption2.monospaced())
                 .foregroundStyle(Color.Odo.muted)
                 .padding(12)
@@ -73,20 +49,6 @@ struct PreviewMapCanvas: View {
         .frame(maxWidth: .infinity)
         .frame(height: 280)
         .accessibilityLabel("Preview map")
-    }
-
-    private func project(_ coordinate: [Double], in all: [[Double]]) -> CGPoint {
-        let lons = all.map { $0[0] }
-        let lats = all.map { $0[1] }
-        let minLon = lons.min() ?? coordinate[0]
-        let maxLon = lons.max() ?? coordinate[0]
-        let minLat = lats.min() ?? coordinate[1]
-        let maxLat = lats.max() ?? coordinate[1]
-        let width = max(maxLon - minLon, 0.0001)
-        let height = max(maxLat - minLat, 0.0001)
-        let x = (coordinate[0] - minLon) / width
-        let y = 1 - ((coordinate[1] - minLat) / height)
-        return CGPoint(x: x * 280 + 20, y: y * 200 + 20)
     }
 }
 
