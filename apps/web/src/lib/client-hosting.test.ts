@@ -8,7 +8,6 @@ import {
   MARKETING_APEX_HOSTNAME,
   PRODUCT_WEB_HOSTNAME,
   VERCEL_PRODUCT_WEB_ENV_KEYS,
-  isVercelProductWebEnvKey,
 } from "./client-hosting";
 
 const webRoot = join(dirname(fileURLToPath(import.meta.url)), "../..");
@@ -33,8 +32,7 @@ describe("client hosting contract (ADR-0004)", () => {
       "VITE_SUPABASE_ANON_KEY",
       "VITE_GENERATE_BASE_URL",
     ]);
-    expect(isVercelProductWebEnvKey("VITE_GENERATE_BASE_URL")).toBe(true);
-    expect(isVercelProductWebEnvKey("GRAPHHOPPER_URL")).toBe(false);
+    expect(VERCEL_PRODUCT_WEB_ENV_KEYS).not.toContain("GRAPHHOPPER_URL");
   });
 
   it("wires apps/web vercel.json for a dedicated Vite SPA project", () => {

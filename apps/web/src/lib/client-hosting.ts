@@ -8,11 +8,3 @@ export const VERCEL_PRODUCT_WEB_ENV_KEYS = [
   "VITE_SUPABASE_ANON_KEY",
   "VITE_GENERATE_BASE_URL",
 ] as const;
-
-export type VercelProductWebEnvKey = (typeof VERCEL_PRODUCT_WEB_ENV_KEYS)[number];
-
-export function isVercelProductWebEnvKey(
-  key: string,
-): key is VercelProductWebEnvKey {
-  return (VERCEL_PRODUCT_WEB_ENV_KEYS as readonly string[]).includes(key);
-}

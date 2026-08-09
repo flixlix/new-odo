@@ -18,10 +18,8 @@ Dashboard project: **`odo-web`** (Git-connected to this repo).
 | --- | --- |
 | Root Directory | `apps/web` |
 | Framework | Vite (see `vercel.json`) |
-| Install | `pnpm install --filter @odo-bike/web...` |
-| Build | `pnpm turbo run build --filter=@odo-bike/web` |
+| Install / Build / Ignore | From `vercel.json` (Turborepo filtered install + turbo build/ignore; Vercel runs these against the monorepo root) |
 | Output | `dist` |
-| Ignored Build Step | `npx turbo-ignore @odo-bike/web` |
 | Production branch | `main` → Production |
 | Pull requests | Preview deployments |
 
