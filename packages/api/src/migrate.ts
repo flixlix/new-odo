@@ -13,7 +13,7 @@ import type {
   SyncedRoute,
 } from "./sync.js";
 
-export type LocalRouteDraft = {
+export type LocalSavedRoute = {
   name: string;
   favorite: boolean;
   creationKind: RouteCreationKind;
@@ -26,7 +26,7 @@ export type LocalRouteDraft = {
 
 export type MigrateLocalStateInput = {
   preferences: Preferences;
-  routes: LocalRouteDraft[];
+  routes: LocalSavedRoute[];
 };
 
 export type MigrateLocalStatePlan = {

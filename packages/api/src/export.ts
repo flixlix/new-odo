@@ -12,7 +12,6 @@ import type {
   CreateRouteInput,
   RiderSyncStore,
   SyncedRoute,
-  UpdateRouteInput,
 } from "./sync.js";
 
 export type ExportSource =
@@ -64,16 +63,6 @@ export function applyExportStatus<
   };
 }
 
-export function exportStatusPatch(
-  kind: ExportKind,
-  at = new Date().toISOString(),
-): UpdateRouteInput {
-  return {
-    lastExportKind: kind,
-    lastExportedAt: at,
-  };
-}
-
 export async function exportRouteGpxPersistFirst(
   store: RiderSyncStore,
   source: ExportSource,
@@ -114,10 +103,20 @@ export async function exportRouteGpxPersistFirst(
     elevation,
   });
 
-  const updated = await store.updateRoute(
-    route.id,
-    exportStatusPatch("gpx", at),
+  const status = applyExportStatus(
+    {
+      lastExportedAt: route.lastExportedAt,
+      lastExportKind: route.lastExportKind,
+      updatedAt: route.updatedAt,
+    },
+    "gpx",
+    at,
   );
+
+  const updated = await store.updateRoute(route.id, {
+    lastExportedAt: status.lastExportedAt,
+    lastExportKind: status.lastExportKind,
+  });
 
   return { route: updated, gpx };
 }

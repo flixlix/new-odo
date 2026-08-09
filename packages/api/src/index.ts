@@ -33,7 +33,6 @@ export { toGpx, type GpxRouteInput } from "./gpx.js";
 export {
   applyExportStatus,
   exportRouteGpxPersistFirst,
-  exportStatusPatch,
   planExportPersistFirst,
   type ExportSource,
   type PersistFirstPlan,
@@ -41,7 +40,7 @@ export {
 export {
   migrateLocalState,
   planMigrateLocalState,
-  type LocalRouteDraft,
+  type LocalSavedRoute,
   type MigrateLocalStateInput,
   type MigrateLocalStatePlan,
 } from "./migrate.js";

@@ -60,8 +60,8 @@ enum OdoExportPersistFirst {
             creationKind: .loop,
             start: start,
             mood: mood,
-            lastExportedAt: at,
-            lastExportKind: .gpx,
+            lastExportedAt: nil,
+            lastExportKind: nil,
             createdAt: at,
             updatedAt: at,
             geometry: preview.geometry,
@@ -75,7 +75,13 @@ enum OdoExportPersistFirst {
             geometry: route.geometry,
             elevation: route.elevation
         )
-        return (route, gpx)
+        var exported = route
+        exported.lastExportedAt = at
+        exported.lastExportKind = .gpx
+        exported.updatedAt = at
+        routes[0] = exported
+        store.routes = routes
+        return (exported, gpx)
     }
 
     static func exportExisting(
@@ -87,16 +93,16 @@ enum OdoExportPersistFirst {
         guard let index = routes.firstIndex(where: { $0.id == routeId }) else {
             throw OdoGenerateClientError.unavailable("Route not found")
         }
-        routes[index].lastExportedAt = at
-        routes[index].lastExportKind = .gpx
-        routes[index].updatedAt = at
-        store.routes = routes
         let route = routes[index]
         let gpx = OdoGpx.serialize(
             name: route.name,
             geometry: route.geometry,
             elevation: route.elevation
         )
-        return (route, gpx)
+        routes[index].lastExportedAt = at
+        routes[index].lastExportKind = .gpx
+        routes[index].updatedAt = at
+        store.routes = routes
+        return (routes[index], gpx)
     }
 }

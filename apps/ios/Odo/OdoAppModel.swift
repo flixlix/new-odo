@@ -17,7 +17,6 @@ final class OdoAppModel: ObservableObject {
     @Published var generating = false
     @Published var exportRouteId: String?
     @Published var showExportSheet = false
-    @Published var exportingFromPreview = false
     @Published var email = ""
     @Published var otpCode = ""
     @Published var otpSent = false
@@ -129,41 +128,50 @@ final class OdoAppModel: ObservableObject {
     }
 
     func openExportFromPreview() {
-        exportingFromPreview = true
-        exportRouteId = nil
+        guard let preview, let previewMood else {
+            errorMessage = "Generate a Preview before Export."
+            return
+        }
+        let name = routeName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let now = ISO8601DateFormatter().string(from: Date())
+        let route = OdoLocalRoute(
+            id: UUID().uuidString,
+            name: name.isEmpty ? "\(previewMood.rawValue) loop" : name,
+            favorite: false,
+            creationKind: .loop,
+            start: Self.dogfoodStart,
+            mood: previewMood,
+            lastExportedAt: nil,
+            lastExportKind: nil,
+            createdAt: now,
+            updatedAt: now,
+            geometry: preview.geometry,
+            elevation: preview.elevation
+        )
+        var next = localStore.routes
+        next.insert(route, at: 0)
+        localStore.routes = next
+        routes = next
+        exportRouteId = route.id
         showExportSheet = true
+        statusMessage = "Route saved. Cancel keeps it; Prepare GPX when ready."
     }
 
     func openExportFromLibrary(_ route: OdoLocalRoute) {
-        exportingFromPreview = false
         exportRouteId = route.id
         showExportSheet = true
     }
 
     func confirmExportGpx() -> URL? {
         do {
-            let result: (route: OdoLocalRoute, gpx: String)
-            if exportingFromPreview {
-                guard let preview, let previewMood else {
-                    errorMessage = "Preview is gone — generate again before Export."
-                    return nil
-                }
-                let name = routeName.trimmingCharacters(in: .whitespacesAndNewlines)
-                result = OdoExportPersistFirst.exportPreview(
-                    store: localStore,
-                    name: name.isEmpty ? "\(previewMood.rawValue) loop" : name,
-                    mood: previewMood,
-                    start: Self.dogfoodStart,
-                    preview: preview
-                )
-            } else if let exportRouteId {
-                result = try OdoExportPersistFirst.exportExisting(
-                    store: localStore,
-                    routeId: exportRouteId
-                )
-            } else {
+            guard let exportRouteId else {
+                errorMessage = "Export needs a saved Route first."
                 return nil
             }
+            let result = try OdoExportPersistFirst.exportExisting(
+                store: localStore,
+                routeId: exportRouteId
+            )
             routes = localStore.routes
             statusMessage = "Exported “\(result.route.name)” as GPX. Route stays saved."
             let url = FileManager.default.temporaryDirectory
@@ -232,7 +240,11 @@ final class OdoAppModel: ObservableObject {
             sessionStore.session = next
             session = next
             await migrateIfNeeded()
-            statusMessage = "Signed in. Local Preferences and Routes migrated when present."
+            if accountSync == nil {
+                statusMessage = "Signed in. Local Preferences/Routes ready to migrate when Supabase sync is configured."
+            } else {
+                statusMessage = "Signed in. Local Preferences and Routes migrated when present."
+            }
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -251,8 +263,6 @@ final class OdoAppModel: ObservableObject {
                     localStore.routes = pulled
                 }
                 routes = localStore.routes
-            } else {
-                statusMessage = "Account ready. Wire Supabase sync to upload local Routes."
             }
         } catch {
             errorMessage = error.localizedDescription

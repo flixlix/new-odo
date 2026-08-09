@@ -298,13 +298,29 @@ describe("@odo-bike/web shell", () => {
     });
     fireEvent.click(within(saveSection).getByRole("button", { name: "Export" }));
 
+    await waitFor(async () => {
+      const routes = await syncStore.listRoutes();
+      expect(routes).toHaveLength(1);
+      expect(routes[0]?.name).toBe("Export me");
+      expect(routes[0]?.lastExportKind).toBeNull();
+    });
+
     const sheet = await screen.findByRole("dialog", { name: "Export Route" });
     expect(within(sheet).getByText(/No Connection required/i)).toBeTruthy();
     expect(
       within(sheet).getByText(/Deep Strava or Garmin publish is not/i),
     ).toBeTruthy();
 
-    fireEvent.click(within(sheet).getByRole("button", { name: "Download GPX" }));
+    fireEvent.click(within(sheet).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog", { name: "Export Route" })).toBeNull();
+    });
+    expect((await syncStore.listRoutes())[0]?.name).toBe("Export me");
+
+    const library = screen.getByLabelText("Route library");
+    fireEvent.click(within(library).getByRole("button", { name: "Export" }));
+    const sheetAgain = await screen.findByRole("dialog", { name: "Export Route" });
+    fireEvent.click(within(sheetAgain).getByRole("button", { name: "Download GPX" }));
 
     await waitFor(async () => {
       const routes = await syncStore.listRoutes();

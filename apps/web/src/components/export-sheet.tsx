@@ -33,8 +33,8 @@ export function ExportSheet({
             Export
           </h2>
           <p className="text-sm text-muted-foreground">
-            Persist “{routeLabel}” as an odo Route, then download GPX. No
-            Connection required.
+            “{routeLabel}” is already saved as an odo Route. Download GPX next.
+            Cancel keeps the Route. No Connection required.
           </p>
         </div>
         <div className="flex flex-col gap-2">
@@ -65,6 +65,4 @@ export function ExportSheet({
   );
 }
 
-export type ExportTarget =
-  | { kind: "preview"; routeName: string }
-  | { kind: "library"; route: SyncedRoute };
+export type ExportTarget = { kind: "library"; route: SyncedRoute };

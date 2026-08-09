@@ -65,7 +65,7 @@ struct PreviewMapCanvas: View {
                     .foregroundStyle(Color.Odo.muted)
                     .padding(24)
             }
-            Text("MapLibre Native + Kinetic style · Start \(String(format: "%.2f", start.latitude)), \(String(format: "%.2f", start.longitude))")
+            Text("Preview path · Start \(String(format: "%.2f", start.latitude)), \(String(format: "%.2f", start.longitude)) · MapLibre Native + Kinetic style next in Xcode")
                 .font(.caption2.monospaced())
                 .foregroundStyle(Color.Odo.muted)
                 .padding(12)
@@ -97,7 +97,7 @@ struct ExportSheetView: View {
     var body: some View {
         NavigationStack {
             VStack(alignment: .leading, spacing: 16) {
-                Text("Export persists an odo Route first, then shares GPX. No Connection required.")
+                Text("Export already saved an odo Route. Download/share GPX next. No Connection required. Cancel keeps the Route.")
                     .foregroundStyle(Color.Odo.muted)
                 Text("GPX is the reliability floor. Deep Strava or Garmin publish is not part of this Export.")
                     .font(.caption)

@@ -244,35 +244,42 @@ export function AppShell({ syncStore: injectedStore }: AppShellProps = {}) {
     });
   }
 
+  async function onOpenExportFromPreview() {
+    if (!localPreview || !syncStore || !canUseLibrary) {
+      return;
+    }
+    const name = routeName.trim() || defaultRouteName(mood);
+    setExportMessage(null);
+    setLibraryError(null);
+    await mutateLibrary(async (store) => {
+      await store.ensureRider();
+      const created = await store.createRoute({
+        name,
+        creationKind: "loop",
+        start: localPreview.start,
+        mood: localPreview.mood,
+        geometry: localPreview.preview.geometry,
+      });
+      setExportTarget({ kind: "library", route: created });
+    });
+  }
+
   async function onConfirmExportGpx() {
     if (!exportTarget || !syncStore || !canUseLibrary) {
       return;
     }
-    if (exportTarget.kind === "preview" && !localPreview) {
-      setLibraryError("Preview is gone — generate again before Export.");
+    if (exportTarget.kind !== "library") {
+      setLibraryError("Export needs a saved Route first.");
       setExportTarget(null);
       return;
     }
     setExportMessage(null);
     await mutateLibrary(async (store) => {
       await store.ensureRider();
-      const source =
-        exportTarget.kind === "preview"
-          ? {
-              kind: "preview" as const,
-              name: exportTarget.routeName.trim() || defaultRouteName(mood),
-              creationKind: "loop" as const,
-              start: localPreview!.start,
-              mood: localPreview!.mood,
-              geometry: localPreview!.preview.geometry,
-              elevation: localPreview!.preview.elevation,
-            }
-          : {
-              kind: "existing" as const,
-              routeId: exportTarget.route.id,
-            };
-
-      const { route, gpx } = await exportRouteGpxPersistFirst(store, source);
+      const { route, gpx } = await exportRouteGpxPersistFirst(store, {
+        kind: "existing",
+        routeId: exportTarget.route.id,
+      });
       downloadTextFile(gpxFilename(route.name), gpx);
       setExportMessage(
         `Exported “${route.name}” as GPX. Route stays in your library.`,
@@ -417,18 +424,15 @@ export function AppShell({ syncStore: injectedStore }: AppShellProps = {}) {
                   variant="outline"
                   disabled={libraryBusy}
                   onClick={() => {
-                    setExportMessage(null);
-                    setExportTarget({
-                      kind: "preview",
-                      routeName: routeName.trim() || defaultRouteName(mood),
-                    });
+                    void onOpenExportFromPreview();
                   }}
                 >
                   Export
                 </Button>
                 <p className="basis-full text-xs text-muted-foreground">
                   Preview stays on this device until you save or Export. Export
-                  persists a Route first, then offers GPX.
+                  persists a Route first, then offers GPX. Cancel keeps the
+                  Route.
                 </p>
               </section>
             ) : null}
@@ -480,11 +484,7 @@ export function AppShell({ syncStore: injectedStore }: AppShellProps = {}) {
 
         <ExportSheet
           open={Boolean(exportTarget)}
-          routeLabel={
-            exportTarget?.kind === "library"
-              ? exportTarget.route.name
-              : (exportTarget?.routeName ?? "")
-          }
+          routeLabel={exportTarget?.route.name ?? ""}
           busy={libraryBusy}
           onClose={() => {
             setExportTarget(null);
