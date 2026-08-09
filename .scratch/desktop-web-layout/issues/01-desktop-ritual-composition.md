@@ -23,7 +23,7 @@ The answer should name the chosen composition, sketch how Mood / distance·bike 
 
 **First viewport (signed-in, no Preview):** Place waiting — map centered on Start plus one short quiet cue (e.g. “Generate a loop back to Start”). Not an instructional checklist and not a bare void.
 
-**Deferred from this ticket:** Library / Connections / Account / Preferences chrome placement → [Secondary surfaces framing](./03-secondary-surfaces-framing.md). Sticky/docked ritual behavior remains map fog until the draft spec.
+**Deferred from this ticket:** Library / Connections / Account chrome placement → [Secondary surfaces framing](./03-secondary-surfaces-framing.md). Preferences surface/entry rules → [Preferences vs ritual controls](./02-preferences-vs-ritual-controls.md). Sticky/docked ritual behavior remains map fog until the draft spec.
 
 ### Asset
 
