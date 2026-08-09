@@ -523,6 +523,149 @@
         font-size: 1.45rem;
         letter-spacing: -0.03em;
       }
+      .b-foundations {
+        width: min(1100px, 100%);
+        margin: 1.25rem auto 0;
+        padding: 1.25rem 1.35rem 1.4rem;
+        background: #fffdf8;
+        border: 1px solid #d5d0c6;
+        border-radius: 12px;
+        font-family: "Outfit", sans-serif;
+        color: #141413;
+      }
+      .b-foundations h3 {
+        margin: 0 0 0.35rem;
+        font-family: "Syne", sans-serif;
+        font-size: 1.25rem;
+        letter-spacing: -0.03em;
+      }
+      .b-foundations .lede {
+        margin: 0 0 1rem;
+        color: #5c5952;
+        font-size: 0.9rem;
+        max-width: 40rem;
+      }
+      .b-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1rem;
+      }
+      .b-card {
+        border: 1px solid #e2ddd3;
+        border-radius: 8px;
+        padding: 0.85rem 0.9rem;
+        background: #f7f5f0;
+      }
+      .b-card h4 {
+        margin: 0 0 0.55rem;
+        font: 500 0.68rem/1 "IBM Plex Mono", monospace;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #8a857c;
+      }
+      .b-type-sample {
+        margin: 0.35rem 0;
+      }
+      .b-type-sample .t-display {
+        font-family: "Syne", sans-serif;
+        font-weight: 700;
+        font-size: 1.6rem;
+        letter-spacing: -0.04em;
+      }
+      .b-type-sample .t-body {
+        font-size: 0.95rem;
+      }
+      .b-type-sample .t-mono {
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 0.75rem;
+        letter-spacing: 0.04em;
+        color: #5c5952;
+      }
+      .b-swatches {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+      }
+      .b-swatch-item {
+        width: 64px;
+      }
+      .b-swatch-item .chip {
+        height: 36px;
+        border-radius: 6px;
+        border: 1px solid rgba(0, 0, 0, 0.08);
+      }
+      .b-swatch-item span {
+        display: block;
+        margin-top: 0.25rem;
+        font: 400 0.65rem/1.2 "IBM Plex Mono", monospace;
+        color: #5c5952;
+      }
+      .b-space-row {
+        display: flex;
+        align-items: end;
+        gap: 0.45rem;
+        height: 48px;
+      }
+      .b-space-row i {
+        display: block;
+        background: #141413;
+        width: 8px;
+      }
+      .b-comp-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        align-items: center;
+      }
+      .b-btn-primary {
+        border: 0;
+        border-radius: 4px;
+        padding: 0.7rem 1rem;
+        background: #141413;
+        color: #f7f5f0;
+        font: 700 0.85rem/1 "Syne", sans-serif;
+        text-transform: uppercase;
+        letter-spacing: -0.02em;
+      }
+      .b-btn-secondary {
+        border: 1px solid #cfc9bd;
+        border-radius: 4px;
+        padding: 0.7rem 0.9rem;
+        background: #fffdf8;
+        color: #141413;
+        font: 500 0.75rem/1 "IBM Plex Mono", monospace;
+      }
+      .b-btn-ghost {
+        border: 1px solid #d5d0c6;
+        border-radius: 4px;
+        padding: 0.65rem 0.85rem;
+        background: transparent;
+        color: #141413;
+        font: 600 0.85rem/1 "Outfit", sans-serif;
+      }
+      .b-mood-mini {
+        display: inline-block;
+        padding: 0.55rem 0.7rem;
+        border: 1px solid #d5d0c6;
+        border-radius: 4px;
+        background: #fffdf8;
+        font-weight: 600;
+        font-size: 0.85rem;
+      }
+      .b-mood-mini.on {
+        background: #d8f000;
+        border-color: #d8f000;
+      }
+      .b-motion li {
+        margin: 0.25rem 0;
+        font-size: 0.85rem;
+        color: #3f3c36;
+      }
+      @media (max-width: 900px) {
+        .b-grid {
+          grid-template-columns: 1fr;
+        }
+      }
 
       /* ========== C — Soft contour ========== */
       .c-shell {
@@ -808,23 +951,81 @@
               <p style="margin: 0.5rem 0 0; color: #5c5952; max-width: 28rem">
                 Same kinetic structure in daylight: quiet brand chrome, Mood rail, mono readouts, one sharp accent.
               </p>
-              <div class="a-token" style="margin-top: 1.2rem; color: #5c5952">
-                <div class="swatch" style="background: #f7f5f0"></div><div>Paper · base</div>
-              </div>
-              <div class="a-token" style="color: #5c5952">
-                <div class="swatch" style="background: #d8f000"></div><div>Signal lime · selection</div>
-              </div>
-              <div class="a-token" style="color: #5c5952">
-                <div class="swatch" style="background: #141413"></div><div>Ink · primary CTA</div>
-              </div>
-              <p style="margin: 1rem 0 0; font-size: 0.88rem; color: #8a857c">
-                Type: Syne (marks/CTA) + Outfit + IBM Plex Mono · Spacing: tight 4/8/12 · Brand weight like C
-              </p>
             </div>
           </div>
+
+          <div class="b-foundations">
+            <h3>Foundations to lock (not full component library)</h3>
+            <p class="lede">
+              Rough screens above; this board is the design-system slice for the build-ready plan — tokens + core controls only.
+            </p>
+            <div class="b-grid">
+              <div class="b-card">
+                <h4>Color</h4>
+                <div class="b-swatches">
+                  <div class="b-swatch-item"><div class="chip" style="background:#f7f5f0"></div><span>paper</span></div>
+                  <div class="b-swatch-item"><div class="chip" style="background:#fffdf8"></div><span>surface</span></div>
+                  <div class="b-swatch-item"><div class="chip" style="background:#141413"></div><span>ink</span></div>
+                  <div class="b-swatch-item"><div class="chip" style="background:#d8f000"></div><span>signal</span></div>
+                  <div class="b-swatch-item"><div class="chip" style="background:#5c5952"></div><span>muted</span></div>
+                  <div class="b-swatch-item"><div class="chip" style="background:#d5d0c6"></div><span>line</span></div>
+                </div>
+              </div>
+              <div class="b-card">
+                <h4>Type</h4>
+                <div class="b-type-sample">
+                  <div class="t-display">odo / Generate</div>
+                  <div class="t-body">Pick a Mood. Get a loop back to Start.</div>
+                  <div class="t-mono">AUTO · ~48 KM · ROAD</div>
+                </div>
+                <p class="t-mono" style="margin:0.5rem 0 0">Syne · Outfit · IBM Plex Mono</p>
+              </div>
+              <div class="b-card">
+                <h4>Spacing</h4>
+                <div class="b-space-row" aria-hidden="true">
+                  <i style="height:4px" title="4"></i>
+                  <i style="height:8px" title="8"></i>
+                  <i style="height:12px" title="12"></i>
+                  <i style="height:16px" title="16"></i>
+                  <i style="height:24px" title="24"></i>
+                  <i style="height:32px" title="32"></i>
+                </div>
+                <p class="t-mono" style="margin:0.45rem 0 0">4 / 8 / 12 / 16 / 24 / 32 · tight product density</p>
+              </div>
+              <div class="b-card">
+                <h4>Core controls</h4>
+                <div class="b-comp-row">
+                  <button class="b-btn-primary" type="button">Generate</button>
+                  <button class="b-btn-secondary" type="button">AUTO</button>
+                  <button class="b-btn-ghost" type="button">Library</button>
+                </div>
+                <div class="b-comp-row" style="margin-top:0.55rem">
+                  <span class="b-mood-mini on">Scenic</span>
+                  <span class="b-mood-mini">Quiet</span>
+                  <span class="b-mood-mini">Hills</span>
+                  <span class="b-mood-mini">Easy</span>
+                </div>
+              </div>
+              <div class="b-card">
+                <h4>Radius / edges</h4>
+                <p style="margin:0;font-size:0.9rem;color:#3f3c36">
+                  Default control radius <strong>4px</strong> (sharp, not soft-pill). Phone chrome can stay round; product controls stay squared.
+                </p>
+              </div>
+              <div class="b-card">
+                <h4>Motion cues</h4>
+                <ul class="b-motion">
+                  <li>Loop path draw-on (~1.2s) when Preview appears</li>
+                  <li>Mood selection: instant fill to signal lime (no bounce)</li>
+                  <li>Screen enter: short rise/fade (~400ms)</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
           <p class="meta">
-            B — light-mode kinetic: quiet <code>odo</code> in chrome; horizontal Mood rail; Preview panel; ink CTA + lime selection.
-            Built for the B-vs-C fork without dark-mode bias.
+            B — light kinetic direction + foundations board (color, type, spacing, core controls, radius, motion).
+            Not a full component library — enough for the build-ready plan.
           </p>
         </div>
       </section>
