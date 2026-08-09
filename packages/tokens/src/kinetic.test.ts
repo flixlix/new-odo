@@ -21,12 +21,15 @@ describe("@odo/tokens Kinetic foundations", () => {
 
   it("maps ink to primary and signal to accent selection", () => {
     expect(semanticColors.primary.hex).toBe(kineticColors.ink.hex);
+    expect(semanticColors.primaryForeground.hex).toBe(kineticColors.paper.hex);
     expect(semanticColors.accent.hex).toBe(kineticColors.signal.hex);
+    expect(semanticColors.accentForeground.hex).toBe(kineticColors.ink.hex);
     expect(semanticColors.background.hex).toBe(kineticColors.paper.hex);
     expect(semanticColors.card.hex).toBe(kineticColors.surface.hex);
-    expect(semanticColors.muted.hex).toBe(kineticColors.muted.hex);
+    expect(semanticColors.mutedForeground.hex).toBe(kineticColors.muted.hex);
     expect(semanticColors.border.hex).toBe(kineticColors.line.hex);
   });
+
 
   it("seeds spacing scale, product radius, type families, and motion", () => {
     expect(spacing).toEqual([4, 8, 12, 16, 24, 32]);
@@ -50,7 +53,9 @@ describe("@odo/tokens Kinetic foundations", () => {
     expect(css).toContain("--odo-ink:");
     expect(css).toContain("--odo-signal:");
     expect(css).toContain("--primary:");
+    expect(css).toContain("--primary-foreground:");
     expect(css).toContain("--accent:");
+    expect(css).toContain("--muted-foreground:");
     expect(css).toContain("--radius: 4px");
   });
 });

@@ -32,12 +32,25 @@ export const kineticColors = {
 
 export const semanticColors = {
   background: kineticColors.paper,
-  card: kineticColors.surface,
-  primary: kineticColors.ink,
-  accent: kineticColors.signal,
-  muted: kineticColors.muted,
-  border: kineticColors.line,
   foreground: kineticColors.ink,
+  card: kineticColors.surface,
+  cardForeground: kineticColors.ink,
+  primary: kineticColors.ink,
+  primaryForeground: kineticColors.paper,
+  secondary: kineticColors.surface,
+  secondaryForeground: kineticColors.ink,
+  muted: kineticColors.surface,
+  mutedForeground: kineticColors.muted,
+  accent: kineticColors.signal,
+  accentForeground: kineticColors.ink,
+  border: kineticColors.line,
+  input: kineticColors.line,
+  ring: kineticColors.ink,
+  destructive: {
+    hex: "#b42318",
+    oklch: "oklch(50.5% 0.19 27)",
+  },
+  destructiveForeground: kineticColors.paper,
 } as const satisfies Record<string, ColorToken>;
 
 export const spacing = [4, 8, 12, 16, 24, 32] as const;
@@ -58,12 +71,16 @@ export const motion = {
   screenEnterMs: 400,
 } as const;
 
+function toKebabCase(value: string): string {
+  return value.replace(/[A-Z]/g, (match) => `-${match.toLowerCase()}`);
+}
+
 export function toCssVariables(): string {
   const kineticLines = Object.entries(kineticColors).map(
     ([name, token]) => `  --odo-${name}: ${token.oklch};`,
   );
   const semanticLines = Object.entries(semanticColors).map(
-    ([name, token]) => `  --${name}: ${token.oklch};`,
+    ([name, token]) => `  --${toKebabCase(name)}: ${token.oklch};`,
   );
   const spacingLines = spacing.map(
     (value, index) => `  --space-${index + 1}: ${value}px;`,
@@ -75,9 +92,9 @@ export function toCssVariables(): string {
     ...semanticLines,
     ...spacingLines,
     `  --radius: ${radius.product}px;`,
-    `  --font-display: "${fonts.display}", sans-serif;`,
-    `  --font-ui: "${fonts.ui}", sans-serif;`,
-    `  --font-mono: "${fonts.mono}", ui-monospace, monospace;`,
+    `  --font-family-display: "${fonts.display}", sans-serif;`,
+    `  --font-family-ui: "${fonts.ui}", sans-serif;`,
+    `  --font-family-mono: "${fonts.mono}", ui-monospace, monospace;`,
     `  --motion-path-draw-on: ${motion.pathDrawOnMs}ms;`,
     `  --motion-screen-enter: ${motion.screenEnterMs}ms;`,
     "}",

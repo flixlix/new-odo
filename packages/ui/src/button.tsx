@@ -1,45 +1,56 @@
-import { Button as BaseButton } from "@base-ui/react/button";
-import type { ComponentProps } from "react";
+import { Button as ButtonPrimitive } from "@base-ui/react/button";
+import { cva, type VariantProps } from "class-variance-authority";
 
-type ButtonProps = ComponentProps<typeof BaseButton> & {
-  variant?: "primary" | "secondary" | "ghost";
-};
+import { cn } from "./lib/utils.js";
 
-export function Button({
-  variant = "primary",
-  style,
+const buttonVariants = cva(
+  "inline-flex shrink-0 items-center justify-center gap-2 rounded-md border border-transparent bg-clip-padding font-display text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  {
+    variants: {
+      variant: {
+        default: "bg-primary text-primary-foreground hover:bg-primary/90",
+        outline:
+          "border-border bg-background hover:bg-muted hover:text-foreground",
+        secondary:
+          "bg-secondary text-secondary-foreground hover:bg-secondary/80",
+        ghost: "hover:bg-muted hover:text-foreground",
+        destructive:
+          "bg-destructive text-destructive-foreground hover:bg-destructive/90 focus-visible:ring-destructive/20",
+        link: "text-primary underline-offset-4 hover:underline",
+      },
+      size: {
+        default: "h-9 px-4 py-2 has-[>svg]:px-3",
+        xs: "h-6 gap-1 rounded-md px-2 text-xs has-[>svg]:px-1.5 [&_svg:not([class*='size-'])]:size-3",
+        sm: "h-8 gap-1.5 rounded-md px-3 has-[>svg]:px-2.5",
+        lg: "h-10 rounded-md px-6 has-[>svg]:px-4",
+        icon: "size-9",
+        "icon-xs": "size-6 rounded-md [&_svg:not([class*='size-'])]:size-3",
+        "icon-sm": "size-8",
+        "icon-lg": "size-10",
+      },
+    },
+    defaultVariants: {
+      variant: "default",
+      size: "default",
+    },
+  },
+);
+
+function Button({
+  className,
+  variant = "default",
+  size = "default",
   ...props
-}: ButtonProps) {
-  const variantStyle =
-    variant === "primary"
-      ? {
-          background: "var(--primary)",
-          color: "var(--background)",
-          border: "1px solid var(--primary)",
-        }
-      : variant === "secondary"
-        ? {
-            background: "transparent",
-            color: "var(--foreground)",
-            border: "1px solid var(--border)",
-          }
-        : {
-            background: "transparent",
-            color: "var(--muted)",
-            border: "1px solid transparent",
-          };
-
+}: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>) {
   return (
-    <BaseButton
+    <ButtonPrimitive
+      data-slot="button"
+      data-variant={variant}
+      data-size={size}
+      className={cn(buttonVariants({ variant, size, className }))}
       {...props}
-      style={{
-        fontFamily: "var(--font-display)",
-        borderRadius: "var(--radius)",
-        padding: "12px 16px",
-        cursor: "pointer",
-        ...variantStyle,
-        ...style,
-      }}
     />
   );
 }
+
+export { Button, buttonVariants };
