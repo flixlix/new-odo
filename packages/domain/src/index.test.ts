@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   defaultPreferences,
+  isWithinServiceRegion,
   moods,
+  resolveTargetDistanceKm,
   riderFromAccount,
   type Connection,
   type Route,
@@ -15,6 +17,21 @@ describe("@odo-bike/domain", () => {
       distanceMode: "Auto",
       bikeStyle: "Road",
     });
+  });
+
+  it("resolves Auto distance with mood bias inside the product clamp", () => {
+    expect(resolveTargetDistanceKm("Easy", "Auto")).toBe(35);
+    expect(resolveTargetDistanceKm("Hills", "Auto")).toBe(60);
+    expect(resolveTargetDistanceKm("Scenic", "Standard")).toBe(50);
+  });
+
+  it("classifies Starts inside the mainland Portugal Service Region", () => {
+    expect(
+      isWithinServiceRegion({ latitude: 38.72, longitude: -9.24 }),
+    ).toBe(true);
+    expect(
+      isWithinServiceRegion({ latitude: 40.4, longitude: -3.7 }),
+    ).toBe(false);
   });
 
   it("types synced Route and Connection shapes", () => {
