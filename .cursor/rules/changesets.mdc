@@ -1,11 +1,11 @@
 ---
-description: When and how to add Changesets for versioned @odo packages
+description: When and how to add Changesets for versioned @odo-bike packages
 alwaysApply: true
 ---
 
 # Changesets
 
-Versioned packages: `@odo/domain`, `@odo/api`, `@odo/tokens`, `@odo/ui`.
+Versioned packages: `@odo-bike/domain`, `@odo-bike/api`, `@odo-bike/tokens`, `@odo-bike/ui`.
 
 Apps (`web`, `generation-service`, …) and config packages are ignored — **no changeset** for app-only or tooling-config-only work.
 
@@ -37,8 +37,8 @@ If unsure between patch and minor: prefer **minor** for new capabilities, **patc
 
 ```md
 ---
-"@odo/ui": minor
-"@odo/tokens": patch
+"@odo-bike/ui": minor
+"@odo-bike/tokens": patch
 ---
 
 Add ghost Button variant. Fix muted-foreground token mapping.
@@ -46,7 +46,7 @@ Add ghost Button variant. Fix muted-foreground token mapping.
 
 ```md
 ---
-"@odo/api": major
+"@odo-bike/api": major
 ---
 
 Rename GenerateLoopRequest.start to startPoint.

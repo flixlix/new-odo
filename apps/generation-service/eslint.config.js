@@ -1,3 +1,3 @@
-import node from "@odo/eslint-config/node";
+import node from "@odo-bike/eslint-config/node";
 
 export default [...node];

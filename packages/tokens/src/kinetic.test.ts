@@ -9,7 +9,7 @@ import {
   toCssVariables,
 } from "./index.js";
 
-describe("@odo/tokens Kinetic foundations", () => {
+describe("@odo-bike/tokens Kinetic foundations", () => {
   it("seeds Kinetic daylight color names and hex values from foundations", () => {
     expect(kineticColors.paper.hex).toBe("#f7f5f0");
     expect(kineticColors.surface.hex).toBe("#fffdf8");

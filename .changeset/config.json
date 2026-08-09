@@ -11,11 +11,11 @@
   "baseBranch": "main",
   "updateInternalDependencies": "patch",
   "ignore": [
-    "@odo/web",
-    "@odo/generation-service",
-    "@odo/marketing",
-    "@odo/docs",
-    "@odo/typescript-config",
-    "@odo/eslint-config"
+    "@odo-bike/web",
+    "@odo-bike/generation-service",
+    "@odo-bike/marketing",
+    "@odo-bike/docs",
+    "@odo-bike/typescript-config",
+    "@odo-bike/eslint-config"
   ]
 }

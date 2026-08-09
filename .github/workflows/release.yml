@@ -42,7 +42,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Build publishable packages
-        run: pnpm turbo run build --filter=@odo/domain --filter=@odo/api --filter=@odo/tokens --filter=@odo/ui
+        run: pnpm turbo run build --filter=@odo-bike/domain --filter=@odo-bike/api --filter=@odo-bike/tokens --filter=@odo-bike/ui
 
       - name: Create Version Packages PR or publish
         id: changesets

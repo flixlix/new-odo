@@ -1,4 +1,4 @@
-import type { BikeStyle, DistanceMode, Mood, Start } from "@odo/domain";
+import type { BikeStyle, DistanceMode, Mood, Start } from "@odo-bike/domain";
 
 export type GenerateLoopRequest = {
   start: Start;

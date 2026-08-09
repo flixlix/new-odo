@@ -28,14 +28,14 @@ importers:
 
   apps/generation-service:
     dependencies:
-      '@odo/api':
+      '@odo-bike/api':
         specifier: workspace:*
         version: link:../../packages/api
     devDependencies:
-      '@odo/eslint-config':
+      '@odo-bike/eslint-config':
         specifier: workspace:*
         version: link:../../packages/eslint-config
-      '@odo/typescript-config':
+      '@odo-bike/typescript-config':
         specifier: workspace:*
         version: link:../../packages/typescript-config
       '@types/node':
@@ -58,13 +58,13 @@ importers:
 
   apps/web:
     dependencies:
-      '@odo/domain':
+      '@odo-bike/domain':
         specifier: workspace:*
         version: link:../../packages/domain
-      '@odo/tokens':
+      '@odo-bike/tokens':
         specifier: workspace:*
         version: link:../../packages/tokens
-      '@odo/ui':
+      '@odo-bike/ui':
         specifier: workspace:*
         version: link:../../packages/ui
       '@tanstack/react-router':
@@ -77,10 +77,10 @@ importers:
         specifier: ^19.1.1
         version: 19.2.8(react@19.2.8)
     devDependencies:
-      '@odo/eslint-config':
+      '@odo-bike/eslint-config':
         specifier: workspace:*
         version: link:../../packages/eslint-config
-      '@odo/typescript-config':
+      '@odo-bike/typescript-config':
         specifier: workspace:*
         version: link:../../packages/typescript-config
       '@tailwindcss/vite':
@@ -113,14 +113,14 @@ importers:
 
   packages/api:
     dependencies:
-      '@odo/domain':
+      '@odo-bike/domain':
         specifier: workspace:*
         version: link:../domain
     devDependencies:
-      '@odo/eslint-config':
+      '@odo-bike/eslint-config':
         specifier: workspace:*
         version: link:../eslint-config
-      '@odo/typescript-config':
+      '@odo-bike/typescript-config':
         specifier: workspace:*
         version: link:../typescript-config
       eslint:
@@ -135,10 +135,10 @@ importers:
 
   packages/domain:
     devDependencies:
-      '@odo/eslint-config':
+      '@odo-bike/eslint-config':
         specifier: workspace:*
         version: link:../eslint-config
-      '@odo/typescript-config':
+      '@odo-bike/typescript-config':
         specifier: workspace:*
         version: link:../typescript-config
       eslint:
@@ -171,10 +171,10 @@ importers:
 
   packages/tokens:
     devDependencies:
-      '@odo/eslint-config':
+      '@odo-bike/eslint-config':
         specifier: workspace:*
         version: link:../eslint-config
-      '@odo/typescript-config':
+      '@odo-bike/typescript-config':
         specifier: workspace:*
         version: link:../typescript-config
       eslint:
@@ -194,7 +194,7 @@ importers:
       '@base-ui/react':
         specifier: ^1.0.0-beta.2
         version: 1.7.0(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
-      '@odo/tokens':
+      '@odo-bike/tokens':
         specifier: workspace:*
         version: link:../tokens
       class-variance-authority:
@@ -213,10 +213,10 @@ importers:
         specifier: ^3.3.1
         version: 3.6.0
     devDependencies:
-      '@odo/eslint-config':
+      '@odo-bike/eslint-config':
         specifier: workspace:*
         version: link:../eslint-config
-      '@odo/typescript-config':
+      '@odo-bike/typescript-config':
         specifier: workspace:*
         version: link:../typescript-config
       '@types/react':

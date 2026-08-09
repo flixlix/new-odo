@@ -1,4 +1,4 @@
-import { Button } from "@odo/ui";
+import { Button } from "@odo-bike/ui";
 
 export function AppShell() {
   return (

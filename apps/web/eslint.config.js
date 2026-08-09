@@ -1,3 +1,3 @@
-import react from "@odo/eslint-config/react";
+import react from "@odo-bike/eslint-config/react";
 
 export default [...react];

@@ -1,5 +1,5 @@
 {
-  "name": "@odo/eslint-config",
+  "name": "@odo-bike/eslint-config",
   "version": "0.0.0",
   "private": true,
   "type": "module",

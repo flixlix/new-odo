@@ -1,5 +1,5 @@
 {
-  "extends": "@odo/typescript-config/library.json",
+  "extends": "@odo-bike/typescript-config/library.json",
   "include": ["src"],
   "exclude": ["src/**/*.test.ts"],
   "compilerOptions": {

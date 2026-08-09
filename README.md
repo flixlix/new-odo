@@ -11,10 +11,10 @@ Bike route product monorepo — native iOS + TypeScript web, shared domain/API/t
 | `apps/ios` | SwiftUI shell (outside JS Turbo graph) |
 | `apps/marketing` | Reserved placeholder (not on critical path) |
 | `apps/docs` | Reserved placeholder (not on critical path) |
-| `packages/domain` | `@odo/domain` entities/types |
-| `packages/api` | `@odo/api` request/response contracts |
-| `packages/tokens` | `@odo/tokens` Kinetic foundations |
-| `packages/ui` | `@odo/ui` web Kinetic foundations (Base UI) |
+| `packages/domain` | `@odo-bike/domain` entities/types |
+| `packages/api` | `@odo-bike/api` request/response contracts |
+| `packages/tokens` | `@odo-bike/tokens` Kinetic foundations |
+| `packages/ui` | `@odo-bike/ui` web Kinetic foundations (Base UI) |
 | `packages/typescript-config` | Shared TS configs |
 | `packages/eslint-config` | Shared ESLint configs |
 
@@ -33,7 +33,7 @@ pnpm version-packages   # apply pending changesets → package.json + CHANGELOG
 pnpm release            # publish (CI only for stable releases)
 ```
 
-Shared packages (`@odo/domain`, `@odo/api`, `@odo/tokens`, `@odo/ui`) are versioned with [Changesets](https://github.com/changesets/changesets) and published from `main`. Apps and shared configs are ignored. See `.cursor/rules/changesets.mdc` for when to add a changeset and which bump to pick.
+Shared packages (`@odo-bike/domain`, `@odo-bike/api`, `@odo-bike/tokens`, `@odo-bike/ui`) are versioned with [Changesets](https://github.com/changesets/changesets) and published from `main`. Apps and shared configs are ignored. See `.cursor/rules/changesets.mdc` for when to add a changeset and which bump to pick.
 
 ### Releases
 
@@ -46,6 +46,6 @@ Setup once:
 - Install [changeset-bot](https://github.com/apps/changeset-bot) on this repo (complements the **Changesets PR** workflow comment).
 - Repo **Settings → Actions → General**: enable *Allow GitHub Actions to create and approve pull requests* (already enabled if Actions can open the Version Packages PR).
 - GitHub Environment `release` gates the publish job (add required reviewers if you want a human approve step).
-- Add repo secret `NPM_TOKEN` with publish rights for `@odo/*` (and/or configure [npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers) for this workflow).
+- Add repo secret `NPM_TOKEN` with publish rights for `@odo-bike/*` (and/or configure [npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers) for this workflow).
 
 GitHub Actions also runs Turbo affected lint/typecheck/test on PRs (and web build when touched). CI does not deploy the web app — Vercel owns web deploys (ADR-0004).

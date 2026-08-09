@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { GenerateLoopRequest, HealthResponse } from "./index.js";
 
-describe("@odo/api", () => {
+describe("@odo-bike/api", () => {
   it("types a generate request and health response shape", () => {
     const request: GenerateLoopRequest = {
       start: { latitude: 38.72, longitude: -9.24 },

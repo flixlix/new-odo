@@ -1,5 +1,5 @@
 {
-  "name": "@odo/api",
+  "name": "@odo-bike/api",
   "version": "0.0.0",
   "type": "module",
   "exports": {
@@ -15,11 +15,11 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@odo/domain": "workspace:*"
+    "@odo-bike/domain": "workspace:*"
   },
   "devDependencies": {
-    "@odo/eslint-config": "workspace:*",
-    "@odo/typescript-config": "workspace:*",
+    "@odo-bike/eslint-config": "workspace:*",
+    "@odo-bike/typescript-config": "workspace:*",
     "eslint": "^9.33.0",
     "typescript": "^5.9.2",
     "vitest": "^3.2.4"

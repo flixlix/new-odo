@@ -1,5 +1,5 @@
 @import "tailwindcss";
-@import "@odo/tokens/css";
+@import "@odo-bike/tokens/css";
 
 @source "../../../packages/ui/src";
 

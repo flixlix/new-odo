@@ -1,3 +1,3 @@
-import base from "@odo/eslint-config/base";
+import base from "@odo-bike/eslint-config/base";
 
 export default [...base];

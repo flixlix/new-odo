@@ -1,4 +1,4 @@
-import type { HealthResponse } from "@odo/api";
+import type { HealthResponse } from "@odo-bike/api";
 import { createServer } from "node:http";
 import { pathToFileURL } from "node:url";
 
