@@ -2,4 +2,4 @@
 "@odo-bike/api": minor
 ---
 
-Export GENERATE_PATH for the public Loop Preview generate HTTP seam.
+Publish the generate HTTP path constant clients use for Loop Preview requests.

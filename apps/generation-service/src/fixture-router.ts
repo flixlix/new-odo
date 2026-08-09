@@ -6,10 +6,6 @@ import {
   type RouteLoopResult,
 } from "./router-port.js";
 
-export type FixtureRouter = LoopRouter & {
-  setUp(next: boolean): void;
-};
-
 const DISCRETE_DISTANCE_KM: Record<Exclude<DistanceMode, "Auto">, number> = {
   Short: 30,
   Standard: 50,
@@ -64,15 +60,12 @@ function loopCoordinates(
   return coords;
 }
 
-export function createFixtureRouter(options?: { up?: boolean }): FixtureRouter {
-  let up = options?.up ?? true;
+export function createFixtureRouter(options?: { up?: boolean }): LoopRouter {
+  const up = options?.up ?? true;
 
   return {
     async isUp() {
       return up;
-    },
-    setUp(next: boolean) {
-      up = next;
     },
     async routeLoop(request: RouteLoopRequest): Promise<RouteLoopResult> {
       if (!up) {
