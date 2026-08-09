@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		C0EXPORTSHEETBUILD0000001 /* ExportSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0EXPORTSHEETFILE00000001 /* ExportSheet.swift */; };
 		C0AUTHMODELBUILD000000001 /* AuthModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0AUTHMODELFILE0000000001 /* AuthModel.swift */; };
 		0357437DDF064DB5A5B1A747 /* OdoApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61342FB8BEE74AC0AC265F2D /* OdoApp.swift */; };
 		F63F908226864FE6B23858A7 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9EC3B9E933F2481696656145 /* ContentView.swift */; };
@@ -28,6 +29,7 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		C0EXPORTSHEETFILE00000001 /* ExportSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExportSheet.swift; sourceTree = "<group>"; };
 		C0AUTHMODELFILE0000000001 /* AuthModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthModel.swift; sourceTree = "<group>"; };
 		C0INFOPLIST00000000000001 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		814C7E3869B643FAA3B7C7C7 /* Odo.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Odo.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -122,6 +124,7 @@
 			children = (
 				9274E39450264C1D90D1116E /* MapPreviewView.swift */,
 				EA22C832E57B47F49F3D5DF8 /* AccountSheet.swift */,
+				C0EXPORTSHEETFILE00000001 /* ExportSheet.swift */,
 			);
 			path = Features;
 			sourceTree = "<group>";
@@ -225,6 +228,7 @@
 				7F283C928C0F4A0393931ACB /* SupabaseCloudSync.swift in Sources */,
 				E46AA85FDEFB49A4A22B0743 /* MapPreviewView.swift in Sources */,
 				903EAF8F93224A8388D3E1AE /* AccountSheet.swift in Sources */,
+				C0EXPORTSHEETBUILD0000001 /* ExportSheet.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -10,8 +10,17 @@
 	<string></string>
 	<key>ODOSupabaseAnonKey</key>
 	<string></string>
-	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>odo uses your location as Start for Loop generation.</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>bike.odo.auth</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>com.odo.bike</string>
+			</array>
+		</dict>
+	</array>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

@@ -284,9 +284,7 @@ export function AppShell({ syncStore: injectedStore }: AppShellProps = {}) {
       if (syncStore) {
         try {
           await refreshLibrary(syncStore);
-        } catch {
-          /* keep original error */
-        }
+        } catch {}
       }
     } finally {
       setLibraryBusy(false);

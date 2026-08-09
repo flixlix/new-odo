@@ -7,8 +7,12 @@ enum MigrateOnSignup {
         sync: CloudRouteSyncing
     ) async throws {
         if store.hasMigrated {
-            let remote = try await sync.pullLibrary()
-            store.replaceWithSynced(preferences: remote.preferences, routes: remote.routes)
+            do {
+                let remote = try await sync.pullLibrary()
+                store.replaceWithSynced(preferences: remote.preferences, routes: remote.routes)
+            } catch {
+                return
+            }
             return
         }
 
@@ -39,6 +43,13 @@ struct MemoryCloudSync: CloudRouteSyncing {
     }
 
     func pullLibrary() async throws -> (preferences: Preferences, routes: [LocalRoute]) {
-        (.default, [])
+        throw NSError(
+            domain: "odo.sync",
+            code: 1,
+            userInfo: [
+                NSLocalizedDescriptionKey:
+                    "Cloud sync is not configured. Local library stays on device.",
+            ]
+        )
     }
 }

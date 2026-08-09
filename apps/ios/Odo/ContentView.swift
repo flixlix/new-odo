@@ -13,6 +13,19 @@ struct ContentView: View {
     @State private var showAccount = false
     @State private var exportURL: URL?
     @State private var showExportShare = false
+    @State private var exportTarget: ExportTarget?
+
+    private enum ExportTarget: Identifiable {
+        case preview
+        case route(String)
+
+        var id: String {
+            switch self {
+            case .preview: return "preview"
+            case .route(let id): return id
+            }
+        }
+    }
 
     private var generateClient: GenerateClient {
         GenerateClient(baseURL: AppConfig.generateBaseURL) {
@@ -62,6 +75,19 @@ struct ContentView: View {
                     Task { await migrate(session) }
                 }
             }
+        }
+        .sheet(item: $exportTarget) { target in
+            ExportSheet(
+                onExportGpx: {
+                    switch target {
+                    case .preview:
+                        exportFromPreview()
+                    case .route(let routeId):
+                        exportFromLibrary(routeId: routeId)
+                    }
+                },
+                onClose: { exportTarget = nil }
+            )
         }
         .sheet(isPresented: $showExportShare) {
             if let exportURL {
@@ -174,11 +200,11 @@ struct ContentView: View {
                         errorMessage = error.localizedDescription
                     }
                 }
-                Button("Export GPX") {
-                    exportFromPreview()
+                Button("Export") {
+                    exportTarget = .preview
                 }
             }
-            Text("Export persists a Route first, then shares GPX. No Connection required.")
+            Text("Export opens the same sheet as the library. Persist-first GPX — no Connection, and no deep Strava/Garmin publish in this flow.")
                 .font(.caption)
                 .foregroundStyle(Color.Odo.muted)
         }
@@ -211,7 +237,7 @@ struct ContentView: View {
                         }
                         Spacer()
                         Button("Export") {
-                            exportFromLibrary(routeId: route.id)
+                            exportTarget = .route(route.id)
                         }
                     }
                     .padding(.vertical, 6)
@@ -254,9 +280,10 @@ struct ContentView: View {
             let result = try store.exportGpxFromPreview(
                 name: routeName.trimmingCharacters(in: .whitespacesAndNewlines)
             )
-            presentShare(gpx: result.gpx, name: result.route.name)
-            statusMessage = "Exported “\(result.route.name)” as GPX."
+            presentShare(gpx: result.gpx, name: result.route.name, routeId: result.route.id)
+            statusMessage = "Prepared “\(result.route.name)” for GPX share."
             errorMessage = nil
+            exportTarget = nil
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -265,23 +292,29 @@ struct ContentView: View {
     private func exportFromLibrary(routeId: String) {
         do {
             let result = try store.exportGpxFromRoute(routeId: routeId)
-            presentShare(gpx: result.gpx, name: result.route.name)
-            statusMessage = "Exported “\(result.route.name)” as GPX."
+            presentShare(gpx: result.gpx, name: result.route.name, routeId: result.route.id)
+            statusMessage = "Prepared “\(result.route.name)” for GPX share."
             errorMessage = nil
+            exportTarget = nil
         } catch {
             errorMessage = error.localizedDescription
         }
     }
 
-    private func presentShare(gpx: String, name: String) {
+    private func presentShare(gpx: String, name: String, routeId: String) {
         let filename = name
             .lowercased()
             .replacingOccurrences(of: "[^a-z0-9]+", with: "-", options: .regularExpression)
             + ".gpx"
         let url = FileManager.default.temporaryDirectory.appendingPathComponent(filename)
-        try? gpx.write(to: url, atomically: true, encoding: .utf8)
-        exportURL = url
-        showExportShare = true
+        do {
+            try gpx.write(to: url, atomically: true, encoding: .utf8)
+            _ = store.recordGpxExport(routeId: routeId)
+            exportURL = url
+            showExportShare = true
+        } catch {
+            errorMessage = error.localizedDescription
+        }
     }
 
     private func migrate(_ session: AccountSession) async {

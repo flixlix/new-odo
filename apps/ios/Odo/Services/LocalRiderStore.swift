@@ -77,17 +77,12 @@ final class LocalRiderStore: ObservableObject {
     @discardableResult
     func exportGpxFromPreview(name: String) throws -> (gpx: String, route: LocalRoute) {
         let route = try savePreviewAsRoute(name: name)
-        let gpx: String
-        do {
-            gpx = try GpxExport.toGpx(
-                name: route.name,
-                geometry: route.geometry,
-                elevation: route.elevation
-            )
-        } catch {
-            throw error
-        }
-        return (gpx, markExported(routeId: route.id))
+        let gpx = try GpxExport.toGpx(
+            name: route.name,
+            geometry: route.geometry,
+            elevation: route.elevation
+        )
+        return (gpx, route)
     }
 
     @discardableResult
@@ -104,7 +99,12 @@ final class LocalRiderStore: ObservableObject {
             geometry: route.geometry,
             elevation: route.elevation
         )
-        return (gpx, markExported(routeId: route.id))
+        return (gpx, route)
+    }
+
+    @discardableResult
+    func recordGpxExport(routeId: String) -> LocalRoute {
+        markExported(routeId: routeId)
     }
 
     func markMigrated(accountId: String) {
