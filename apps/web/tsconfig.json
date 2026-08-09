@@ -1,0 +1,7 @@
+{
+  "extends": "@odo/typescript-config/react.json",
+  "include": ["src", "vite.config.ts"],
+  "compilerOptions": {
+    "types": ["vite/client"]
+  }
+}

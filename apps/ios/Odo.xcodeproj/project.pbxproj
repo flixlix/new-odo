@@ -1,0 +1,243 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		17FFEC0A3A704184BFAD967E /* OdoApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12B884A4F30545938A5C9EC8 /* OdoApp.swift */; };
+		7C441E5FFD72415EA2BBF6FF /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 233BF025C4DE413F88171CFC /* ContentView.swift */; };
+		25D31E45FEB14A32B61BCD10 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 0E4EFDB4FE1A47A0935FEC17 /* Assets.xcassets */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		814C7E3869B643FAA3B7C7C7 /* Odo.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Odo.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		12B884A4F30545938A5C9EC8 /* OdoApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OdoApp.swift; sourceTree = "<group>"; };
+		233BF025C4DE413F88171CFC /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		0E4EFDB4FE1A47A0935FEC17 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		7B2503EC9B2F48D5A8417F31 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		2A38D6B2C3214348AB583FCF = {
+			isa = PBXGroup;
+			children = (
+				B65F0456FA1A47AAB106A8DF /* Odo */,
+				3F9464D5815C43059F97300B /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		B65F0456FA1A47AAB106A8DF /* Odo */ = {
+			isa = PBXGroup;
+			children = (
+				12B884A4F30545938A5C9EC8 /* OdoApp.swift */,
+				233BF025C4DE413F88171CFC /* ContentView.swift */,
+				0E4EFDB4FE1A47A0935FEC17 /* Assets.xcassets */,
+			);
+			path = Odo;
+			sourceTree = "<group>";
+		};
+		3F9464D5815C43059F97300B /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				814C7E3869B643FAA3B7C7C7 /* Odo.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		218FACF302F14B66BA704E7A /* Odo */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 2742AECC5F8E42B1A716CA3E /* Build configuration list for PBXNativeTarget "Odo" */;
+			buildPhases = (
+				4306163D086D4E2FB9631D03 /* Sources */,
+				7B2503EC9B2F48D5A8417F31 /* Frameworks */,
+				68C1E973F1084AE9A70943FF /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Odo;
+			productName = Odo;
+			productReference = 814C7E3869B643FAA3B7C7C7 /* Odo.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		4CEAE9F5422D4BCF84E22179 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1620;
+				LastUpgradeCheck = 1620;
+				TargetAttributes = {
+					218FACF302F14B66BA704E7A = {
+						CreatedOnToolsVersion = 16.2;
+					};
+				};
+			};
+			buildConfigurationList = 047CFFD64F3B4B22ADCE03E7 /* Build configuration list for PBXProject "Odo" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 2A38D6B2C3214348AB583FCF;
+			productRefGroup = 3F9464D5815C43059F97300B /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				218FACF302F14B66BA704E7A /* Odo */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		68C1E973F1084AE9A70943FF /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				25D31E45FEB14A32B61BCD10 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		4306163D086D4E2FB9631D03 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				17FFEC0A3A704184BFAD967E /* OdoApp.swift in Sources */,
+				7C441E5FFD72415EA2BBF6FF /* ContentView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		4EAB1D78CF4D4CB590BBB53B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				GCC_DYNAMIC_NO_PIC = NO;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		8A2BFC17422242C3A94FA2A9 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		A73F4AD7EDA64C9981A5E21A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = odo;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.odo.bike;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		18113208444D4108819E7648 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = odo;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.odo.bike;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		047CFFD64F3B4B22ADCE03E7 /* Build configuration list for PBXProject "Odo" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4EAB1D78CF4D4CB590BBB53B /* Debug */,
+				8A2BFC17422242C3A94FA2A9 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		2742AECC5F8E42B1A716CA3E /* Build configuration list for PBXNativeTarget "Odo" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A73F4AD7EDA64C9981A5E21A /* Debug */,
+				18113208444D4108819E7648 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 4CEAE9F5422D4BCF84E22179 /* Project object */;
+}

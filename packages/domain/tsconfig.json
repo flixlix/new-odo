@@ -1,0 +1,9 @@
+{
+  "extends": "@odo/typescript-config/library.json",
+  "include": ["src"],
+  "exclude": ["src/**/*.test.ts"],
+  "compilerOptions": {
+    "outDir": "dist",
+    "rootDir": "src"
+  }
+}

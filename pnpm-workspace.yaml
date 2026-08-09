@@ -1,0 +1,6 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+  - "!apps/ios"
+allowBuilds:
+  esbuild: true
