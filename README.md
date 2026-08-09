@@ -13,7 +13,7 @@ Bike route product monorepo — native iOS + TypeScript web, shared domain/API/t
 | `apps/docs` | Reserved placeholder (not on critical path) |
 | `packages/domain` | `@odo-bike/domain` entities/types |
 | `packages/api` | `@odo-bike/api` request/response + sync contracts |
-| `supabase/` | Sync-core SQL migrations (RLS + Storage) |
+| `supabase/` | Sync-core SQL migrations (RLS + Storage) + Auth config/templates |
 | `packages/tokens` | `@odo-bike/tokens` Kinetic foundations |
 | `packages/ui` | `@odo-bike/ui` web Kinetic foundations (Base UI) |
 | `packages/typescript-config` | Shared TS configs |
@@ -50,3 +50,7 @@ Setup once:
 - Add repo secret `NPM_TOKEN` with publish rights for `@odo-bike/*` (and/or configure [npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers) for this workflow).
 
 GitHub Actions also runs Turbo affected lint/typecheck/test on PRs (and web build when touched). CI does not deploy the web app — Vercel owns web deploys (ADR-0004).
+
+### Web auth (optional locally)
+
+Copy `apps/web/.env.example` to `apps/web/.env` and set `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` to exercise the Account gate. See `supabase/README.md` for OTP email templates, provider stubs, and the custom auth domain plan.
