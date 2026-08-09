@@ -51,9 +51,16 @@ Setup once:
 
 GitHub Actions also runs Turbo affected lint/typecheck/test on PRs (and web build when touched). CI does not deploy the web app — Vercel owns web deploys (ADR-0004).
 
+### Client hosting
+
+- **Product web:** dedicated Vercel project `odo-web` (`apps/web`, `main` → Production, PRs → Previews). Hostname `app.odo.bike` (dogfood `*.vercel.app` until DNS). Panel wiring + env keys: `apps/web/README.md` and `apps/web/vercel.json`.
+- **Marketing (later):** separate Vercel project on apex `odo.bike` — see `apps/marketing/README.md`.
+- **iOS:** bundle ID `com.odo.bike`; manual Archive → TestFlight (no CI upload) — see `apps/ios/README.md`.
+- **Generation / GraphHopper:** not on Vercel — `deploy/generation` on `generate.odo.bike` (ADR-0005).
+
 ### Web auth (optional locally)
 
-Copy `apps/web/.env.example` to `apps/web/.env` and set `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` to exercise the Account gate. See `supabase/README.md` for OTP email templates, provider stubs, and the custom auth domain plan.
+Copy `apps/web/.env.example` to `apps/web/.env` and set `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` to exercise the Account gate. On Vercel, set those plus `VITE_GENERATE_BASE_URL` for Production and Preview. See `supabase/README.md` for OTP email templates, provider stubs, and the custom auth domain plan.
 
 Built-in Supabase email is capped at 2 emails/hour. To unblock dogfood (Google Sign-In or Resend custom SMTP):
 
