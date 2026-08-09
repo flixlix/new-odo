@@ -42,7 +42,7 @@ _Avoid_: draft Route (unless we later mean an explicitly saved incomplete Route)
 
 **Route**:
 A ride path the rider has saved (or saved via Export) — the rider's library, sync, and further export all act on this. odo does not navigate it during the ride. It carries how it was created (loop generation vs custom) and the Start used. **Favorite** is a flag on a Route, not a separate entity.
-_Avoid_: trip, activity (until imported into Strava/Garmin); Loop (as the stored type); treating every generation as a synced Route; Favorites as a separate synced collection
+_Avoid_: trip, activity (until imported into Strava/Garmin); Loop (as the stored type); treating every generation as a synced Route; Favorites as a separate synced collection; Ride rating (until personalization or community has a job)
 
 **Export**:
 An action that persists the odo **Route** (if needed) then hands it outward — **GPX** always; deep push is **Garmin Course** to Connect (device sync separate); **Strava** is guided GPX → Routebuilder only. Optional `lastExportedAt` / `lastExportKind` (`gpx` | `garmin_course` | `strava_guided`) may hang off the Route. Not a browsable entity.
