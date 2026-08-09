@@ -3,6 +3,8 @@ export type WebConfig = {
   supabaseAnonKey: string | null;
   authRequired: boolean;
   authRedirectTo: string;
+  generateBaseUrl: string;
+  mapStyleUrl: string;
 };
 
 export function getWebConfig(
@@ -19,5 +21,9 @@ export function getWebConfig(
     supabaseAnonKey,
     authRequired: Boolean(supabaseUrl && supabaseAnonKey),
     authRedirectTo,
+    generateBaseUrl:
+      env.VITE_GENERATE_BASE_URL?.trim() || "http://localhost:8787",
+    mapStyleUrl:
+      env.VITE_MAP_STYLE_URL?.trim() || "/map-style/kinetic.json",
   };
 }

@@ -12,6 +12,12 @@ export type AppDeps = {
   rateLimiter: RateLimiter;
 };
 
+const corsHeaders = {
+  "access-control-allow-origin": "*",
+  "access-control-allow-methods": "GET, POST, OPTIONS",
+  "access-control-allow-headers": "content-type, authorization",
+} as const;
+
 async function readJson(req: IncomingMessage): Promise<unknown> {
   const chunks: Buffer[] = [];
   for await (const chunk of req) {
@@ -31,6 +37,7 @@ function sendJson(
 ) {
   res.writeHead(status, {
     "content-type": "application/json",
+    ...corsHeaders,
     ...headers,
   });
   res.end(JSON.stringify(body));
@@ -53,6 +60,12 @@ async function handleRequest(
   res: ServerResponse,
 ) {
   try {
+    if (req.method === "OPTIONS") {
+      res.writeHead(204, corsHeaders);
+      res.end();
+      return;
+    }
+
     if (req.url === "/health" && req.method === "GET") {
       sendJson(res, 200, await getHealth(deps.router));
       return;
