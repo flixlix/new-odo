@@ -12,10 +12,13 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@odo-bike/api": "workspace:*",
     "@odo-bike/domain": "workspace:*",
     "@odo-bike/tokens": "workspace:*",
     "@odo-bike/ui": "workspace:*",
+    "@supabase/supabase-js": "^2.112.2",
     "@tanstack/react-router": "^1.131.8",
+    "maplibre-gl": "^6.2.0",
     "react": "^19.1.1",
     "react-dom": "^19.1.1"
   },
@@ -23,6 +26,7 @@
     "@odo-bike/eslint-config": "workspace:*",
     "@odo-bike/typescript-config": "workspace:*",
     "@tailwindcss/vite": "^4.3.3",
+    "@types/geojson": "^7946.0.16",
     "@types/react": "^19.1.10",
     "@types/react-dom": "^19.1.7",
     "@vitejs/plugin-react": "^5.0.0",
