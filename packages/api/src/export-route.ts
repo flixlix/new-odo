@@ -1,4 +1,5 @@
-import type { RouteId } from "@odo-bike/domain";
+import type { ExportKind, RouteId, ConnectionStatus } from "@odo-bike/domain";
+import { publishGarminCourse } from "./export-sheet.js";
 import { toGpx } from "./gpx.js";
 import type { CreateRouteInput, RiderSyncStore, SyncedRoute } from "./sync.js";
 
@@ -25,12 +26,15 @@ export type ExportGpxResult = {
   gpx: string;
 };
 
-export async function exportRouteAsGpx(
+export type ExportKindResult = ExportGpxResult & {
+  kind: ExportKind;
+  garmin?: Awaited<ReturnType<typeof publishGarminCourse>>;
+};
+
+async function persistAndBuildGpx(
   store: RiderSyncStore,
   input: ExportGpxInput,
-): Promise<ExportGpxResult> {
-  const exportedAt = input.exportedAt ?? new Date().toISOString();
-
+): Promise<{ route: SyncedRoute; gpx: string }> {
   let route: SyncedRoute;
   let geometry;
   let name: string;
@@ -60,10 +64,51 @@ export async function exportRouteAsGpx(
     elevation: input.elevation,
   });
 
-  const updated = await store.updateRoute(route.id, {
+  return { route, gpx };
+}
+
+export async function exportRouteAsGpx(
+  store: RiderSyncStore,
+  input: ExportGpxInput,
+): Promise<ExportGpxResult> {
+  const result = await exportRouteWithKind(store, input, "gpx");
+  return { route: result.route, gpx: result.gpx };
+}
+
+export async function exportRouteWithKind(
+  store: RiderSyncStore,
+  input: ExportGpxInput,
+  kind: ExportKind,
+  options: {
+    garminConnectionStatus?: ConnectionStatus | null;
+  } = {},
+): Promise<ExportKindResult> {
+  const exportedAt = input.exportedAt ?? new Date().toISOString();
+  const persisted = await persistAndBuildGpx(store, input);
+
+  if (kind === "garmin_course") {
+    const garmin = await publishGarminCourse({
+      connectionStatus: options.garminConnectionStatus ?? null,
+      routeName: persisted.route.name,
+    });
+    if (!garmin.ok) {
+      return {
+        route: persisted.route,
+        gpx: persisted.gpx,
+        kind,
+        garmin,
+      };
+    }
+  }
+
+  const updated = await store.updateRoute(persisted.route.id, {
     lastExportedAt: exportedAt,
-    lastExportKind: "gpx",
+    lastExportKind: kind,
   });
 
-  return { route: updated, gpx };
+  return {
+    route: updated,
+    gpx: persisted.gpx,
+    kind,
+  };
 }
