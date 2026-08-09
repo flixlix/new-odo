@@ -335,36 +335,38 @@
         border: 1px solid rgba(0, 0, 0, 0.08);
       }
 
-      /* ========== B — Kinetic asphalt ========== */
+      /* ========== B — Kinetic daylight (light + quiet brand) ========== */
       .b-shell {
-        background: linear-gradient(180deg, #f4f1ec 0%, #ddd6cc 100%);
+        background:
+          radial-gradient(900px 420px at 15% 0%, #e8f0c8 0%, transparent 55%),
+          linear-gradient(180deg, #f7f5f0 0%, #e8e4db 100%);
         padding: 1rem 0 2rem;
         border-radius: 12px;
       }
       .b-phone {
-        background: #11110f;
-        color: #f4f1ec;
+        background: #f7f5f0;
+        color: #141413;
         font-family: "Outfit", sans-serif;
       }
       .b-hero {
-        padding: 0.2rem 1.1rem 1rem;
+        padding: 0.2rem 1.1rem 0.85rem;
       }
       .b-hero .mark {
         font-family: "Syne", sans-serif;
-        font-weight: 800;
-        font-size: 4.2rem;
-        letter-spacing: -0.06em;
-        line-height: 0.85;
-        margin: 0.4rem 0 0.6rem;
+        font-weight: 700;
+        font-size: 1.55rem;
+        letter-spacing: -0.04em;
+        line-height: 1;
+        margin: 0.25rem 0 0.2rem;
       }
       .b-hero .sub {
         margin: 0;
         max-width: 18rem;
-        color: #c4bfb6;
-        font-size: 0.95rem;
+        color: #5c5952;
+        font-size: 0.9rem;
       }
       .b-meter {
-        margin: 1.1rem 0 0.4rem;
+        margin: 1rem 0 0.4rem;
         font-family: "IBM Plex Mono", monospace;
         font-size: 0.7rem;
         letter-spacing: 0.08em;
@@ -385,16 +387,17 @@
         flex: 0 0 auto;
         min-width: 7.2rem;
         padding: 0.85rem 0.9rem;
-        border: 1px solid #33312c;
-        background: #1a1916;
+        border: 1px solid #d5d0c6;
+        background: #fffdf8;
         border-radius: 4px;
         font-weight: 600;
         font-size: 0.95rem;
+        color: #141413;
       }
       .b-chip.is-on {
-        background: #e8ff3d;
-        color: #11110f;
-        border-color: #e8ff3d;
+        background: #d8f000;
+        color: #141413;
+        border-color: #d8f000;
       }
       .b-chip span {
         display: block;
@@ -403,18 +406,21 @@
         font-size: 0.65rem;
         font-weight: 400;
         letter-spacing: 0.04em;
-        opacity: 0.7;
+        opacity: 0.65;
       }
       .b-preview {
         margin: 1rem 1.1rem 0;
         height: 210px;
         border-radius: 4px;
+        border: 1px solid #d5d0c6;
         background:
-          linear-gradient(180deg, transparent 60%, rgba(17, 17, 15, 0.85)),
+          linear-gradient(180deg, transparent 55%, rgba(247, 245, 240, 0.92)),
+          radial-gradient(circle at 35% 45%, #b9cfc0 0%, transparent 40%),
+          radial-gradient(circle at 75% 60%, #e2d3b4 0%, transparent 38%),
           repeating-linear-gradient(
             45deg,
-            #222 0 8px,
-            #1a1a18 8px 16px
+            #ece8df 0 8px,
+            #e4e0d6 8px 16px
           );
         position: relative;
         overflow: hidden;
@@ -427,7 +433,7 @@
       }
       .b-preview path {
         fill: none;
-        stroke: #e8ff3d;
+        stroke: #1a1a18;
         stroke-width: 4;
         stroke-linecap: round;
         stroke-dasharray: 420;
@@ -440,6 +446,7 @@
         font-family: "IBM Plex Mono", monospace;
         font-size: 0.72rem;
         letter-spacing: 0.04em;
+        color: #3f3c36;
       }
       .b-cta-row {
         display: grid;
@@ -451,16 +458,16 @@
         border: 0;
         border-radius: 4px;
         padding: 1rem;
-        background: #f4f1ec;
-        color: #11110f;
+        background: #141413;
+        color: #f7f5f0;
         font: 700 1rem/1 "Syne", sans-serif;
         letter-spacing: -0.02em;
         text-transform: uppercase;
       }
       .b-dist {
-        border: 1px solid #33312c;
-        background: transparent;
-        color: #f4f1ec;
+        border: 1px solid #cfc9bd;
+        background: #fffdf8;
+        color: #141413;
         border-radius: 4px;
         padding: 0 0.9rem;
         font: 500 0.75rem/1 "IBM Plex Mono", monospace;
@@ -469,19 +476,21 @@
         display: grid;
         grid-template-columns: 280px 1fr;
         min-height: 440px;
-        background: #11110f;
-        color: #f4f1ec;
+        background: #f7f5f0;
+        color: #141413;
         font-family: "Outfit", sans-serif;
+        border: 1px solid #d5d0c6;
       }
       .b-rail {
         padding: 1.4rem;
-        border-right: 1px solid #2a2824;
+        border-right: 1px solid #d5d0c6;
+        background: #fffdf8;
       }
       .b-rail .mark {
         font-family: "Syne", sans-serif;
-        font-weight: 800;
-        font-size: 2.4rem;
-        letter-spacing: -0.05em;
+        font-weight: 700;
+        font-size: 1.55rem;
+        letter-spacing: -0.04em;
         margin: 0 0 1rem;
       }
       .b-rail button {
@@ -490,28 +499,28 @@
         text-align: left;
         margin: 0.35rem 0;
         padding: 0.75rem 0.8rem;
-        border: 1px solid #2a2824;
+        border: 1px solid #d5d0c6;
         background: transparent;
         color: inherit;
         border-radius: 4px;
         font: 600 0.9rem/1.2 "Outfit", sans-serif;
       }
       .b-rail button.is-on {
-        background: #e8ff3d;
-        color: #11110f;
-        border-color: #e8ff3d;
+        background: #d8f000;
+        color: #141413;
+        border-color: #d8f000;
       }
       .b-canvas {
         position: relative;
         background:
-          radial-gradient(circle at 70% 30%, rgba(232, 255, 61, 0.08), transparent 40%),
-          #161512;
+          radial-gradient(circle at 70% 30%, rgba(216, 240, 0, 0.18), transparent 42%),
+          #f0ebe3;
         padding: 1.4rem;
       }
       .b-canvas h3 {
         margin: 0;
         font-family: "Syne", sans-serif;
-        font-size: 1.6rem;
+        font-size: 1.45rem;
         letter-spacing: -0.03em;
       }
 
@@ -760,13 +769,13 @@
       </section>
 
       <!-- B -->
-      <section class="variant" data-variant="B" data-name="Kinetic asphalt">
+      <section class="variant" data-variant="B" data-name="Kinetic daylight">
         <div class="b-shell">
           <div class="phone b-phone">
-            <div class="phone-status" style="color: #c4bfb6"><span>9:41</span><span>●●●</span></div>
+            <div class="phone-status" style="color: #5c5952"><span>9:41</span><span>●●●</span></div>
             <div class="b-hero">
               <p class="mark">odo</p>
-              <p class="sub">Pick a Mood. Get a loop. Export and ride.</p>
+              <p class="sub">Start · Carnaxide · now</p>
               <div class="b-meter">Mood</div>
               <div class="b-strip">
                 <div class="b-chip is-on">Scenic<span>views · water</span></div>
@@ -796,26 +805,26 @@
             </aside>
             <div class="b-canvas">
               <h3>Desktop = control deck</h3>
-              <p style="margin: 0.5rem 0 0; color: #a8a29e; max-width: 28rem">
-                High-contrast ritual, mono readouts, acid accent. Structure first — not a soft travel brochure.
+              <p style="margin: 0.5rem 0 0; color: #5c5952; max-width: 28rem">
+                Same kinetic structure in daylight: quiet brand chrome, Mood rail, mono readouts, one sharp accent.
               </p>
-              <div class="a-token" style="margin-top: 1.2rem; color: #c4bfb6">
-                <div class="swatch" style="background: #11110f"></div><div>Asphalt · base</div>
+              <div class="a-token" style="margin-top: 1.2rem; color: #5c5952">
+                <div class="swatch" style="background: #f7f5f0"></div><div>Paper · base</div>
               </div>
-              <div class="a-token" style="color: #c4bfb6">
-                <div class="swatch" style="background: #e8ff3d"></div><div>Signal lime · action</div>
+              <div class="a-token" style="color: #5c5952">
+                <div class="swatch" style="background: #d8f000"></div><div>Signal lime · selection</div>
               </div>
-              <div class="a-token" style="color: #c4bfb6">
-                <div class="swatch" style="background: #f4f1ec"></div><div>Bone · primary CTA</div>
+              <div class="a-token" style="color: #5c5952">
+                <div class="swatch" style="background: #141413"></div><div>Ink · primary CTA</div>
               </div>
               <p style="margin: 1rem 0 0; font-size: 0.88rem; color: #8a857c">
-                Type: Syne (display) + Outfit + IBM Plex Mono · Spacing: tight 4/8/12 · Motion: fast loop stroke
+                Type: Syne (marks/CTA) + Outfit + IBM Plex Mono · Spacing: tight 4/8/12 · Brand weight like C
               </p>
             </div>
           </div>
           <p class="meta">
-            B — brand wordmark as the first viewport; horizontal Mood rail; Preview as instrument panel.
-            Principles: sport-utility, sharp edges, mono telemetry, one acid accent.
+            B — light-mode kinetic: quiet <code>odo</code> in chrome; horizontal Mood rail; Preview panel; ink CTA + lime selection.
+            Built for the B-vs-C fork without dark-mode bias.
           </p>
         </div>
       </section>
@@ -896,13 +905,13 @@
       const ORDER = ["A", "B", "C"];
       const NAMES = {
         A: "Atlantic atlas",
-        B: "Kinetic asphalt",
+        B: "Kinetic daylight",
         C: "Soft contour",
       };
 
       function current() {
-        const v = new URLSearchParams(location.search).get("variant") || "A";
-        return ORDER.includes(v) ? v : "A";
+        const v = new URLSearchParams(location.search).get("variant") || "B";
+        return ORDER.includes(v) ? v : "B";
       }
 
       function setVariant(v) {
