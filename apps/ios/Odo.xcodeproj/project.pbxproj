@@ -7,12 +7,14 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		AA1EBE6EC1FA4215BE22505A /* OdoColors.swift in Sources */ = {isa = PBXBuildFile; fileRef = 301EFF30AE20450A9C1D7DD0 /* OdoColors.swift */; };
 		17FFEC0A3A704184BFAD967E /* OdoApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12B884A4F30545938A5C9EC8 /* OdoApp.swift */; };
 		7C441E5FFD72415EA2BBF6FF /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 233BF025C4DE413F88171CFC /* ContentView.swift */; };
 		25D31E45FEB14A32B61BCD10 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 0E4EFDB4FE1A47A0935FEC17 /* Assets.xcassets */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		301EFF30AE20450A9C1D7DD0 /* OdoColors.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OdoColors.swift; sourceTree = "<group>"; };
 		814C7E3869B643FAA3B7C7C7 /* Odo.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Odo.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		12B884A4F30545938A5C9EC8 /* OdoApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OdoApp.swift; sourceTree = "<group>"; };
 		233BF025C4DE413F88171CFC /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
@@ -41,6 +43,7 @@
 		B65F0456FA1A47AAB106A8DF /* Odo */ = {
 			isa = PBXGroup;
 			children = (
+				D705F2E8A80549A7BBD87A73 /* Generated */,
 				12B884A4F30545938A5C9EC8 /* OdoApp.swift */,
 				233BF025C4DE413F88171CFC /* ContentView.swift */,
 				0E4EFDB4FE1A47A0935FEC17 /* Assets.xcassets */,
@@ -54,6 +57,14 @@
 				814C7E3869B643FAA3B7C7C7 /* Odo.app */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		D705F2E8A80549A7BBD87A73 /* Generated */ = {
+			isa = PBXGroup;
+			children = (
+				301EFF30AE20450A9C1D7DD0 /* OdoColors.swift */,
+			);
+			path = Generated;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -125,6 +136,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				AA1EBE6EC1FA4215BE22505A /* OdoColors.swift in Sources */,
 				17FFEC0A3A704184BFAD967E /* OdoApp.swift in Sources */,
 				7C441E5FFD72415EA2BBF6FF /* ContentView.swift in Sources */,
 			);
