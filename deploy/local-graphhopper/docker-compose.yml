@@ -1,0 +1,22 @@
+services:
+  graphhopper:
+    image: israelhikingmap/graphhopper:latest
+    ports:
+      - "127.0.0.1:8989:8989"
+    environment:
+      JAVA_OPTS: ${JAVA_OPTS:--Xmx4g -Xms2g}
+    volumes:
+      - ./data:/data
+      - ./config.yml:/config.yml:ro
+    command:
+      - --input
+      - /data/portugal-latest.osm.pbf
+      - --graph-cache
+      - /data/portugal-gh
+      - --config
+      - /config.yml
+      - --host
+      - "0.0.0.0"
+      - --port
+      - "8989"
+    restart: unless-stopped
