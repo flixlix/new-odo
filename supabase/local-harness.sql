@@ -33,6 +33,9 @@ create table if not exists storage.objects (
   unique (bucket_id, name)
 );
 
+alter table storage.objects enable row level security;
+alter table storage.objects force row level security;
+
 create or replace function storage.foldername(object_name text)
 returns text[]
 language sql

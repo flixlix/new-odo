@@ -11,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AppShell } from "./app-shell";
 import { AuthProvider } from "./lib/auth";
 import { createMemoryAuthSession } from "./lib/auth-session";
+import { createMemoryPreferencesStore } from "./lib/preferences-store";
 
 vi.mock("maplibre-gl", () => {
   class MapMock {
@@ -61,9 +62,20 @@ afterEach(() => {
 beforeEach(() => {
   vi.stubGlobal(
     "fetch",
-    vi.fn(async () =>
-      Response.json({
-        distanceMeters: 50_000,
+    vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+      const body = init?.body ? JSON.parse(String(init.body)) : {};
+      const targetDistanceKm =
+        body.distanceMode === "Short"
+          ? 30
+          : body.distanceMode === "Long"
+            ? 80
+            : body.distanceMode === "Auto" && body.mood === "Easy"
+              ? 35
+              : body.distanceMode === "Auto" && body.mood === "Hills"
+                ? 60
+                : 50;
+      return Response.json({
+        distanceMeters: targetDistanceKm * 1000,
         climbMeters: 550,
         durationSeconds: 8_182,
         geometry: {
@@ -75,8 +87,15 @@ beforeEach(() => {
           ],
         },
         elevation: [40, 52, 40],
-      }),
-    ),
+        softDegradeReason:
+          body.mood === "Quiet" && body.bikeStyle === "Gravel"
+            ? "Limited Quiet gravel network near Start — mixed in quieter paved connectors."
+            : undefined,
+        seed: body.seed ?? "test-seed",
+        targetDistanceKm,
+        regionMode: "inside",
+      });
+    }),
   );
 });
 
@@ -102,6 +121,7 @@ describe("@odo-bike/web shell", () => {
   });
 
   it("runs Mood → Generate → Preview with path stats when signed in", async () => {
+    const preferencesStore = createMemoryPreferencesStore("rider-1");
     render(
       <AuthProvider
         accountAuth={createMemoryAuthSession({
@@ -109,7 +129,7 @@ describe("@odo-bike/web shell", () => {
           accessToken: "token",
         })}
       >
-        <AppShell />
+        <AppShell preferencesStore={preferencesStore} />
       </AuthProvider>,
     );
 
@@ -120,14 +140,13 @@ describe("@odo-bike/web shell", () => {
       ).toBe(false);
     });
 
-    expect(screen.getByRole("radiogroup", { name: "Mood" })).toBeTruthy();
-    expect(screen.getByRole("radio", { name: "Scenic" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("radio", { name: "Hills" }));
+    expect(screen.getAllByRole("radiogroup", { name: "Mood" }).length).toBeGreaterThan(0);
+    fireEvent.click(screen.getAllByRole("radio", { name: "Hills" })[1]!);
     fireEvent.click(screen.getByRole("button", { name: "Generate" }));
 
     await waitFor(() => {
       expect(screen.getByLabelText("Preview map")).toBeTruthy();
-      expect(screen.getByText("50.0 km")).toBeTruthy();
+      expect(screen.getByText("60.0 km")).toBeTruthy();
       expect(screen.getByText("550 m")).toBeTruthy();
       expect(screen.getByText(/2h 16m|136m/)).toBeTruthy();
     });
@@ -139,7 +158,76 @@ describe("@odo-bike/web shell", () => {
     await waitFor(() => {
       expect(fetch).toHaveBeenCalledTimes(2);
       expect(screen.getByLabelText("Preview map")).toBeTruthy();
-      expect(screen.getByText("50.0 km")).toBeTruthy();
+      expect(screen.getByText("60.0 km")).toBeTruthy();
+    });
+  });
+
+  it("lets Preferences drive Generate and keeps Preview overrides local", async () => {
+    const preferencesStore = createMemoryPreferencesStore("rider-1");
+    render(
+      <AuthProvider
+        accountAuth={createMemoryAuthSession({
+          session: { accountId: "rider-1", email: "rider@odo.bike" },
+          accessToken: "token",
+        })}
+      >
+        <AppShell preferencesStore={preferencesStore} />
+      </AuthProvider>,
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: "Save Preferences" }),
+      ).toBeTruthy();
+    });
+
+    const preferences = screen.getByLabelText("Preferences");
+    fireEvent.click(
+      Array.from(preferences.querySelectorAll('[role="radio"]')).find(
+        (el) => el.textContent === "Quiet",
+      )!,
+    );
+    fireEvent.click(
+      Array.from(preferences.querySelectorAll('[role="radio"]')).find(
+        (el) => el.textContent === "Short",
+      )!,
+    );
+    fireEvent.click(
+      Array.from(preferences.querySelectorAll('[role="radio"]')).find(
+        (el) => el.textContent === "Gravel",
+      )!,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Save Preferences" }));
+
+    await waitFor(async () => {
+      await expect(preferencesStore.getPreferences()).resolves.toMatchObject({
+        defaultMood: "Quiet",
+        distanceMode: "Short",
+        bikeStyle: "Gravel",
+      });
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Generate" }));
+    await waitFor(() => {
+      expect(screen.getByText(/Quiet gravel/i)).toBeTruthy();
+      expect(screen.getByText("30.0 km")).toBeTruthy();
+    });
+
+    const generateSection = screen.getByLabelText("Generate ritual");
+    fireEvent.click(
+      Array.from(generateSection.querySelectorAll('[role="radio"]')).find(
+        (el) => el.textContent === "Easy",
+      )!,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Generate" }));
+    await waitFor(() => {
+      const calls = vi.mocked(fetch).mock.calls;
+      const lastBody = JSON.parse(String(calls.at(-1)?.[1]?.body));
+      expect(lastBody).toMatchObject({
+        mood: "Easy",
+        distanceMode: "Short",
+        bikeStyle: "Gravel",
+      });
     });
   });
 
@@ -179,7 +267,10 @@ describe("@odo-bike/web shell", () => {
       ).toBe(false);
     });
 
-    fireEvent.click(screen.getByRole("radio", { name: "Quiet" }));
+    const generateSection = screen.getByLabelText("Generate ritual");
+    fireEvent.click(
+      within(generateSection).getByRole("radio", { name: "Quiet" }),
+    );
     fireEvent.click(screen.getByRole("button", { name: "Generate" }));
 
     await waitFor(() => {

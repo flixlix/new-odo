@@ -6,9 +6,22 @@ import {
   type RiderSyncStore,
   type SyncedRoute,
 } from "@odo-bike/api";
-import { defaultPreferences, type Mood, type Start } from "@odo-bike/domain";
-import { Button, MoodRail } from "@odo-bike/ui";
-import { useEffect, useMemo, useState } from "react";
+import {
+  defaultPreferences,
+  type BikeStyle,
+  type DistanceMode,
+  type Mood,
+  type Preferences,
+  type Start,
+} from "@odo-bike/domain";
+import {
+  BikeStyleControl,
+  Button,
+  DistanceModeControl,
+  MoodRail,
+  PreferencesForm,
+} from "@odo-bike/ui";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AuthGate } from "./components/auth-gate";
 import { ExportSheet } from "./components/export-sheet";
 import { MapAbout } from "./components/map-about";
@@ -18,6 +31,12 @@ import { useAuth } from "./lib/auth";
 import { canStartGenerate, shouldShowAuthGate } from "./lib/auth-gate";
 import { getWebConfig } from "./lib/config";
 import { downloadTextFile } from "./lib/download-text-file";
+import { knobsFromPreferences } from "./lib/generate-knobs";
+import {
+  createMemoryPreferencesStore,
+  createSupabasePreferencesStore,
+  type PreferencesStore,
+} from "./lib/preferences-store";
 import { createConfiguredSupabaseClient } from "./lib/supabase-auth";
 import { createSupabaseRiderSyncStore } from "./lib/supabase-rider-sync-store";
 
@@ -67,9 +86,13 @@ function defaultRouteName(mood: Mood) {
 
 export type AppShellProps = {
   syncStore?: RiderSyncStore | null;
+  preferencesStore?: PreferencesStore;
 };
 
-export function AppShell({ syncStore: injectedStore }: AppShellProps = {}) {
+export function AppShell({
+  syncStore: injectedStore,
+  preferencesStore,
+}: AppShellProps = {}) {
   const auth = useAuth();
   const config = getWebConfig();
   const session = auth.session;
@@ -114,10 +137,21 @@ export function AppShell({ syncStore: injectedStore }: AppShellProps = {}) {
 
   const canUseLibrary = Boolean(syncStore) && !showGate && !auth.loading;
 
-  const [mood, setMood] = useState<Mood>(defaultPreferences.defaultMood);
+  const initialKnobs = knobsFromPreferences(defaultPreferences);
+  const [preferences, setPreferences] =
+    useState<Preferences>(defaultPreferences);
+  const [mood, setMood] = useState<Mood>(initialKnobs.mood);
+  const [distanceMode, setDistanceMode] = useState<DistanceMode>(
+    initialKnobs.distanceMode,
+  );
+  const [bikeStyle, setBikeStyle] = useState<BikeStyle>(
+    initialKnobs.bikeStyle,
+  );
   const [localPreview, setLocalPreview] = useState<LocalPreview | null>(null);
   const [generateError, setGenerateError] = useState<string | null>(null);
+  const [preferencesError, setPreferencesError] = useState<string | null>(null);
   const [generating, setGenerating] = useState(false);
+  const [savingPreferences, setSavingPreferences] = useState(false);
   const [routeName, setRouteName] = useState(
     defaultRouteName(defaultPreferences.defaultMood),
   );
@@ -130,8 +164,74 @@ export function AppShell({ syncStore: injectedStore }: AppShellProps = {}) {
   );
   const [exportBusy, setExportBusy] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
+  const generateSeededFromPreferences = useRef(false);
   const start = DOGFOOD_START;
   const preview = localPreview?.preview ?? null;
+
+  const riderId = auth.rider?.id ?? null;
+  const store = useMemo(() => {
+    if (preferencesStore) {
+      return preferencesStore;
+    }
+    if (riderId && auth.supabase) {
+      return createSupabasePreferencesStore(auth.supabase, riderId);
+    }
+    return createMemoryPreferencesStore(riderId ?? undefined);
+  }, [preferencesStore, riderId, auth.supabase]);
+
+  function applyPreferencesToGenerate(next: Preferences) {
+    const fromPreferences = knobsFromPreferences(next);
+    setMood(fromPreferences.mood);
+    setDistanceMode(fromPreferences.distanceMode);
+    setBikeStyle(fromPreferences.bikeStyle);
+    generateSeededFromPreferences.current = true;
+  }
+
+  useEffect(() => {
+    let cancelled = false;
+    generateSeededFromPreferences.current = false;
+
+    async function pullPreferences(options: { seedGenerate: boolean }) {
+      try {
+        if (store.ensureRider) {
+          await store.ensureRider();
+        }
+        const synced = await store.getPreferences();
+        if (cancelled) {
+          return;
+        }
+        const next: Preferences = {
+          defaultMood: synced.defaultMood,
+          distanceMode: synced.distanceMode,
+          bikeStyle: synced.bikeStyle,
+        };
+        setPreferences(next);
+        if (options.seedGenerate || !generateSeededFromPreferences.current) {
+          applyPreferencesToGenerate(next);
+        }
+        setPreferencesError(null);
+      } catch (error) {
+        if (!cancelled) {
+          setPreferencesError(
+            error instanceof Error
+              ? error.message
+              : "Could not load Preferences",
+          );
+        }
+      }
+    }
+
+    void pullPreferences({ seedGenerate: true });
+
+    function onFocus() {
+      void pullPreferences({ seedGenerate: false });
+    }
+    window.addEventListener("focus", onFocus);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("focus", onFocus);
+    };
+  }, [store]);
 
   const generateClient = createGenerateClient({
     baseUrl: config.generateBaseUrl,
@@ -143,12 +243,14 @@ export function AppShell({ syncStore: injectedStore }: AppShellProps = {}) {
     },
   });
 
-  async function refreshLibrary(store: RiderSyncStore) {
-    await store.ensureRider();
-    setRoutes(await store.listRoutes());
+  async function refreshLibrary(libraryStore: RiderSyncStore) {
+    await libraryStore.ensureRider();
+    setRoutes(await libraryStore.listRoutes());
   }
 
-  async function mutateLibrary(run: (store: RiderSyncStore) => Promise<void>) {
+  async function mutateLibrary(
+    run: (libraryStore: RiderSyncStore) => Promise<void>,
+  ) {
     if (!syncStore) {
       return;
     }
@@ -219,8 +321,8 @@ export function AppShell({ syncStore: injectedStore }: AppShellProps = {}) {
       const result = await generateClient.generate({
         start,
         mood,
-        distanceMode: defaultPreferences.distanceMode,
-        bikeStyle: defaultPreferences.bikeStyle,
+        distanceMode,
+        bikeStyle,
       });
       if (!result.ok) {
         throw new Error(result.error.message);
@@ -246,9 +348,9 @@ export function AppShell({ syncStore: injectedStore }: AppShellProps = {}) {
       return;
     }
     setSaveMessage(null);
-    await mutateLibrary(async (store) => {
-      await store.ensureRider();
-      await store.createRoute({
+    await mutateLibrary(async (libraryStore) => {
+      await libraryStore.ensureRider();
+      await libraryStore.createRoute({
         name,
         creationKind: "loop",
         start: localPreview.start,
@@ -338,6 +440,30 @@ export function AppShell({ syncStore: injectedStore }: AppShellProps = {}) {
     }
   }
 
+  async function onSavePreferences() {
+    setSavingPreferences(true);
+    setPreferencesError(null);
+    try {
+      if (store.ensureRider) {
+        await store.ensureRider();
+      }
+      const synced = await store.upsertPreferences(preferences);
+      const next: Preferences = {
+        defaultMood: synced.defaultMood,
+        distanceMode: synced.distanceMode,
+        bikeStyle: synced.bikeStyle,
+      };
+      setPreferences(next);
+      applyPreferencesToGenerate(next);
+    } catch (error) {
+      setPreferencesError(
+        error instanceof Error ? error.message : "Could not save Preferences",
+      );
+    } finally {
+      setSavingPreferences(false);
+    }
+  }
+
   return (
     <main className="min-h-screen bg-[radial-gradient(circle_at_top_left,var(--secondary),transparent_42%),linear-gradient(180deg,var(--background),var(--card))] p-8">
       <div className="mx-auto flex max-w-5xl flex-col gap-8">
@@ -348,7 +474,7 @@ export function AppShell({ syncStore: injectedStore }: AppShellProps = {}) {
             </h1>
             <p className="text-muted-foreground">
               {auth.rider
-                ? "Signed in — pick a Mood, Generate, review the Preview, save to your library."
+                ? "Signed in — Preferences drive Generate; save or Export a Preview to your library when you like it."
                 : "Product web shell — sign in to generate Loops."}
             </p>
           </div>
@@ -374,29 +500,74 @@ export function AppShell({ syncStore: injectedStore }: AppShellProps = {}) {
         {showGate ? <AuthGate /> : null}
 
         {!showGate && !auth.loading ? (
-          <section className="space-y-4" aria-label="Generate ritual">
-            <MoodRail value={mood} onChange={setMood} />
-            <p className="font-mono text-xs text-muted-foreground">
-              Start {start.latitude.toFixed(2)}, {start.longitude.toFixed(2)}{" "}
-              (Carnaxide dogfood)
-            </p>
-            <div className="flex flex-wrap items-center gap-3">
+          <>
+            <section className="space-y-4" aria-label="Preferences">
+              <h2 className="font-display text-xl font-semibold tracking-tight">
+                Preferences
+              </h2>
+              <PreferencesForm value={preferences} onChange={setPreferences} />
               <Button
                 type="button"
-                disabled={!canGenerate || generating}
+                variant="outline"
+                disabled={savingPreferences}
                 onClick={() => {
-                  void onGenerate();
+                  void onSavePreferences();
                 }}
               >
-                Generate
+                Save Preferences
               </Button>
-              {generating ? (
-                <p className="text-sm text-muted-foreground" role="status">
-                  Generating Loop…
+              {preferencesError ? (
+                <p className="text-sm text-destructive" role="alert">
+                  {preferencesError}
                 </p>
               ) : null}
-            </div>
-          </section>
+            </section>
+
+            <section className="space-y-4" aria-label="Generate ritual">
+              <h2 className="font-display text-xl font-semibold tracking-tight">
+                Generate
+              </h2>
+              <p className="text-sm text-muted-foreground">
+                Change Mood, distance, or bike style for this Preview only —
+                saved Preferences stay as defaults.
+              </p>
+              <div className="space-y-2">
+                <p className="text-sm font-medium">Mood</p>
+                <MoodRail value={mood} onChange={setMood} />
+              </div>
+              <div className="space-y-2">
+                <p className="text-sm font-medium">Distance</p>
+                <DistanceModeControl
+                  value={distanceMode}
+                  onChange={setDistanceMode}
+                />
+              </div>
+              <div className="space-y-2">
+                <p className="text-sm font-medium">Bike style</p>
+                <BikeStyleControl value={bikeStyle} onChange={setBikeStyle} />
+              </div>
+              <p className="font-mono text-xs text-muted-foreground">
+                Start {start.latitude.toFixed(2)}, {start.longitude.toFixed(2)}{" "}
+                (Carnaxide dogfood)
+              </p>
+              <div className="flex flex-wrap items-center gap-3">
+                <Button
+                  type="button"
+                  disabled={!canGenerate || generating}
+                  onClick={() => {
+                    void onGenerate();
+                  }}
+                >
+                  Generate
+                </Button>
+                {generating ? (
+                  <p className="text-sm text-muted-foreground" role="status">
+                    Generating Loop…
+                  </p>
+                ) : null}
+              </div>
+            </section>
+          </>
         ) : (
           <div>
             <Button type="button" disabled={!canGenerate || auth.loading}>
@@ -417,6 +588,12 @@ export function AppShell({ syncStore: injectedStore }: AppShellProps = {}) {
         ) : null}
 
         <PreviewMap geometry={preview?.geometry ?? null} start={start} />
+
+        {preview?.softDegradeReason ? (
+          <p className="text-sm text-foreground" role="status">
+            {preview.softDegradeReason}
+          </p>
+        ) : null}
 
         {preview && localPreview ? (
           <>
@@ -505,17 +682,23 @@ export function AppShell({ syncStore: injectedStore }: AppShellProps = {}) {
             busy={libraryBusy || exportBusy}
             syncMode={syncMode}
             onFavorite={(route, favorite) => {
-              void mutateLibrary((store) =>
-                store.updateRoute(route.id, { favorite }).then(() => undefined),
+              void mutateLibrary((libraryStore) =>
+                libraryStore
+                  .updateRoute(route.id, { favorite })
+                  .then(() => undefined),
               );
             }}
             onRename={(route, name) => {
-              void mutateLibrary((store) =>
-                store.updateRoute(route.id, { name }).then(() => undefined),
+              void mutateLibrary((libraryStore) =>
+                libraryStore
+                  .updateRoute(route.id, { name })
+                  .then(() => undefined),
               );
             }}
             onDelete={(route) => {
-              void mutateLibrary((store) => store.deleteRoute(route.id));
+              void mutateLibrary((libraryStore) =>
+                libraryStore.deleteRoute(route.id),
+              );
             }}
             onExport={openExportFromLibrary}
           />
