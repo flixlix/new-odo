@@ -54,3 +54,21 @@ GitHub Actions also runs Turbo affected lint/typecheck/test on PRs (and web buil
 ### Web auth (optional locally)
 
 Copy `apps/web/.env.example` to `apps/web/.env` and set `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` to exercise the Account gate. See `supabase/README.md` for OTP email templates, provider stubs, and the custom auth domain plan.
+
+Built-in Supabase email is capped at 2 emails/hour. To unblock dogfood (Google Sign-In or Resend custom SMTP):
+
+```bash
+./scripts/supabase-auth-dogfood-wizard.sh
+```
+
+### Generation hosting (MVP)
+
+Always-on Hetzner (`generate.odo.bike`) is **deferred** for MVP cost (ADR-0006). Use the fixture generation-service locally; for real Portugal routing spikes run private GraphHopper on your machine:
+
+```bash
+cd deploy/local-graphhopper
+./fetch-osm.sh
+docker compose up
+```
+
+See `deploy/local-graphhopper/README.md`. Production target remains ADR-0005 when budget justifies it.
