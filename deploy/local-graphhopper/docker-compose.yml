@@ -4,7 +4,7 @@ services:
     ports:
       - "127.0.0.1:8989:8989"
     environment:
-      JAVA_OPTS: ${JAVA_OPTS:--Xmx4g -Xms2g}
+      JAVA_OPTS: ${JAVA_OPTS:--Xmx6g -Xms2g}
     volumes:
       - ./data:/data
       - ./config.yml:/config.yml:ro
