@@ -27,7 +27,6 @@ import {
   createSupabasePreferencesStore,
   type PreferencesStore,
 } from "./lib/preferences-store";
-import { createConfiguredSupabaseClient } from "./lib/supabase-auth";
 
 const DOGFOOD_START: Start = { latitude: 38.72, longitude: -9.24 };
 
@@ -84,29 +83,15 @@ export function AppShell({ preferencesStore }: AppShellProps = {}) {
   const start = DOGFOOD_START;
 
   const riderId = auth.rider?.id ?? null;
-  const supabaseUrl = config.supabaseUrl;
-  const supabaseAnonKey = config.supabaseAnonKey;
   const store = useMemo(() => {
     if (preferencesStore) {
       return preferencesStore;
     }
-    if (riderId && auth.configured) {
-      const client = createConfiguredSupabaseClient({
-        supabaseUrl,
-        supabaseAnonKey,
-      });
-      return client
-        ? createSupabasePreferencesStore(client, riderId)
-        : createMemoryPreferencesStore(riderId);
+    if (riderId && auth.supabase) {
+      return createSupabasePreferencesStore(auth.supabase, riderId);
     }
-    return createMemoryPreferencesStore();
-  }, [
-    preferencesStore,
-    riderId,
-    auth.configured,
-    supabaseUrl,
-    supabaseAnonKey,
-  ]);
+    return createMemoryPreferencesStore(riderId ?? undefined);
+  }, [preferencesStore, riderId, auth.supabase]);
 
   function applyPreferencesToGenerate(next: Preferences) {
     const fromPreferences = knobsFromPreferences(next);

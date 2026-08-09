@@ -61,3 +61,14 @@ Built-in Supabase email is capped at 2 emails/hour. To unblock dogfood (Google S
 ./scripts/supabase-auth-dogfood-wizard.sh
 ```
 
+### Generation hosting (MVP)
+
+Always-on Hetzner (`generate.odo.bike`) is **deferred** for MVP cost (ADR-0006). Use the fixture generation-service locally; for real Portugal routing spikes run private GraphHopper on your machine:
+
+```bash
+cd deploy/local-graphhopper
+./fetch-osm.sh
+docker compose up
+```
+
+See `deploy/local-graphhopper/README.md`. Production target remains ADR-0005 when budget justifies it.

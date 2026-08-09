@@ -1,5 +1,9 @@
-import { describe, expect, it } from "vitest";
-import { createMemoryPreferencesStore } from "./preferences-store";
+import { describe, expect, it, vi } from "vitest";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import {
+  createMemoryPreferencesStore,
+  createSupabasePreferencesStore,
+} from "./preferences-store";
 
 describe("PreferencesStore memory adapter", () => {
   it("seeds Scenic / Auto / Road and last-write-wins on upsert", async () => {
@@ -30,5 +34,22 @@ describe("PreferencesStore memory adapter", () => {
       distanceMode: "Long",
       bikeStyle: "Road",
     });
+  });
+});
+
+describe("PreferencesStore supabase ensureRider", () => {
+  it("upserts riders with ignoreDuplicates so PostgREST does not require UPDATE", async () => {
+    const upsert = vi.fn().mockResolvedValue({ error: null });
+    const from = vi.fn().mockReturnValue({ upsert });
+    const client = { from } as unknown as SupabaseClient;
+    const store = createSupabasePreferencesStore(client, "rider-a");
+
+    await store.ensureRider?.();
+
+    expect(from).toHaveBeenCalledWith("riders");
+    expect(upsert).toHaveBeenCalledWith(
+      { id: "rider-a" },
+      { onConflict: "id", ignoreDuplicates: true },
+    );
   });
 });
