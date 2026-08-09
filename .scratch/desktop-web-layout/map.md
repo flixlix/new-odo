@@ -13,22 +13,20 @@ A locked **spec** for product web (`apps/web`) desktop layout and generate-ritua
 - Standing preferences from charting:
   - Preferences are **defaults only**; the ritual shows **this-generate** overrides.
   - Defaults are edited via a Preferences dialog/panel from quiet chrome (in scope for the spec; light — not a full settings IA).
-  - Desktop composition is **open**; Kinetic prototype B “control deck” is a strong reference, not law — settle via prototype.
-  - First viewport (signed-in, no Preview yet) settles in that same prototype.
+  - Desktop composition is **control deck** (ritual rail + dominant Preview plane); see [Desktop ritual composition](./issues/01-desktop-ritual-composition.md).
+  - First viewport (signed-in, no Preview): Place waiting — map at Start + one short quiet cue.
   - iOS parity: **shared ritual semantics only** (Mood → Generate → Preview); web desktop layout may diverge.
 - Terminal deliverable: this map includes drafting the written spec (see the draft-spec task). Plan-by-default otherwise — no implementation of `apps/web` in this effort.
 - Tracker: local markdown under `.scratch/desktop-web-layout/` (GitHub issue creates unavailable in the charting environment; wayfinder labels exist on the remote for a later migrate if desired).
 
 ## Decisions so far
 
-<!-- empty at chart — one line per closed ticket -->
+- [Desktop ritual composition](./issues/01-desktop-ritual-composition.md) — Control deck (rail + Preview plane); Place waiting empty state; post-generate actions on the plane.
 
 ## Not yet specified
 
-- Empty / waiting Preview state: what the dominant plane shows before the first successful generate, and how that reads in the chosen composition.
 - Whether Generate (and ritual controls) stay docked/sticky once the desktop shape exists.
-- How **Start** (current location) is presented on desktop before and during generate — without adding Places or a custom Start picker (those are out of scope).
-- Motion that supports *layout presence* (beyond foundations already locked: path draw-on, Mood fill, short screen enter) — only if composition makes a gap obvious.
+- Motion that supports *layout presence* (beyond foundations already locked: path draw-on, Mood fill, short screen enter) — only if the control deck makes a gap obvious.
 
 ## Out of scope
 
