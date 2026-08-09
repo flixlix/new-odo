@@ -1,6 +1,6 @@
 import type { ApiError, GenerateLoopRequest, LoopPreview } from "@odo-bike/api";
+import { resolveTargetDistanceKm } from "@odo-bike/domain";
 import { randomUUID } from "node:crypto";
-import { resolveFixtureDistanceKm } from "./fixture-router.js";
 import { RouterUnavailableError, type LoopRouter } from "./router-port.js";
 
 export type GenerateOutcome =
@@ -12,7 +12,7 @@ export async function generateLoop(
   request: GenerateLoopRequest,
 ): Promise<GenerateOutcome> {
   const seed = request.seed ?? randomUUID();
-  const targetDistanceKm = resolveFixtureDistanceKm(
+  const targetDistanceKm = resolveTargetDistanceKm(
     request.mood,
     request.distanceMode,
   );
@@ -34,6 +34,7 @@ export async function generateLoop(
         durationSeconds: routed.durationSeconds,
         geometry: routed.geometry,
         elevation: routed.elevation,
+        softDegradeReason: routed.softDegradeReason,
       },
     };
   } catch (error) {

@@ -1,33 +1,10 @@
-import type { DistanceMode, Mood, Start } from "@odo-bike/domain";
+import type { Start } from "@odo-bike/domain";
 import {
   RouterUnavailableError,
   type LoopRouter,
   type RouteLoopRequest,
   type RouteLoopResult,
 } from "./router-port.js";
-
-const DISCRETE_DISTANCE_KM: Record<Exclude<DistanceMode, "Auto">, number> = {
-  Short: 30,
-  Standard: 50,
-  Long: 80,
-};
-
-const AUTO_DISTANCE_KM: Record<Mood, number> = {
-  Easy: 35,
-  Quiet: 45,
-  Scenic: 50,
-  Hills: 60,
-};
-
-export function resolveFixtureDistanceKm(
-  mood: Mood,
-  distanceMode: DistanceMode,
-): number {
-  if (distanceMode === "Auto") {
-    return AUTO_DISTANCE_KM[mood];
-  }
-  return DISCRETE_DISTANCE_KM[distanceMode];
-}
 
 function hashSeed(seed: string): number {
   let hash = 0;
@@ -60,7 +37,19 @@ function loopCoordinates(
   return coords;
 }
 
-export function createFixtureRouter(options?: { up?: boolean }): LoopRouter {
+export function softDegradeReasonFor(
+  request: Pick<RouteLoopRequest, "mood" | "bikeStyle">,
+): string | undefined {
+  if (request.bikeStyle === "Gravel" && request.mood === "Quiet") {
+    return "Limited Quiet gravel network near Start — mixed in quieter paved connectors.";
+  }
+  return undefined;
+}
+
+export function createFixtureRouter(options?: {
+  up?: boolean;
+  forceSoftDegrade?: boolean;
+}): LoopRouter {
   const up = options?.up ?? true;
 
   return {
@@ -82,6 +71,10 @@ export function createFixtureRouter(options?: { up?: boolean }): LoopRouter {
         request.mood === "Hills" ? 900 : request.mood === "Easy" ? 250 : 550;
       const durationSeconds = Math.round((distanceMeters / 1000 / 22) * 3600);
       const elevation = coordinates.map((_, index) => 40 + (index % 8) * 12);
+      const softDegradeReason =
+        options?.forceSoftDegrade
+          ? "Limited Quiet gravel network near Start — mixed in quieter paved connectors."
+          : softDegradeReasonFor(request);
 
       return {
         geometry: { type: "LineString", coordinates },
@@ -89,6 +82,7 @@ export function createFixtureRouter(options?: { up?: boolean }): LoopRouter {
         distanceMeters,
         climbMeters,
         durationSeconds,
+        softDegradeReason,
       };
     },
   };

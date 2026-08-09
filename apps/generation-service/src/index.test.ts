@@ -122,12 +122,74 @@ describe("generation-service seam 1", () => {
       expect(preview.geometry.coordinates[0]).toEqual(
         preview.geometry.coordinates.at(-1),
       );
-      expect(preview.distanceMeters).toBeGreaterThan(0);
+      expect(preview.distanceMeters).toBe(50_000);
       expect(preview.climbMeters).toBeGreaterThan(0);
       expect(preview.durationSeconds).toBeGreaterThan(0);
       expect(preview.elevation.length).toBe(
         preview.geometry.coordinates.length,
       );
+      expect(preview.softDegradeReason).toBeUndefined();
+    });
+  });
+
+  it("resolves Easy Auto shorter than Hills Auto inside the clamp", async () => {
+    await withServer(async (baseUrl) => {
+      const token = await mintToken();
+      const easy = await fetch(`${baseUrl}${GENERATE_PATH}`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          ...carnaxideGenerateBody,
+          mood: "Easy",
+          distanceMode: "Auto",
+        }),
+      });
+      const hills = await fetch(`${baseUrl}${GENERATE_PATH}`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          ...carnaxideGenerateBody,
+          mood: "Hills",
+          distanceMode: "Auto",
+        }),
+      });
+      expect(easy.status).toBe(200);
+      expect(hills.status).toBe(200);
+      const easyPreview = await easy.json();
+      const hillsPreview = await hills.json();
+      expect(easyPreview.distanceMeters).toBe(35_000);
+      expect(hillsPreview.distanceMeters).toBe(60_000);
+      expect(easyPreview.distanceMeters).toBeGreaterThanOrEqual(25_000);
+      expect(hillsPreview.distanceMeters).toBeLessThanOrEqual(90_000);
+    });
+  });
+
+  it("soft-degrades Quiet×Gravel instead of hard-failing", async () => {
+    await withServer(async (baseUrl) => {
+      const token = await mintToken();
+      const response = await fetch(`${baseUrl}${GENERATE_PATH}`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          ...carnaxideGenerateBody,
+          mood: "Quiet",
+          distanceMode: "Short",
+          bikeStyle: "Gravel",
+        }),
+      });
+      expect(response.status).toBe(200);
+      await expect(response.json()).resolves.toMatchObject({
+        softDegradeReason: expect.stringMatching(/Quiet gravel/i),
+      });
     });
   });
 
