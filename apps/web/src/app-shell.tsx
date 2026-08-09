@@ -1,15 +1,66 @@
 import { Button } from "@odo-bike/ui";
+import { AuthGate } from "./components/auth-gate";
+import { useAuth } from "./lib/auth";
+import { canStartGenerate, shouldShowAuthGate } from "./lib/auth-gate";
 
 export function AppShell() {
+  const auth = useAuth();
+  const session = auth.session;
+  const showGate = shouldShowAuthGate({
+    authRequired: auth.configured,
+    session,
+  });
+  const canGenerate = canStartGenerate({
+    authRequired: auth.configured,
+    session,
+  });
+
   return (
-    <main className="min-h-screen p-8">
-      <h1 className="mb-2 font-display text-3xl font-bold tracking-tight">
-        odo
-      </h1>
-      <p className="mb-6 text-muted-foreground">
-        Product web shell — Start → Mood → Generate lands next.
-      </p>
-      <Button type="button">Generate</Button>
+    <main className="min-h-screen bg-[radial-gradient(circle_at_top_left,var(--secondary),transparent_42%),linear-gradient(180deg,var(--background),var(--card))] p-8">
+      <div className="mx-auto max-w-3xl">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h1 className="mb-2 font-display text-3xl font-bold tracking-tight">
+              odo
+            </h1>
+            <p className="text-muted-foreground">
+              {auth.rider
+                ? "Signed in — Start → Mood → Generate lands next."
+                : "Product web shell — sign in to generate Loops."}
+            </p>
+          </div>
+          {auth.session ? (
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => {
+                void auth.signOut();
+              }}
+            >
+              Sign out
+            </Button>
+          ) : null}
+        </div>
+
+        {auth.loading ? (
+          <p className="mt-8 text-sm text-muted-foreground" role="status">
+            Checking Account…
+          </p>
+        ) : null}
+
+        {showGate ? <AuthGate /> : null}
+
+        <div className="mt-8">
+          <Button type="button" disabled={!canGenerate || auth.loading}>
+            Generate
+          </Button>
+          {showGate ? (
+            <p className="mt-3 text-sm text-muted-foreground">
+              Generate stays off until you sign in with an Account.
+            </p>
+          ) : null}
+        </div>
+      </div>
     </main>
   );
 }
