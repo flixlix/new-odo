@@ -16,6 +16,7 @@ A locked **spec** for product web (`apps/web`) desktop layout and generate-ritua
   - Desktop composition is **control deck** (ritual rail + dominant Preview plane); see [Desktop ritual composition](./issues/01-desktop-ritual-composition.md).
   - Secondary chrome: rail ghosts **Preferences · Library · Connections · Account**; Library / Connections / Account open as one in-shell plane replacement (not stacked on the deck).
   - First viewport (signed-in, no Preview): Place waiting — map at Start + one short quiet cue.
+  - Breakpoint: **860px** one cut — control deck at/above; single-column may remain below (no phone redesign); see [Desktop breakpoint & mobile guardrails](./issues/04-desktop-breakpoint-mobile-guardrails.md).
   - iOS parity: **shared ritual semantics only** (Mood → Generate → Preview); web desktop layout may diverge.
 - Terminal deliverable: this map includes drafting the written spec (see the draft-spec task). Plan-by-default otherwise — no implementation of `apps/web` in this effort.
 - Tracker: local markdown under `.scratch/desktop-web-layout/` (GitHub issue creates unavailable in the charting environment; wayfinder labels exist on the remote for a later migrate if desired).
@@ -25,10 +26,10 @@ A locked **spec** for product web (`apps/web`) desktop layout and generate-ritua
 - [Desktop ritual composition](./issues/01-desktop-ritual-composition.md) — Control deck (rail + Preview plane); Place waiting empty state; post-generate actions on the plane.
 - [Preferences vs ritual controls](./issues/02-preferences-vs-ritual-controls.md) — Ritual: Mood + distance + bike overrides; Preferences modal (three defaults) from chrome + ritual-adjacent entry; Save reseeds; never stack Preferences with the ritual.
 - [Secondary surfaces framing](./issues/03-secondary-surfaces-framing.md) — Rail ghosts Preferences · Library · Connections · Account; secondaries replace Preview plane in-shell; Account owns Sign out.
+- [Desktop breakpoint & mobile guardrails](./issues/04-desktop-breakpoint-mobile-guardrails.md) — One cut at 860px; desktop layout above; phone column may remain below; ritual spine + Preferences/Library/Connections/Account reachable.
 
 ## Not yet specified
 
-- Whether Generate (and ritual controls) stay docked/sticky once the desktop shape exists.
 - Motion that supports *layout presence* (beyond foundations already locked: path draw-on, Mood fill, short screen enter) — only if the control deck makes a gap obvious.
 
 ## Out of scope
