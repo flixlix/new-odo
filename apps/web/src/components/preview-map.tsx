@@ -7,17 +7,66 @@ import {
 } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { GeoJsonLineString } from "@odo-bike/api";
+import type { Start } from "@odo-bike/domain";
 import { getWebConfig } from "../lib/config";
 
 export type PreviewMapProps = {
   geometry: GeoJsonLineString | null;
-  start: { latitude: number; longitude: number } | null;
+  start: Start | null;
 };
+
+const PATH_SOURCE = "preview-path";
+const PATH_LAYER = "preview-path-line";
+
+function paintPath(map: MapLibreMap, geometry: GeoJsonLineString) {
+  const source = map.getSource(PATH_SOURCE) as GeoJSONSource | undefined;
+  if (!source) {
+    return false;
+  }
+  source.setData({
+    type: "Feature",
+    properties: {},
+    geometry,
+  });
+  const first = geometry.coordinates[0] as [number, number];
+  const bounds = new LngLatBounds(first, first);
+  for (const coord of geometry.coordinates) {
+    bounds.extend(coord as [number, number]);
+  }
+  map.fitBounds(bounds, { padding: 48, duration: 400 });
+
+  const started = performance.now();
+  const tick = (now: number) => {
+    if (!map.getLayer(PATH_LAYER)) {
+      return;
+    }
+    const progress = Math.min(1, (now - started) / 1200);
+    map.setPaintProperty(PATH_LAYER, "line-gradient", [
+      "interpolate",
+      ["linear"],
+      ["line-progress"],
+      0,
+      "#141413",
+      progress,
+      "#141413",
+      Math.min(1, progress + 0.001),
+      "rgba(20, 20, 19, 0)",
+      1,
+      "rgba(20, 20, 19, 0)",
+    ]);
+    if (progress < 1) {
+      requestAnimationFrame(tick);
+    }
+  };
+  requestAnimationFrame(tick);
+  return true;
+}
 
 export function PreviewMap({ geometry, start }: PreviewMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const sourceReady = useRef(false);
+  const pendingGeometry = useRef<GeoJsonLineString | null>(null);
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current) {
@@ -33,8 +82,9 @@ export function PreviewMap({ geometry, start }: PreviewMapProps) {
     mapRef.current = map;
     map.addControl(new NavigationControl({ showCompass: false }), "top-right");
     map.on("load", () => {
-      map.addSource("preview-route", {
+      map.addSource(PATH_SOURCE, {
         type: "geojson",
+        lineMetrics: true,
         data: {
           type: "Feature",
           properties: {},
@@ -42,16 +92,26 @@ export function PreviewMap({ geometry, start }: PreviewMapProps) {
         },
       });
       map.addLayer({
-        id: "preview-route-line",
+        id: PATH_LAYER,
         type: "line",
-        source: "preview-route",
+        source: PATH_SOURCE,
         paint: {
-          "line-color": "#141413",
           "line-width": 4,
-          "line-opacity": 1,
+          "line-gradient": [
+            "interpolate",
+            ["linear"],
+            ["line-progress"],
+            0,
+            "#141413",
+            1,
+            "#141413",
+          ],
         },
       });
       sourceReady.current = true;
+      if (pendingGeometry.current) {
+        paintPath(map, pendingGeometry.current);
+      }
     });
     return () => {
       map.remove();
@@ -73,31 +133,13 @@ export function PreviewMap({ geometry, start }: PreviewMapProps) {
   }, [start, geometry]);
 
   useEffect(() => {
+    pendingGeometry.current = geometry;
     const map = mapRef.current;
     if (!map || !geometry || geometry.coordinates.length === 0) {
       return;
     }
-    const apply = () => {
-      const source = map.getSource("preview-route") as GeoJSONSource | undefined;
-      if (!source) {
-        return;
-      }
-      source.setData({
-        type: "Feature",
-        properties: {},
-        geometry,
-      });
-      const first = geometry.coordinates[0] as [number, number];
-      const bounds = new LngLatBounds(first, first);
-      for (const coord of geometry.coordinates) {
-        bounds.extend(coord as [number, number]);
-      }
-      map.fitBounds(bounds, { padding: 48, duration: 400 });
-    };
-    if (sourceReady.current || map.isStyleLoaded()) {
-      apply();
-    } else {
-      map.once("load", apply);
+    if (sourceReady.current) {
+      paintPath(map, geometry);
     }
   }, [geometry]);
 

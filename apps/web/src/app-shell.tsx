@@ -43,8 +43,8 @@ export function AppShell() {
 
   const [mood, setMood] = useState<Mood>(defaultPreferences.defaultMood);
   const [preview, setPreview] = useState<LoopPreview | null>(null);
-  const [status, setStatus] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [generateError, setGenerateError] = useState<string | null>(null);
+  const [generating, setGenerating] = useState(false);
   const start = DOGFOOD_START;
 
   const generateClient = createGenerateClient({
@@ -61,8 +61,8 @@ export function AppShell() {
     if (!canGenerate || auth.loading) {
       return;
     }
-    setBusy(true);
-    setStatus(null);
+    setGenerating(true);
+    setGenerateError(null);
     try {
       const result = await generateClient.generate({
         start,
@@ -75,9 +75,11 @@ export function AppShell() {
       }
       setPreview(result.preview);
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : "Generate failed");
+      setGenerateError(
+        error instanceof Error ? error.message : "Generate failed",
+      );
     } finally {
-      setBusy(false);
+      setGenerating(false);
     }
   }
 
@@ -126,14 +128,14 @@ export function AppShell() {
             <div className="flex flex-wrap items-center gap-3">
               <Button
                 type="button"
-                disabled={!canGenerate || busy}
+                disabled={!canGenerate || generating}
                 onClick={() => {
                   void onGenerate();
                 }}
               >
                 Generate
               </Button>
-              {busy ? (
+              {generating ? (
                 <p className="text-sm text-muted-foreground" role="status">
                   Generating Loop…
                 </p>
@@ -153,9 +155,9 @@ export function AppShell() {
           </div>
         )}
 
-        {status ? (
+        {generateError ? (
           <p className="text-sm text-destructive" role="alert">
-            {status}
+            {generateError}
           </p>
         ) : null}
 
