@@ -64,6 +64,19 @@ describe("generation-service seam 1", () => {
     });
   });
 
+  it("answers CORS preflight for browser generate clients", async () => {
+    await withServer(async (baseUrl) => {
+      const response = await fetch(`${baseUrl}/v1/generate`, {
+        method: "OPTIONS",
+      });
+      expect(response.status).toBe(204);
+      expect(response.headers.get("access-control-allow-origin")).toBe("*");
+      expect(response.headers.get("access-control-allow-headers")).toMatch(
+        /authorization/i,
+      );
+    });
+  });
+
   it("rejects generate without JWT", async () => {
     await withServer(async (baseUrl) => {
       const response = await fetch(`${baseUrl}/v1/generate`, {

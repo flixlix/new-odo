@@ -3,6 +3,7 @@ import {
   GeoJSONSource,
   LngLatBounds,
   Map as MapLibreMap,
+  NavigationControl,
 } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { GeoJsonLineString } from "@odo-bike/api";
@@ -33,6 +34,7 @@ export function PreviewMap({ geometry, start, onPickStart }: PreviewMapProps) {
       attributionControl: {},
     });
     mapRef.current = map;
+    map.addControl(new NavigationControl({ showCompass: false }), "top-right");
     map.on("load", () => {
       map.addSource("preview-route", {
         type: "geojson",

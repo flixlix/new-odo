@@ -238,6 +238,14 @@ export function AppShell() {
           <Button type="button" variant="outline" disabled={busy} onClick={() => void locateStart()}>
             Use my location
           </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            disabled={busy}
+            onClick={() => pickStart({ latitude: 38.72, longitude: -9.24 })}
+          >
+            Dogfood: Carnaxide
+          </Button>
           {start ? (
             <p className="font-mono text-xs text-muted-foreground">
               Start {start.latitude.toFixed(4)}, {start.longitude.toFixed(4)}
