@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
-import type { GenerateLoopRequest, HealthResponse } from "./index.js";
-import { syncContractNotes } from "./index.js";
+import {
+  GENERATE_PATH,
+  type GenerateLoopRequest,
+  type HealthResponse,
+  syncContractNotes,
+} from "./index.js";
 
 describe("@odo-bike/api", () => {
   it("types a generate request and health response shape", () => {
@@ -17,6 +21,7 @@ describe("@odo-bike/api", () => {
 
     expect(request.mood).toBe("Scenic");
     expect(health.status).toBe("ok");
+    expect(GENERATE_PATH).toBe("/v1/generate");
   });
 
   it("documents pull-on-focus and last-write-wins sync expectations", () => {

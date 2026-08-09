@@ -1,38 +1,47 @@
-import type { HealthResponse } from "@odo-bike/api";
-import { createServer } from "node:http";
 import { pathToFileURL } from "node:url";
+import { createJwtAuthVerifier } from "./auth.js";
+import { createFixtureRouter } from "./fixture-router.js";
+import { createMemoryRateLimiter } from "./rate-limit.js";
+import { createAppServer } from "./server.js";
 
 const port = Number(process.env.PORT ?? 8787);
 
-export function getHealth(): HealthResponse {
-  return {
-    status: "ok",
-    graphhopper: "down",
-  };
-}
+const dependencyUp = process.env.GRAPHHOPPER_FIXTURE_UP !== "0";
+const router = createFixtureRouter({ up: dependencyUp });
 
-export function createAppServer() {
-  return createServer((req, res) => {
-    if (req.url === "/health" && req.method === "GET") {
-      const body = JSON.stringify(getHealth());
-      res.writeHead(200, {
-        "content-type": "application/json",
-      });
-      res.end(body);
-      return;
-    }
+const auth = createJwtAuthVerifier({
+  jwtSecret: process.env.SUPABASE_JWT_SECRET,
+  jwksUrl: process.env.SUPABASE_JWKS_URL,
+  allowDevBearer:
+    !process.env.SUPABASE_JWT_SECRET &&
+    !process.env.SUPABASE_JWKS_URL &&
+    process.env.NODE_ENV !== "production",
+});
 
-    res.writeHead(404, { "content-type": "application/json" });
-    res.end(JSON.stringify({ message: "not found" }));
-  });
-}
+const rateLimiter = createMemoryRateLimiter({
+  limit: Number(process.env.GENERATE_RATE_LIMIT ?? 30),
+  windowMs: Number(process.env.GENERATE_RATE_WINDOW_MS ?? 60_000),
+});
+
+export { createAppServer, getHealth } from "./server.js";
+export { createFixtureRouter } from "./fixture-router.js";
+export { createJwtAuthVerifier } from "./auth.js";
+export { createMemoryRateLimiter } from "./rate-limit.js";
+export { generateLoop } from "./generate.js";
 
 const entry = process.argv[1];
 const isMain = entry !== undefined && import.meta.url === pathToFileURL(entry).href;
 
 if (isMain) {
-  const server = createAppServer();
+  const server = createAppServer({ router, auth, rateLimiter });
   server.listen(port, () => {
-    console.log(`generation-service listening on :${port}`);
+    console.log(
+      JSON.stringify({
+        msg: "generation-service listening",
+        port,
+        router: "fixture",
+        graphhopper: dependencyUp ? "up" : "down",
+      }),
+    );
   });
 }
