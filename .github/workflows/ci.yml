@@ -54,7 +54,12 @@ jobs:
         id: base
         run: |
           if [ "${{ github.event_name }}" = "pull_request" ]; then
-            echo "ref=origin/${{ github.base_ref }}" >> "$GITHUB_OUTPUT"
+            BASE_REF="${{ github.base_ref }}"
+            if ! git rev-parse --verify "origin/${BASE_REF}" >/dev/null 2>&1; then
+              echo "origin/${BASE_REF} missing; falling back to origin/main" >&2
+              BASE_REF="main"
+            fi
+            echo "ref=origin/${BASE_REF}" >> "$GITHUB_OUTPUT"
           else
             echo "ref=HEAD^" >> "$GITHUB_OUTPUT"
           fi

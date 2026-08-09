@@ -183,4 +183,17 @@ describe("generation-service seam 1", () => {
       { rateLimit: 1 },
     );
   });
+
+  it("answers CORS preflight for the web generate client", async () => {
+    await withServer(async (baseUrl) => {
+      const response = await fetch(`${baseUrl}${GENERATE_PATH}`, {
+        method: "OPTIONS",
+      });
+      expect(response.status).toBe(204);
+      expect(response.headers.get("access-control-allow-origin")).toBe("*");
+      expect(response.headers.get("access-control-allow-headers")).toMatch(
+        /authorization/i,
+      );
+    });
+  });
 });

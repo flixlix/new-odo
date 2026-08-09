@@ -24,4 +24,10 @@ describe("getWebConfig", () => {
       }).authRedirectTo,
     ).toBe("https://app.odo.bike");
   });
+
+  it("defaults generate and Kinetic map style URLs for dogfood", () => {
+    const config = getWebConfig({});
+    expect(config.generateBaseUrl).toBe("http://localhost:8787");
+    expect(config.mapStyleUrl).toBe("/map-style/kinetic.json");
+  });
 });

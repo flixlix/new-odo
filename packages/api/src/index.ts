@@ -5,6 +5,11 @@ export {
   type HealthResponse,
   type LoopPreview,
 } from "./generate.js";
+export {
+  createGenerateClient,
+  type GenerateClientOptions,
+  type GenerateResult,
+} from "./generate-client.js";
 export type { GeoJsonLineString } from "./geometry.js";
 export type {
   CreateRouteInput,
