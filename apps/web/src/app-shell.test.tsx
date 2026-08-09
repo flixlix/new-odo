@@ -131,6 +131,13 @@ describe("@odo-bike/web shell", () => {
     });
 
     expect(screen.getByRole("region", { name: "About map data" })).toBeTruthy();
-    expect(fetch).toHaveBeenCalled();
+    expect(fetch).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole("button", { name: "Generate" }));
+    await waitFor(() => {
+      expect(fetch).toHaveBeenCalledTimes(2);
+      expect(screen.getByLabelText("Preview map")).toBeTruthy();
+      expect(screen.getByText("50.0 km")).toBeTruthy();
+    });
   });
 });
