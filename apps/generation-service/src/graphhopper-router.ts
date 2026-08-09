@@ -51,10 +51,21 @@ export function createGraphHopperRouter(options: {
         points_encoded: false,
         custom_model: {
           priority: [
-            {
-              if: request.bikeStyle === "Gravel" ? "surface == PAVED" : "true",
-              multiply_by: request.bikeStyle === "Gravel" ? "0.7" : "1",
-            },
+            ...(request.bikeStyle === "Gravel"
+              ? [
+                  { if: "surface == PAVED", multiply_by: "0.1" },
+                  { if: "highway == motorway", multiply_by: "0" },
+                ]
+              : [
+                  { if: "road_class == TRACK", multiply_by: "0.2" },
+                  { if: "surface == GRAVEL", multiply_by: "0.2" },
+                ]),
+            ...(request.mood === "Quiet"
+              ? [{ if: "road_class == PRIMARY", multiply_by: "0.4" }]
+              : []),
+            ...(request.mood === "Hills"
+              ? [{ if: "true", multiply_by: "1" }]
+              : []),
           ],
         },
       };

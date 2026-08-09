@@ -2,6 +2,7 @@ import type { ApiError, GenerateLoopRequest, LoopPreview } from "@odo-bike/api";
 import {
   isWithinServiceRegion,
   resolveTargetDistanceKm,
+  SERVICE_REGION,
 } from "@odo-bike/domain";
 import { randomUUID } from "node:crypto";
 import { RouterUnavailableError, type LoopRouter } from "./router-port.js";
@@ -14,10 +15,10 @@ const NEAR_REGION_PAD_DEG = 0.35;
 
 function isNearServiceRegion(start: GenerateLoopRequest["start"]): boolean {
   return (
-    start.latitude >= 36.95 - NEAR_REGION_PAD_DEG &&
-    start.latitude <= 42.15 + NEAR_REGION_PAD_DEG &&
-    start.longitude >= -9.55 - NEAR_REGION_PAD_DEG &&
-    start.longitude <= -6.15 + NEAR_REGION_PAD_DEG
+    start.latitude >= SERVICE_REGION.minLatitude - NEAR_REGION_PAD_DEG &&
+    start.latitude <= SERVICE_REGION.maxLatitude + NEAR_REGION_PAD_DEG &&
+    start.longitude >= SERVICE_REGION.minLongitude - NEAR_REGION_PAD_DEG &&
+    start.longitude <= SERVICE_REGION.maxLongitude + NEAR_REGION_PAD_DEG
   );
 }
 

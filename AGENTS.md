@@ -13,7 +13,7 @@ odo is a pnpm + Turborepo monorepo. Standard commands live in `README.md` (`pnpm
 ### Non-obvious notes
 
 - Turbo `lint`/`typecheck`/`test`/`build` depend on `^build`, so shared packages (`domain`, `api`, `tokens`, `ui`) are built automatically first — no need to build them by hand before those tasks.
-- Without `GRAPHHOPPER_URL`, generation-service uses an in-process fake router so local generate works. `/health` then reports `graphhopper: "up"`. Set `GRAPHHOPPER_URL` to probe a real GraphHopper instance.
+- Without `GRAPHHOPPER_URL`, non-production generation-service uses an in-process fake router so local generate works (`ALLOW_FAKE_ROUTER=1` forces it). Production without GraphHopper reports dependency down (no fake Preview). `/health` reflects the active router.
 - Without `SUPABASE_JWT_SECRET` / `SUPABASE_JWKS_URL` and outside `NODE_ENV=production`, generate accepts `Authorization: Bearer dev-local` for dogfood. Production must configure real Supabase JWT verification.
 - Web auth/sync needs `VITE_SUPABASE_URL` + `VITE_SUPABASE_ANON_KEY`. Without them, the SPA still allows local Start → Mood → Generate against the fake router and keeps Routes in `localStorage` (not a substitute for Account sync).
 - Map dogfood defaults to OpenFreeMap (`VITE_MAP_STYLE_URL`). Commercial ship uses Stadia Starter+ per ADR-0003.

@@ -8,9 +8,15 @@ import { createAppServer } from "./server.js";
 const port = Number(process.env.PORT ?? 8787);
 
 const graphhopperUrl = process.env.GRAPHHOPPER_URL;
+const allowFakeRouter =
+  process.env.ALLOW_FAKE_ROUTER === "1" ||
+  (process.env.NODE_ENV !== "production" && !graphhopperUrl);
+
 const router = graphhopperUrl
   ? createGraphHopperRouter({ baseUrl: graphhopperUrl })
-  : createFakeRouter({ up: true });
+  : allowFakeRouter
+    ? createFakeRouter({ up: true })
+    : createFakeRouter({ up: false });
 
 const auth = createJwtAuthVerifier({
   jwtSecret: process.env.SUPABASE_JWT_SECRET,

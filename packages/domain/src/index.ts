@@ -62,22 +62,6 @@ export type Route = {
   updatedAt: string;
 };
 
-export type Preview = {
-  mood: Mood;
-  bikeStyle: BikeStyle;
-  start: Start;
-  distanceMeters: number;
-  climbMeters: number;
-  durationSeconds: number;
-  geometry: {
-    type: "LineString";
-    coordinates: [number, number][];
-  };
-  elevation: number[];
-  softDegradeReason?: string;
-  seed: string;
-};
-
 export const SERVICE_REGION = {
   name: "mainland-portugal",
   minLatitude: 36.95,

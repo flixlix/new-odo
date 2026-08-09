@@ -111,8 +111,7 @@ export function AppShell() {
     }
   }
 
-  function dropLisbonPin() {
-    const next = { latitude: 38.7223, longitude: -9.1393 };
+  function pickStart(next: Start) {
     setStart(next);
     writeLastStart(next);
   }
@@ -239,19 +238,21 @@ export function AppShell() {
           <Button type="button" variant="outline" disabled={busy} onClick={() => void locateStart()}>
             Use my location
           </Button>
-          <Button type="button" variant="ghost" disabled={busy} onClick={dropLisbonPin}>
-            Drop Lisbon pin
-          </Button>
           {start ? (
             <p className="font-mono text-xs text-muted-foreground">
               Start {start.latitude.toFixed(4)}, {start.longitude.toFixed(4)}
             </p>
           ) : (
             <p className="text-sm text-muted-foreground">
-              Choose a Start before Generate.
+              Use my location or click the map to set Start. Generate stays off until Start is chosen.
             </p>
           )}
         </div>
+        {!auth.configured ? (
+          <p className="text-sm text-muted-foreground">
+            Local dogfood mode (no Supabase env). Production web requires Account before generate.
+          </p>
+        ) : null}
 
         <div className="space-y-2">
           <p className="text-sm font-medium">Mood</p>
@@ -321,26 +322,55 @@ export function AppShell() {
       </section>
 
       <section className="space-y-3">
-        <PreviewMap geometry={preview?.geometry ?? null} />
+        <PreviewMap
+          geometry={preview?.geometry ?? null}
+          start={start}
+          onPickStart={pickStart}
+        />
         {preview ? (
-          <dl className="grid grid-cols-2 gap-3 font-mono text-sm sm:grid-cols-4">
-            <div>
-              <dt className="text-muted-foreground">Distance</dt>
-              <dd>{formatKm(preview.distanceMeters)}</dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground">Climb</dt>
-              <dd>{formatClimb(preview.climbMeters)}</dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground">Time</dt>
-              <dd>{formatDuration(preview.durationSeconds)}</dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground">Region</dt>
-              <dd>{preview.regionMode}</dd>
-            </div>
-          </dl>
+          <>
+            <dl className="grid grid-cols-2 gap-3 font-mono text-sm sm:grid-cols-4">
+              <div>
+                <dt className="text-muted-foreground">Distance</dt>
+                <dd>{formatKm(preview.distanceMeters)}</dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground">Climb</dt>
+                <dd>{formatClimb(preview.climbMeters)}</dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground">Time</dt>
+                <dd>{formatDuration(preview.durationSeconds)}</dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground">Region</dt>
+                <dd>{preview.regionMode}</dd>
+              </div>
+            </dl>
+            <svg
+              viewBox="0 0 100 24"
+              className="h-12 w-full text-foreground"
+              role="img"
+              aria-label="Elevation profile"
+              preserveAspectRatio="none"
+            >
+              <polyline
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                points={preview.elevation
+                  .map((value, index, all) => {
+                    const min = Math.min(...all);
+                    const max = Math.max(...all);
+                    const range = Math.max(max - min, 1);
+                    const x = (index / Math.max(all.length - 1, 1)) * 100;
+                    const y = 22 - ((value - min) / range) * 20;
+                    return `${x},${y}`;
+                  })
+                  .join(" ")}
+              />
+            </svg>
+          </>
         ) : null}
         <p className="text-xs text-muted-foreground">
           Map data © OpenStreetMap contributors · style via OpenFreeMap dogfood stack.
