@@ -1,0 +1,943 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PROTOTYPE — Desktop ritual composition</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Outfit:wght@400;500;600&family=Syne:wght@700;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --paper: #f7f5f0;
+        --surface: #fffdf8;
+        --ink: #141413;
+        --signal: #d8f000;
+        --muted: #5c5952;
+        --line: #d5d0c6;
+        --font-display: "Syne", sans-serif;
+        --font-ui: "Outfit", sans-serif;
+        --font-mono: "IBM Plex Mono", monospace;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        min-height: 100%;
+        background: var(--paper);
+        color: var(--ink);
+        font-family: var(--font-ui);
+      }
+
+      body {
+        padding-bottom: 5.5rem;
+      }
+
+      .banner {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem 1.25rem;
+        align-items: baseline;
+        justify-content: space-between;
+        padding: 0.65rem 1rem;
+        background: var(--ink);
+        color: var(--paper);
+        font-size: 0.8rem;
+      }
+
+      .banner strong {
+        font-family: var(--font-display);
+        letter-spacing: -0.02em;
+      }
+
+      .banner code {
+        font-family: var(--font-mono);
+        font-size: 0.72rem;
+        opacity: 0.85;
+      }
+
+      .state-toggle {
+        display: inline-flex;
+        gap: 0.35rem;
+        align-items: center;
+      }
+
+      .state-toggle button {
+        border: 1px solid rgba(247, 245, 240, 0.35);
+        background: transparent;
+        color: var(--paper);
+        border-radius: 4px;
+        padding: 0.35rem 0.65rem;
+        font: 500 0.72rem/1 var(--font-mono);
+        cursor: pointer;
+      }
+
+      .state-toggle button[aria-pressed="true"] {
+        background: var(--signal);
+        color: var(--ink);
+        border-color: var(--signal);
+      }
+
+      .stage {
+        min-height: calc(100vh - 3.2rem);
+      }
+
+      .variant {
+        display: none;
+        min-height: inherit;
+      }
+
+      .variant.is-active {
+        display: block;
+      }
+
+      .mark {
+        font-family: var(--font-display);
+        font-weight: 800;
+        letter-spacing: -0.04em;
+        margin: 0;
+      }
+
+      .mono {
+        font-family: var(--font-mono);
+        letter-spacing: 0.04em;
+      }
+
+      .muted {
+        color: var(--muted);
+      }
+
+      .mood-strip {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.4rem;
+      }
+
+      .mood {
+        border: 1px solid var(--line);
+        background: var(--surface);
+        border-radius: 4px;
+        padding: 0.55rem 0.7rem;
+        font: 600 0.85rem/1.1 var(--font-ui);
+        cursor: default;
+      }
+
+      .mood small {
+        display: block;
+        margin-top: 0.2rem;
+        font: 400 0.62rem/1 var(--font-mono);
+        letter-spacing: 0.04em;
+        opacity: 0.7;
+      }
+
+      .mood.is-on {
+        background: var(--signal);
+        border-color: var(--signal);
+      }
+
+      .chip-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.35rem;
+      }
+
+      .chip {
+        border: 1px solid var(--line);
+        background: var(--surface);
+        border-radius: 4px;
+        padding: 0.4rem 0.55rem;
+        font: 500 0.72rem/1 var(--font-mono);
+      }
+
+      .chip.is-on {
+        background: var(--ink);
+        color: var(--paper);
+        border-color: var(--ink);
+      }
+
+      .btn-primary {
+        border: 0;
+        border-radius: 4px;
+        background: var(--ink);
+        color: var(--paper);
+        padding: 0.9rem 1rem;
+        font: 700 0.95rem/1 var(--font-display);
+        letter-spacing: -0.02em;
+        text-transform: uppercase;
+        cursor: default;
+      }
+
+      .btn-ghost {
+        border: 1px solid var(--line);
+        background: transparent;
+        color: var(--ink);
+        border-radius: 4px;
+        padding: 0.55rem 0.7rem;
+        font: 500 0.8rem/1 var(--font-ui);
+        cursor: default;
+      }
+
+      .map-plane {
+        position: relative;
+        overflow: hidden;
+        background:
+          radial-gradient(circle at 32% 42%, #b9cfc0 0%, transparent 42%),
+          radial-gradient(circle at 78% 58%, #e2d3b4 0%, transparent 40%),
+          repeating-linear-gradient(45deg, #ece8df 0 10px, #e4e0d6 10px 20px);
+      }
+
+      .map-plane::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          180deg,
+          transparent 50%,
+          rgba(247, 245, 240, 0.55)
+        );
+        pointer-events: none;
+      }
+
+      .map-empty {
+        position: absolute;
+        z-index: 1;
+        left: 1.25rem;
+        bottom: 1.25rem;
+        max-width: 22rem;
+        padding: 0.85rem 1rem;
+        background: rgba(255, 253, 248, 0.92);
+        border: 1px solid var(--line);
+        border-radius: 4px;
+      }
+
+      .map-empty h2 {
+        margin: 0 0 0.35rem;
+        font: 700 1.15rem/1.1 var(--font-display);
+        letter-spacing: -0.03em;
+      }
+
+      .map-empty p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 0.9rem;
+      }
+
+      .map-path {
+        position: absolute;
+        z-index: 1;
+        inset: 12% 10%;
+        width: 80%;
+        height: 76%;
+      }
+
+      .map-path path {
+        fill: none;
+        stroke: var(--ink);
+        stroke-width: 4;
+        stroke-linecap: round;
+        stroke-dasharray: 480;
+        animation: draw 1.2s cubic-bezier(0.4, 0, 0.2, 1) both;
+      }
+
+      @keyframes draw {
+        from {
+          stroke-dashoffset: 480;
+        }
+        to {
+          stroke-dashoffset: 0;
+        }
+      }
+
+      .map-stats {
+        position: absolute;
+        z-index: 1;
+        left: 1rem;
+        bottom: 1rem;
+        font: 500 0.75rem/1 var(--font-mono);
+        letter-spacing: 0.04em;
+        background: rgba(255, 253, 248, 0.9);
+        border: 1px solid var(--line);
+        border-radius: 4px;
+        padding: 0.45rem 0.6rem;
+      }
+
+      .has-preview .map-empty {
+        display: none;
+      }
+
+      .no-preview .map-path,
+      .no-preview .map-stats,
+      .no-preview .after-preview {
+        display: none;
+      }
+
+      /* A — Control deck */
+      .a-shell {
+        display: grid;
+        grid-template-columns: 300px 1fr;
+        min-height: calc(100vh - 3.2rem);
+      }
+
+      .a-rail {
+        display: flex;
+        flex-direction: column;
+        gap: 1.1rem;
+        padding: 1.35rem 1.2rem 1.5rem;
+        background: var(--surface);
+        border-right: 1px solid var(--line);
+      }
+
+      .a-rail .mark {
+        font-size: 1.7rem;
+      }
+
+      .a-rail .start {
+        font-size: 0.72rem;
+        color: var(--muted);
+      }
+
+      .a-rail .label {
+        margin: 0 0 0.4rem;
+        font: 500 0.7rem/1 var(--font-mono);
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .a-rail .block {
+        display: grid;
+        gap: 0.35rem;
+      }
+
+      .a-rail .cta {
+        margin-top: auto;
+        display: grid;
+        gap: 0.55rem;
+      }
+
+      .a-rail .quiet {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.35rem;
+      }
+
+      .a-canvas {
+        min-height: 100%;
+      }
+
+      .a-canvas .map-plane {
+        min-height: calc(100vh - 3.2rem);
+        height: 100%;
+      }
+
+      /* B — Split ritual */
+      .b-shell {
+        display: grid;
+        grid-template-rows: auto 1fr;
+        min-height: calc(100vh - 3.2rem);
+      }
+
+      .b-chrome {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.85rem 1.25rem;
+        border-bottom: 1px solid var(--line);
+        background: var(--paper);
+      }
+
+      .b-chrome .mark {
+        font-size: 1.45rem;
+      }
+
+      .b-chrome nav {
+        display: flex;
+        gap: 0.35rem;
+      }
+
+      .b-body {
+        display: grid;
+        grid-template-columns: minmax(280px, 42%) 1fr;
+        min-height: 0;
+      }
+
+      .b-controls {
+        padding: 1.5rem 1.4rem 2rem;
+        border-right: 1px solid var(--line);
+        background:
+          radial-gradient(
+            circle at top left,
+            rgba(216, 240, 0, 0.12),
+            transparent 42%
+          ),
+          var(--paper);
+        display: flex;
+        flex-direction: column;
+        gap: 1.15rem;
+      }
+
+      .b-controls h1 {
+        margin: 0;
+        font: 800 2rem/1 var(--font-display);
+        letter-spacing: -0.04em;
+      }
+
+      .b-controls .lede {
+        margin: 0;
+        max-width: 22rem;
+        color: var(--muted);
+        font-size: 0.95rem;
+      }
+
+      .b-controls .field {
+        display: grid;
+        gap: 0.45rem;
+      }
+
+      .b-controls .field span {
+        font: 500 0.7rem/1 var(--font-mono);
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .b-controls .cta-row {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 0.5rem;
+        margin-top: 0.35rem;
+      }
+
+      .b-preview-col .map-plane {
+        min-height: calc(100vh - 5.6rem);
+        height: 100%;
+        border-left: 0;
+      }
+
+      .b-preview-col .after-preview {
+        position: absolute;
+        z-index: 1;
+        right: 1rem;
+        top: 1rem;
+        display: flex;
+        gap: 0.4rem;
+      }
+
+      /* C — Atlas stage */
+      .c-shell {
+        position: relative;
+        min-height: calc(100vh - 3.2rem);
+      }
+
+      .c-shell .map-plane {
+        min-height: calc(100vh - 3.2rem);
+        height: 100%;
+      }
+
+      .c-top {
+        position: absolute;
+        z-index: 2;
+        top: 1rem;
+        left: 1rem;
+        right: 1rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 1rem;
+        pointer-events: none;
+      }
+
+      .c-top > * {
+        pointer-events: auto;
+      }
+
+      .c-brand {
+        padding: 0.65rem 0.85rem;
+        background: rgba(255, 253, 248, 0.92);
+        border: 1px solid var(--line);
+        border-radius: 4px;
+      }
+
+      .c-brand .mark {
+        font-size: 1.35rem;
+      }
+
+      .c-brand .start {
+        margin: 0.2rem 0 0;
+        font-size: 0.7rem;
+        color: var(--muted);
+      }
+
+      .c-nav {
+        display: flex;
+        gap: 0.35rem;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+      }
+
+      .c-nav .btn-ghost {
+        background: rgba(255, 253, 248, 0.92);
+      }
+
+      .c-dock {
+        position: absolute;
+        z-index: 2;
+        left: 50%;
+        bottom: 1.25rem;
+        transform: translateX(-50%);
+        width: min(720px, calc(100% - 2rem));
+        display: grid;
+        gap: 0.75rem;
+        padding: 0.9rem 1rem 1rem;
+        background: rgba(255, 253, 248, 0.95);
+        border: 1px solid var(--line);
+        border-radius: 4px;
+        box-shadow: 0 10px 30px rgba(20, 20, 19, 0.08);
+      }
+
+      .c-dock .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+        align-items: center;
+      }
+
+      .c-dock .label {
+        width: 4.5rem;
+        font: 500 0.68rem/1 var(--font-mono);
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .c-dock .cta-row {
+        display: grid;
+        grid-template-columns: 1fr auto auto;
+        gap: 0.45rem;
+      }
+
+      .c-empty-center {
+        position: absolute;
+        z-index: 1;
+        left: 50%;
+        top: 42%;
+        transform: translate(-50%, -50%);
+        text-align: center;
+        max-width: 22rem;
+        padding: 1rem 1.25rem;
+        background: rgba(247, 245, 240, 0.78);
+        border: 1px solid transparent;
+      }
+
+      .c-empty-center h2 {
+        margin: 0 0 0.4rem;
+        font: 800 1.6rem/1 var(--font-display);
+        letter-spacing: -0.04em;
+      }
+
+      .c-empty-center p {
+        margin: 0;
+        color: var(--muted);
+      }
+
+      .has-preview .c-empty-center {
+        display: none;
+      }
+
+      .switcher {
+        position: fixed;
+        z-index: 40;
+        left: 50%;
+        bottom: 0.85rem;
+        transform: translateX(-50%);
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+        padding: 0.45rem 0.55rem;
+        background: var(--ink);
+        color: var(--paper);
+        border-radius: 999px;
+        box-shadow: 0 8px 28px rgba(20, 20, 19, 0.28);
+        font: 500 0.78rem/1 var(--font-mono);
+      }
+
+      .switcher button {
+        border: 0;
+        background: rgba(247, 245, 240, 0.12);
+        color: var(--paper);
+        width: 2rem;
+        height: 2rem;
+        border-radius: 999px;
+        cursor: pointer;
+        font-size: 1rem;
+      }
+
+      .switcher .label {
+        min-width: 14rem;
+        text-align: center;
+      }
+
+      .note {
+        display: none;
+      }
+
+      @media (max-width: 860px) {
+        .a-shell,
+        .b-body {
+          grid-template-columns: 1fr;
+        }
+
+        .a-canvas .map-plane,
+        .b-preview-col .map-plane,
+        .c-shell .map-plane {
+          min-height: 50vh;
+        }
+
+        .a-rail .cta {
+          margin-top: 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!--
+      PROTOTYPE (throwaway): Three desktop compositions for the generate ritual.
+      Question: What desktop composition + first viewport (signed-in, no Preview)?
+      Open via any static server, e.g. `pnpm --filter @odo-bike/web exec vite -- prototypes/desktop-ritual-composition`
+      or open the file / use `npx serve prototypes/desktop-ritual-composition`.
+      Variants: ?variant=A|B|C  ·  Preview state: ?preview=0|1
+    -->
+    <div class="banner">
+      <div>
+        <strong>PROTOTYPE</strong> — Desktop ritual composition · not production
+        <div>
+          <code id="state-readout">variant=A · preview=empty</code>
+        </div>
+      </div>
+      <div class="state-toggle" aria-label="Preview state">
+        <span class="mono" style="opacity: 0.7">First viewport:</span>
+        <button type="button" data-preview="0" aria-pressed="true">
+          Empty Preview
+        </button>
+        <button type="button" data-preview="1" aria-pressed="false">
+          After Generate
+        </button>
+      </div>
+    </div>
+
+    <div class="stage" id="stage">
+      <!-- A: Control deck -->
+      <section
+        class="variant is-active no-preview"
+        data-variant="A"
+        data-name="Control deck"
+        id="variant-A"
+      >
+        <div class="a-shell">
+          <aside class="a-rail" aria-label="Ritual controls">
+            <div>
+              <p class="mark">odo</p>
+              <p class="start mono">Start · current location</p>
+            </div>
+            <div class="block">
+              <p class="label">Mood</p>
+              <div class="mood-strip">
+                <div class="mood is-on">Scenic<small>views · water</small></div>
+                <div class="mood">Quiet<small>low traffic</small></div>
+                <div class="mood">Hills<small>elevation</small></div>
+                <div class="mood">Easy<small>flat spin</small></div>
+              </div>
+            </div>
+            <div class="block">
+              <p class="label">This generate</p>
+              <div class="chip-row">
+                <span class="chip is-on">AUTO</span>
+                <span class="chip">30</span>
+                <span class="chip">50</span>
+                <span class="chip">80</span>
+                <span class="chip is-on">ROAD</span>
+                <span class="chip">GRAVEL</span>
+              </div>
+            </div>
+            <div class="cta">
+              <button class="btn-primary" type="button">Generate</button>
+              <div class="quiet">
+                <button class="btn-ghost" type="button">Preferences</button>
+                <button class="btn-ghost" type="button">Library</button>
+                <button class="btn-ghost" type="button">Account</button>
+              </div>
+            </div>
+          </aside>
+          <div class="a-canvas">
+            <div class="map-plane" aria-label="Preview plane">
+              <div class="map-empty">
+                <h2>Pick a Mood. Generate a loop.</h2>
+                <p>
+                  Dominant Preview plane waits at Start. Ritual lives in the
+                  rail — not stacked above the map.
+                </p>
+              </div>
+              <svg class="map-path" viewBox="0 0 200 120" aria-hidden="true">
+                <path
+                  d="M30 90 C 50 30, 90 20, 110 55 C 130 90, 170 85, 175 45"
+                />
+              </svg>
+              <div class="map-stats mono">SCENIC · AUTO · ~48 KM · ROAD</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- B: Split ritual -->
+      <section
+        class="variant no-preview"
+        data-variant="B"
+        data-name="Split ritual"
+        id="variant-B"
+      >
+        <div class="b-shell">
+          <header class="b-chrome">
+            <p class="mark">odo</p>
+            <nav aria-label="Secondary">
+              <button class="btn-ghost" type="button">Library</button>
+              <button class="btn-ghost" type="button">Preferences</button>
+              <button class="btn-ghost" type="button">Account</button>
+            </nav>
+          </header>
+          <div class="b-body">
+            <div class="b-controls" aria-label="Ritual controls">
+              <div>
+                <h1>Generate</h1>
+                <p class="lede">
+                  Controls own a column. Preview owns the other. Equal weight —
+                  not a thin rail.
+                </p>
+              </div>
+              <p class="mono muted" style="margin: 0; font-size: 0.72rem">
+                Start · current location
+              </p>
+              <div class="field">
+                <span>Mood</span>
+                <div class="mood-strip">
+                  <div class="mood is-on">
+                    Scenic<small>views · water</small>
+                  </div>
+                  <div class="mood">Quiet<small>low traffic</small></div>
+                  <div class="mood">Hills<small>elevation</small></div>
+                  <div class="mood">Easy<small>flat spin</small></div>
+                </div>
+              </div>
+              <div class="field">
+                <span>Distance · Bike</span>
+                <div class="chip-row">
+                  <span class="chip is-on">AUTO</span>
+                  <span class="chip">30</span>
+                  <span class="chip">50</span>
+                  <span class="chip">80</span>
+                  <span class="chip is-on">ROAD</span>
+                  <span class="chip">GRAVEL</span>
+                </div>
+              </div>
+              <div class="cta-row">
+                <button class="btn-primary" type="button">Generate</button>
+                <button class="btn-ghost" type="button">AUTO</button>
+              </div>
+            </div>
+            <div class="b-preview-col">
+              <div class="map-plane" aria-label="Preview plane">
+                <div class="map-empty">
+                  <h2>Preview column</h2>
+                  <p>
+                    Empty state still claims half the desktop. Ritual copy and
+                    knobs stay on the left.
+                  </p>
+                </div>
+                <svg class="map-path" viewBox="0 0 200 120" aria-hidden="true">
+                  <path
+                    d="M30 90 C 50 30, 90 20, 110 55 C 130 90, 170 85, 175 45"
+                  />
+                </svg>
+                <div class="map-stats mono">SCENIC · AUTO · ~48 KM · ROAD</div>
+                <div class="after-preview">
+                  <button class="btn-ghost" type="button">Save Route</button>
+                  <button class="btn-ghost" type="button">Export</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- C: Atlas stage -->
+      <section
+        class="variant no-preview"
+        data-variant="C"
+        data-name="Atlas stage"
+        id="variant-C"
+      >
+        <div class="c-shell">
+          <div class="map-plane" aria-label="Preview plane">
+            <div class="c-top">
+              <div class="c-brand">
+                <p class="mark">odo</p>
+                <p class="start mono">Start · current location</p>
+              </div>
+              <div class="c-nav">
+                <button class="btn-ghost" type="button">Library</button>
+                <button class="btn-ghost" type="button">Preferences</button>
+                <button class="btn-ghost" type="button">Account</button>
+              </div>
+            </div>
+            <div class="c-empty-center">
+              <h2>The map is the product</h2>
+              <p>
+                Full-bleed Preview plane from the first viewport. Ritual docks
+                over the atlas — no side column.
+              </p>
+            </div>
+            <svg class="map-path" viewBox="0 0 200 120" aria-hidden="true">
+              <path
+                d="M30 90 C 50 30, 90 20, 110 55 C 130 90, 170 85, 175 45"
+              />
+            </svg>
+            <div class="map-stats mono">SCENIC · AUTO · ~48 KM · ROAD</div>
+            <div class="c-dock" aria-label="Ritual controls">
+              <div class="row">
+                <span class="label">Mood</span>
+                <div class="mood-strip">
+                  <div class="mood is-on">Scenic</div>
+                  <div class="mood">Quiet</div>
+                  <div class="mood">Hills</div>
+                  <div class="mood">Easy</div>
+                </div>
+              </div>
+              <div class="row">
+                <span class="label">This ride</span>
+                <div class="chip-row">
+                  <span class="chip is-on">AUTO</span>
+                  <span class="chip">30</span>
+                  <span class="chip">50</span>
+                  <span class="chip">80</span>
+                  <span class="chip is-on">ROAD</span>
+                  <span class="chip">GRAVEL</span>
+                </div>
+              </div>
+              <div class="cta-row">
+                <button class="btn-primary" type="button">Generate</button>
+                <button class="btn-ghost after-preview" type="button">
+                  Save
+                </button>
+                <button class="btn-ghost after-preview" type="button">
+                  Export
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="switcher" role="navigation" aria-label="Prototype variants">
+      <button type="button" id="prev" aria-label="Previous variant">←</button>
+      <div class="label" id="switcher-label">A — Control deck</div>
+      <button type="button" id="next" aria-label="Next variant">→</button>
+    </div>
+
+    <script>
+      const variants = [
+        { key: "A", name: "Control deck" },
+        { key: "B", name: "Split ritual" },
+        { key: "C", name: "Atlas stage" },
+      ];
+
+      function params() {
+        return new URLSearchParams(location.search);
+      }
+
+      function currentVariant() {
+        const v = (params().get("variant") || "A").toUpperCase();
+        return variants.some((x) => x.key === v) ? v : "A";
+      }
+
+      function currentPreview() {
+        return params().get("preview") === "1" ? "1" : "0";
+      }
+
+      function setParams({ variant, preview }) {
+        const next = params();
+        if (variant) next.set("variant", variant);
+        if (preview !== undefined) next.set("preview", preview);
+        const url = `${location.pathname}?${next.toString()}`;
+        history.replaceState(null, "", url);
+        render();
+      }
+
+      function render() {
+        const variant = currentVariant();
+        const preview = currentPreview();
+        const meta = variants.find((x) => x.key === variant);
+
+        document.querySelectorAll(".variant").forEach((el) => {
+          const on = el.dataset.variant === variant;
+          el.classList.toggle("is-active", on);
+          el.classList.toggle("has-preview", preview === "1");
+          el.classList.toggle("no-preview", preview !== "1");
+        });
+
+        document.getElementById("switcher-label").textContent =
+          `${meta.key} — ${meta.name}`;
+        document.getElementById("state-readout").textContent =
+          `variant=${variant} · preview=${preview === "1" ? "ready" : "empty"}`;
+
+        document.querySelectorAll("[data-preview]").forEach((btn) => {
+          btn.setAttribute(
+            "aria-pressed",
+            btn.dataset.preview === preview ? "true" : "false",
+          );
+        });
+      }
+
+      function cycle(delta) {
+        const i = variants.findIndex((x) => x.key === currentVariant());
+        const next = variants[(i + delta + variants.length) % variants.length];
+        setParams({ variant: next.key });
+      }
+
+      document.getElementById("prev").addEventListener("click", () => cycle(-1));
+      document.getElementById("next").addEventListener("click", () => cycle(1));
+
+      document.querySelectorAll("[data-preview]").forEach((btn) => {
+        btn.addEventListener("click", () =>
+          setParams({ preview: btn.dataset.preview }),
+        );
+      });
+
+      document.addEventListener("keydown", (e) => {
+        const t = e.target;
+        if (
+          t &&
+          (t.tagName === "INPUT" ||
+            t.tagName === "TEXTAREA" ||
+            t.isContentEditable)
+        ) {
+          return;
+        }
+        if (e.key === "ArrowLeft") cycle(-1);
+        if (e.key === "ArrowRight") cycle(1);
+      });
+
+      render();
+    </script>
+  </body>
+</html>
