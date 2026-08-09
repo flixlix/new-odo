@@ -3,7 +3,7 @@
 Part of: [Desktop web layout & flow](../map.md)
 
 Type: prototype  
-Status: open
+Status: claimed
 
 ## Question
 
