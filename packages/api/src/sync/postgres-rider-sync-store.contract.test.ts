@@ -173,4 +173,31 @@ describe("RiderSyncStore postgres/RLS contracts", () => {
     const store = createPgRiderSyncStore(pool, randomUUID());
     await expect(store.ensureRider()).rejects.toThrow();
   });
+
+  it("allows PostgREST-style riders upsert (insert + on conflict update)", async () => {
+    const client = await pool.connect();
+    try {
+      await client.query("begin");
+      await client.query("select set_config('request.jwt.claim.sub', $1, true)", [
+        riderA,
+      ]);
+      await client.query("set local role authenticated");
+      await client.query(
+        `insert into public.riders (id) values ($1)
+         on conflict (id) do update set id = excluded.id`,
+        [riderA],
+      );
+      await client.query(
+        `insert into public.riders (id) values ($1)
+         on conflict (id) do update set id = excluded.id`,
+        [riderA],
+      );
+      await client.query("commit");
+    } catch (error) {
+      await client.query("rollback");
+      throw error;
+    } finally {
+      client.release();
+    }
+  });
 });
