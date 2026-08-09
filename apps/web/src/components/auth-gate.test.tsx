@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { AuthGate } from "./auth-gate";
+import { AuthProvider } from "../lib/auth";
 import { createMemoryAuthSession } from "../lib/auth-session";
 
 afterEach(() => {
@@ -9,8 +10,12 @@ afterEach(() => {
 
 describe("AuthGate", () => {
   it("offers Apple, Google, and email OTP as Account paths", async () => {
-    const auth = createMemoryAuthSession({ otpCode: "424242" });
-    render(<AuthGate auth={auth} />);
+    const accountAuth = createMemoryAuthSession({ otpCode: "424242" });
+    render(
+      <AuthProvider accountAuth={accountAuth}>
+        <AuthGate />
+      </AuthProvider>,
+    );
 
     expect(
       screen.getByRole("button", { name: "Continue with Apple" }),
@@ -37,7 +42,7 @@ describe("AuthGate", () => {
     fireEvent.click(screen.getByRole("button", { name: "Verify code" }));
 
     await waitFor(async () => {
-      expect(await auth.getSession()).toEqual({
+      expect(await accountAuth.getSession()).toEqual({
         accountId: "email-account",
         email: "rider@odo.bike",
       });

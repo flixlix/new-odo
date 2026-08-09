@@ -16,7 +16,7 @@ export function AppShell() {
   });
 
   return (
-    <main className="min-h-screen bg-[radial-gradient(circle_at_top_left,oklch(0.96_0.02_95),transparent_42%),linear-gradient(180deg,var(--background),oklch(0.97_0.01_100))] p-8">
+    <main className="min-h-screen bg-[radial-gradient(circle_at_top_left,var(--secondary),transparent_42%),linear-gradient(180deg,var(--background),var(--card))] p-8">
       <div className="mx-auto max-w-3xl">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
@@ -33,9 +33,8 @@ export function AppShell() {
             <Button
               type="button"
               variant="ghost"
-              disabled={!auth.auth}
               onClick={() => {
-                void auth.auth?.signOut();
+                void auth.signOut();
               }}
             >
               Sign out
@@ -49,7 +48,7 @@ export function AppShell() {
           </p>
         ) : null}
 
-        {showGate && auth.auth ? <AuthGate auth={auth.auth} /> : null}
+        {showGate ? <AuthGate /> : null}
 
         <div className="mt-8">
           <Button type="button" disabled={!canGenerate || auth.loading}>

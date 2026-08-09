@@ -15,7 +15,7 @@ describe("@odo-bike/web shell", () => {
 
   it("keeps Generate disabled behind the auth gate when signed out", async () => {
     render(
-      <AuthProvider authSession={createMemoryAuthSession()}>
+      <AuthProvider accountAuth={createMemoryAuthSession()}>
         <AppShell />
       </AuthProvider>,
     );
@@ -32,7 +32,7 @@ describe("@odo-bike/web shell", () => {
   it("opens the authenticated shell when the Rider has a session", async () => {
     render(
       <AuthProvider
-        authSession={createMemoryAuthSession({
+        accountAuth={createMemoryAuthSession({
           session: { accountId: "rider-1", email: "rider@odo.bike" },
           accessToken: "token",
         })}

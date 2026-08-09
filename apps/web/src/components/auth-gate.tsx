@@ -1,14 +1,12 @@
 import { Button } from "@odo-bike/ui";
 import { useState, type FormEvent } from "react";
-import type { OAuthProvider, WebAuthSession } from "../lib/auth-session";
-
-type AuthGateProps = {
-  auth: WebAuthSession;
-};
+import { useAuth } from "../lib/auth";
+import type { OAuthProvider } from "../lib/auth-session";
 
 type OtpStep = "email" | "code";
 
-export function AuthGate({ auth }: AuthGateProps) {
+export function AuthGate() {
+  const auth = useAuth();
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [step, setStep] = useState<OtpStep>("email");

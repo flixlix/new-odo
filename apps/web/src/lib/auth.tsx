@@ -7,12 +7,16 @@ import {
   type ReactNode,
 } from "react";
 import { riderFromAccount, type Rider } from "@odo-bike/domain";
-import type { AccountSession, WebAuthSession } from "./auth-session";
+import type {
+  AccountSession,
+  AuthResult,
+  OAuthProvider,
+  WebAuthSession,
+} from "./auth-session";
 import { getWebConfig } from "./config";
 import {
   createConfiguredSupabaseClient,
   createSupabaseAuthSession,
-  ensureRiderRow,
 } from "./supabase-auth";
 
 export type AuthContextValue = {
@@ -20,18 +24,25 @@ export type AuthContextValue = {
   rider: Rider | null;
   loading: boolean;
   configured: boolean;
-  auth: WebAuthSession | null;
+  signInWithOAuth: (provider: OAuthProvider) => Promise<AuthResult>;
+  sendEmailOtp: (email: string) => Promise<AuthResult>;
+  verifyEmailOtp: (email: string, token: string) => Promise<AuthResult>;
+  signOut: () => Promise<void>;
   getAccessToken: () => Promise<string | null>;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-export type AuthProviderProps = {
-  children: ReactNode;
-  authSession?: WebAuthSession | null;
+const unavailable: AuthResult = {
+  error: "Supabase Auth is not configured.",
 };
 
-export function AuthProvider({ children, authSession }: AuthProviderProps) {
+export type AuthProviderProps = {
+  children: ReactNode;
+  accountAuth?: WebAuthSession | null;
+};
+
+export function AuthProvider({ children, accountAuth }: AuthProviderProps) {
   const config = getWebConfig();
   const supabaseUrl = config.supabaseUrl;
   const supabaseAnonKey = config.supabaseAnonKey;
@@ -44,9 +55,9 @@ export function AuthProvider({ children, authSession }: AuthProviderProps) {
       }),
     [supabaseUrl, supabaseAnonKey],
   );
-  const auth = useMemo(() => {
-    if (authSession !== undefined) {
-      return authSession;
+  const sessionApi = useMemo(() => {
+    if (accountAuth !== undefined) {
+      return accountAuth;
     }
     if (!client) {
       return null;
@@ -54,16 +65,14 @@ export function AuthProvider({ children, authSession }: AuthProviderProps) {
     return createSupabaseAuthSession(client, {
       redirectTo: authRedirectTo,
     });
-  }, [authSession, client, authRedirectTo]);
+  }, [accountAuth, client, authRedirectTo]);
 
   const [session, setSession] = useState<AccountSession | null>(null);
-  const [loading, setLoading] = useState(Boolean(auth));
-  const [rider, setRider] = useState<Rider | null>(null);
+  const [loading, setLoading] = useState(Boolean(sessionApi));
 
   useEffect(() => {
-    if (!auth) {
+    if (!sessionApi) {
       setSession(null);
-      setRider(null);
       setLoading(false);
       return;
     }
@@ -71,7 +80,7 @@ export function AuthProvider({ children, authSession }: AuthProviderProps) {
     let mounted = true;
     setLoading(true);
 
-    void auth.getSession().then((next) => {
+    void sessionApi.getSession().then((next) => {
       if (!mounted) {
         return;
       }
@@ -79,7 +88,7 @@ export function AuthProvider({ children, authSession }: AuthProviderProps) {
       setLoading(false);
     });
 
-    const unsubscribe = auth.onChange((next) => {
+    const unsubscribe = sessionApi.onChange((next) => {
       setSession(next);
       setLoading(false);
     });
@@ -88,33 +97,43 @@ export function AuthProvider({ children, authSession }: AuthProviderProps) {
       mounted = false;
       unsubscribe();
     };
-  }, [auth]);
+  }, [sessionApi]);
 
-  useEffect(() => {
-    if (!session) {
-      setRider(null);
-      return;
-    }
-
-    const nextRider = riderFromAccount(session.accountId);
-    setRider(nextRider);
-
-    if (!client) {
-      return;
-    }
-
-    void ensureRiderRow(client, session.accountId).catch(() => {
-      // Rider row may already exist; shell still treats Account as signed in.
-    });
-  }, [client, session]);
+  const rider: Rider | null = session
+    ? riderFromAccount(session.accountId)
+    : null;
 
   const value: AuthContextValue = {
     session,
     rider,
     loading,
-    configured: Boolean(auth),
-    auth,
-    getAccessToken: async () => (auth ? auth.getAccessToken() : null),
+    configured: Boolean(sessionApi),
+    async signInWithOAuth(provider) {
+      if (!sessionApi) {
+        return unavailable;
+      }
+      return sessionApi.signInWithOAuth(provider);
+    },
+    async sendEmailOtp(email) {
+      if (!sessionApi) {
+        return unavailable;
+      }
+      return sessionApi.sendEmailOtp(email);
+    },
+    async verifyEmailOtp(email, token) {
+      if (!sessionApi) {
+        return unavailable;
+      }
+      return sessionApi.verifyEmailOtp(email, token);
+    },
+    async signOut() {
+      if (sessionApi) {
+        await sessionApi.signOut();
+      }
+    },
+    async getAccessToken() {
+      return sessionApi ? sessionApi.getAccessToken() : null;
+    },
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

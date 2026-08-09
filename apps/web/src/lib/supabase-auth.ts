@@ -71,19 +71,6 @@ export function createSupabaseAuthSession(
   };
 }
 
-export async function ensureRiderRow(
-  client: SupabaseClient,
-  accountId: string,
-): Promise<void> {
-  const { error } = await client.from("riders").upsert(
-    { id: accountId },
-    { onConflict: "id", ignoreDuplicates: true },
-  );
-  if (error) {
-    throw new Error(error.message);
-  }
-}
-
 export function createConfiguredSupabaseClient(
   config: Pick<WebConfig, "supabaseUrl" | "supabaseAnonKey">,
 ): SupabaseClient | null {
