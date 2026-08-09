@@ -12,8 +12,9 @@ A locked **spec** for product web (`apps/web`) desktop layout and generate-ritua
 - Skills every session should consult: `/grilling`, `/domain-modeling`, `/prototype` when a ticket is `prototype`.
 - Standing preferences from charting / resolved tickets:
   - Preferences are **defaults only**; ritual this-generate overrides are **Mood + distance + bike** (see [Preferences vs ritual controls](./issues/02-preferences-vs-ritual-controls.md)).
-  - Defaults are edited via a **Preferences modal** from quiet chrome and a ritual-adjacent affordance (light — not a full settings IA). Exact chrome placement: [Secondary surfaces framing](./issues/03-secondary-surfaces-framing.md).
+  - Defaults are edited via a **Preferences modal**; chrome entry is the Preferences ghost in the ritual-rail cluster (also the ritual-adjacent affordance) — see [Preferences vs ritual controls](./issues/02-preferences-vs-ritual-controls.md) and [Secondary surfaces framing](./issues/03-secondary-surfaces-framing.md).
   - Desktop composition is **control deck** (ritual rail + dominant Preview plane); see [Desktop ritual composition](./issues/01-desktop-ritual-composition.md).
+  - Secondary chrome: rail ghosts **Preferences · Library · Connections · Account**; Library / Connections / Account open as one in-shell plane replacement (not stacked on the deck).
   - First viewport (signed-in, no Preview): Place waiting — map at Start + one short quiet cue.
   - iOS parity: **shared ritual semantics only** (Mood → Generate → Preview); web desktop layout may diverge.
 - Terminal deliverable: this map includes drafting the written spec (see the draft-spec task). Plan-by-default otherwise — no implementation of `apps/web` in this effort.
@@ -23,6 +24,7 @@ A locked **spec** for product web (`apps/web`) desktop layout and generate-ritua
 
 - [Desktop ritual composition](./issues/01-desktop-ritual-composition.md) — Control deck (rail + Preview plane); Place waiting empty state; post-generate actions on the plane.
 - [Preferences vs ritual controls](./issues/02-preferences-vs-ritual-controls.md) — Ritual: Mood + distance + bike overrides; Preferences modal (three defaults) from chrome + ritual-adjacent entry; Save reseeds; never stack Preferences with the ritual.
+- [Secondary surfaces framing](./issues/03-secondary-surfaces-framing.md) — Rail ghosts Preferences · Library · Connections · Account; secondaries replace Preview plane in-shell; Account owns Sign out.
 
 ## Not yet specified
 
