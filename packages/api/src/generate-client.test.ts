@@ -22,6 +22,9 @@ const preview = {
     ],
   },
   elevation: [40, 52, 40],
+  seed: "test-seed",
+  targetDistanceKm: 50,
+  regionMode: "inside" as const,
 };
 
 describe("createGenerateClient", () => {

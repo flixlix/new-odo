@@ -28,5 +28,6 @@ describe("@odo-bike/api", () => {
     expect(syncContractNotes.freshness).toMatch(/pull/i);
     expect(syncContractNotes.conflict).toMatch(/last-write-wins/i);
     expect(syncContractNotes.geometry).toMatch(/Storage/i);
+    expect(syncContractNotes.export).toMatch(/persists an odo Route first/i);
   });
 });

@@ -166,6 +166,46 @@ describe("generation-service seam 1", () => {
     });
   });
 
+  it("resolves Easy Auto shorter than Hills Auto inside the clamp", async () => {
+    await withServer(async (baseUrl) => {
+      const token = await mintToken();
+      const easy = await fetch(`${baseUrl}${GENERATE_PATH}`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          ...carnaxideGenerateBody,
+          mood: "Easy",
+          distanceMode: "Auto",
+        }),
+      });
+      const hills = await fetch(`${baseUrl}${GENERATE_PATH}`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          ...carnaxideGenerateBody,
+          mood: "Hills",
+          distanceMode: "Auto",
+        }),
+      });
+      expect(easy.status).toBe(200);
+      expect(hills.status).toBe(200);
+      const easyPreview = await easy.json();
+      const hillsPreview = await hills.json();
+      expect(easyPreview.targetDistanceKm).toBe(35);
+      expect(hillsPreview.targetDistanceKm).toBe(60);
+      expect(easyPreview.distanceMeters).toBe(35_000);
+      expect(hillsPreview.distanceMeters).toBe(60_000);
+      expect(easyPreview.distanceMeters).toBeGreaterThanOrEqual(25_000);
+      expect(hillsPreview.distanceMeters).toBeLessThanOrEqual(90_000);
+    });
+  });
+
   it("returns distinct soft-scored Previews for each Mood", async () => {
     const router = createFixtureRouter();
     const base = {

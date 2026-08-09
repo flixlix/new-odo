@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  AUTO_DISTANCE_CLAMP_KM,
   defaultPreferences,
   isWithinServiceRegion,
   moods,
@@ -19,10 +20,26 @@ describe("@odo-bike/domain", () => {
     });
   });
 
-  it("resolves Auto distance with mood bias inside the product clamp", () => {
-    expect(resolveTargetDistanceKm("Easy", "Auto")).toBe(35);
-    expect(resolveTargetDistanceKm("Hills", "Auto")).toBe(60);
+  it("resolves discrete distance bands and mood-biased Auto inside the clamp", () => {
+    expect(AUTO_DISTANCE_CLAMP_KM).toEqual({ min: 25, max: 90 });
+    expect(resolveTargetDistanceKm("Scenic", "Short")).toBe(30);
     expect(resolveTargetDistanceKm("Scenic", "Standard")).toBe(50);
+    expect(resolveTargetDistanceKm("Scenic", "Long")).toBe(80);
+
+    const autoByMood = {
+      Easy: resolveTargetDistanceKm("Easy", "Auto"),
+      Quiet: resolveTargetDistanceKm("Quiet", "Auto"),
+      Scenic: resolveTargetDistanceKm("Scenic", "Auto"),
+      Hills: resolveTargetDistanceKm("Hills", "Auto"),
+    };
+    expect(autoByMood.Easy).toBe(35);
+    expect(autoByMood.Hills).toBe(60);
+    expect(autoByMood.Easy).toBeLessThan(autoByMood.Hills);
+    expect(autoByMood.Easy).toBeLessThan(autoByMood.Scenic);
+    for (const km of Object.values(autoByMood)) {
+      expect(km).toBeGreaterThanOrEqual(AUTO_DISTANCE_CLAMP_KM.min);
+      expect(km).toBeLessThanOrEqual(AUTO_DISTANCE_CLAMP_KM.max);
+    }
   });
 
   it("classifies Starts inside the mainland Portugal Service Region", () => {

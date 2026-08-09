@@ -6,6 +6,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { riderFromAccount, type Rider } from "@odo-bike/domain";
 import type {
   AccountSession,
@@ -24,6 +25,7 @@ export type AuthContextValue = {
   rider: Rider | null;
   loading: boolean;
   configured: boolean;
+  supabase: SupabaseClient | null;
   signInWithOAuth: (provider: OAuthProvider) => Promise<AuthResult>;
   sendEmailOtp: (email: string) => Promise<AuthResult>;
   verifyEmailOtp: (email: string, token: string) => Promise<AuthResult>;
@@ -47,14 +49,15 @@ export function AuthProvider({ children, accountAuth }: AuthProviderProps) {
   const supabaseUrl = config.supabaseUrl;
   const supabaseAnonKey = config.supabaseAnonKey;
   const authRedirectTo = config.authRedirectTo;
-  const client = useMemo(
-    () =>
-      createConfiguredSupabaseClient({
-        supabaseUrl,
-        supabaseAnonKey,
-      }),
-    [supabaseUrl, supabaseAnonKey],
-  );
+  const client = useMemo(() => {
+    if (accountAuth !== undefined) {
+      return null;
+    }
+    return createConfiguredSupabaseClient({
+      supabaseUrl,
+      supabaseAnonKey,
+    });
+  }, [accountAuth, supabaseUrl, supabaseAnonKey]);
   const sessionApi = useMemo(() => {
     if (accountAuth !== undefined) {
       return accountAuth;
@@ -108,6 +111,7 @@ export function AuthProvider({ children, accountAuth }: AuthProviderProps) {
     rider,
     loading,
     configured: Boolean(sessionApi),
+    supabase: client,
     async signInWithOAuth(provider) {
       if (!sessionApi) {
         return unavailable;
