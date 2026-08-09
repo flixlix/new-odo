@@ -20,6 +20,12 @@ import { createSupabaseRiderSyncStore } from "./lib/supabase-rider-sync-store";
 
 const DOGFOOD_START: Start = { latitude: 38.72, longitude: -9.24 };
 
+type LocalPreview = {
+  preview: LoopPreview;
+  mood: Mood;
+  start: Start;
+};
+
 function formatKm(meters: number) {
   return `${(meters / 1000).toFixed(1)} km`;
 }
@@ -67,7 +73,13 @@ export function AppShell({ syncStore: injectedStore }: AppShellProps = {}) {
     [config.supabaseUrl, config.supabaseAnonKey],
   );
 
-  const memoryStore = useMemo(
+  const supabaseStore = useMemo(
+    () =>
+      supabaseClient ? createSupabaseRiderSyncStore(supabaseClient) : null,
+    [supabaseClient],
+  );
+
+  const localStore = useMemo(
     () =>
       createMemoryRiderSyncStore({
         riderId: auth.rider?.id ?? "local-dogfood",
@@ -75,29 +87,28 @@ export function AppShell({ syncStore: injectedStore }: AppShellProps = {}) {
     [auth.rider?.id],
   );
 
-  const supabaseStore = useMemo(
-    () =>
-      supabaseClient ? createSupabaseRiderSyncStore(supabaseClient) : null,
-    [supabaseClient],
-  );
+  const syncMode = supabaseStore ? "supabase" : "local";
 
   const syncStore =
     injectedStore !== undefined
       ? injectedStore
-      : (supabaseStore ?? memoryStore);
+      : (supabaseStore ?? localStore);
 
   const canUseLibrary = Boolean(syncStore) && !showGate && !auth.loading;
 
   const [mood, setMood] = useState<Mood>(defaultPreferences.defaultMood);
-  const [preview, setPreview] = useState<LoopPreview | null>(null);
+  const [localPreview, setLocalPreview] = useState<LocalPreview | null>(null);
   const [generateError, setGenerateError] = useState<string | null>(null);
   const [generating, setGenerating] = useState(false);
-  const [routeName, setRouteName] = useState(defaultRouteName(defaultPreferences.defaultMood));
+  const [routeName, setRouteName] = useState(
+    defaultRouteName(defaultPreferences.defaultMood),
+  );
   const [routes, setRoutes] = useState<SyncedRoute[]>([]);
   const [libraryError, setLibraryError] = useState<string | null>(null);
   const [libraryBusy, setLibraryBusy] = useState(false);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
   const start = DOGFOOD_START;
+  const preview = localPreview?.preview ?? null;
 
   const generateClient = createGenerateClient({
     baseUrl: config.generateBaseUrl,
@@ -112,6 +123,24 @@ export function AppShell({ syncStore: injectedStore }: AppShellProps = {}) {
   async function refreshLibrary(store: RiderSyncStore) {
     await store.ensureRider();
     setRoutes(await store.listRoutes());
+  }
+
+  async function mutateLibrary(run: (store: RiderSyncStore) => Promise<void>) {
+    if (!syncStore) {
+      return;
+    }
+    setLibraryBusy(true);
+    setLibraryError(null);
+    try {
+      await run(syncStore);
+      await refreshLibrary(syncStore);
+    } catch (error) {
+      setLibraryError(
+        error instanceof Error ? error.message : "Library update failed",
+      );
+    } finally {
+      setLibraryBusy(false);
+    }
   }
 
   useEffect(() => {
@@ -156,10 +185,6 @@ export function AppShell({ syncStore: injectedStore }: AppShellProps = {}) {
     };
   }, [canUseLibrary, syncStore, session?.accountId]);
 
-  useEffect(() => {
-    setRouteName(defaultRouteName(mood));
-  }, [mood]);
-
   async function onGenerate() {
     if (!canGenerate || auth.loading) {
       return;
@@ -177,7 +202,7 @@ export function AppShell({ syncStore: injectedStore }: AppShellProps = {}) {
       if (!result.ok) {
         throw new Error(result.error.message);
       }
-      setPreview(result.preview);
+      setLocalPreview({ preview: result.preview, mood, start });
       setRouteName(defaultRouteName(mood));
     } catch (error) {
       setGenerateError(
@@ -189,7 +214,7 @@ export function AppShell({ syncStore: injectedStore }: AppShellProps = {}) {
   }
 
   async function onSavePreview() {
-    if (!preview || !syncStore || !canUseLibrary) {
+    if (!localPreview || !syncStore || !canUseLibrary) {
       return;
     }
     const name = routeName.trim();
@@ -197,81 +222,18 @@ export function AppShell({ syncStore: injectedStore }: AppShellProps = {}) {
       setLibraryError("Name your Route before saving.");
       return;
     }
-    setLibraryBusy(true);
-    setLibraryError(null);
     setSaveMessage(null);
-    try {
-      await syncStore.ensureRider();
-      await syncStore.createRoute({
+    await mutateLibrary(async (store) => {
+      await store.ensureRider();
+      await store.createRoute({
         name,
         creationKind: "loop",
-        start,
-        mood,
-        geometry: preview.geometry,
+        start: localPreview.start,
+        mood: localPreview.mood,
+        geometry: localPreview.preview.geometry,
       });
-      await refreshLibrary(syncStore);
       setSaveMessage(`Saved “${name}” to your library.`);
-    } catch (error) {
-      setLibraryError(
-        error instanceof Error ? error.message : "Save Route failed",
-      );
-    } finally {
-      setLibraryBusy(false);
-    }
-  }
-
-  async function onFavorite(route: SyncedRoute, favorite: boolean) {
-    if (!syncStore) {
-      return;
-    }
-    setLibraryBusy(true);
-    setLibraryError(null);
-    try {
-      await syncStore.updateRoute(route.id, { favorite });
-      await refreshLibrary(syncStore);
-    } catch (error) {
-      setLibraryError(
-        error instanceof Error ? error.message : "Favorite update failed",
-      );
-    } finally {
-      setLibraryBusy(false);
-    }
-  }
-
-  async function onRename(route: SyncedRoute, name: string) {
-    if (!syncStore) {
-      return;
-    }
-    setLibraryBusy(true);
-    setLibraryError(null);
-    try {
-      await syncStore.updateRoute(route.id, { name });
-      await refreshLibrary(syncStore);
-    } catch (error) {
-      setLibraryError(
-        error instanceof Error ? error.message : "Rename failed",
-      );
-    } finally {
-      setLibraryBusy(false);
-    }
-  }
-
-  async function onDelete(route: SyncedRoute) {
-    if (!syncStore) {
-      return;
-    }
-    setLibraryBusy(true);
-    setLibraryError(null);
-    try {
-      await syncStore.deleteRoute(route.id);
-      await refreshLibrary(syncStore);
-    } catch (error) {
-      setLibraryError(
-        error instanceof Error ? error.message : "Delete failed",
-      );
-    } finally {
-      setLibraryBusy(false);
-    }
+    });
   }
 
   return (
@@ -354,7 +316,7 @@ export function AppShell({ syncStore: injectedStore }: AppShellProps = {}) {
 
         <PreviewMap geometry={preview?.geometry ?? null} start={start} />
 
-        {preview ? (
+        {preview && localPreview ? (
           <>
             <dl
               className="grid grid-cols-3 gap-4 font-mono text-sm"
@@ -407,7 +369,8 @@ export function AppShell({ syncStore: injectedStore }: AppShellProps = {}) {
                 </Button>
                 <p className="basis-full text-xs text-muted-foreground">
                   Preview stays on this device until you save. Saved Routes keep
-                  Mood, Start, loop creation, and geometry.
+                  Mood ({localPreview.mood}), Start, loop creation, and
+                  geometry.
                 </p>
               </section>
             ) : null}
@@ -430,14 +393,19 @@ export function AppShell({ syncStore: injectedStore }: AppShellProps = {}) {
           <RouteLibrary
             routes={routes}
             busy={libraryBusy}
+            syncMode={syncMode}
             onFavorite={(route, favorite) => {
-              void onFavorite(route, favorite);
+              void mutateLibrary((store) =>
+                store.updateRoute(route.id, { favorite }).then(() => undefined),
+              );
             }}
             onRename={(route, name) => {
-              void onRename(route, name);
+              void mutateLibrary((store) =>
+                store.updateRoute(route.id, { name }).then(() => undefined),
+              );
             }}
             onDelete={(route) => {
-              void onDelete(route);
+              void mutateLibrary((store) => store.deleteRoute(route.id));
             }}
           />
         ) : null}

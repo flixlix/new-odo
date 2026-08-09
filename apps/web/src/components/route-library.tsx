@@ -10,6 +10,7 @@ import { useState } from "react";
 export type RouteLibraryProps = {
   routes: SyncedRoute[];
   busy?: boolean;
+  syncMode: "supabase" | "local";
   onFavorite: (route: SyncedRoute, favorite: boolean) => void;
   onRename: (route: SyncedRoute, name: string) => void;
   onDelete: (route: SyncedRoute) => void;
@@ -18,18 +19,22 @@ export type RouteLibraryProps = {
 export function RouteLibrary({
   routes,
   busy = false,
+  syncMode,
   onFavorite,
   onRename,
   onDelete,
 }: RouteLibraryProps) {
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [mood, setMood] = useState<Mood | "">("");
+  const [dateWindow, setDateWindow] = useState<"all" | "7" | "30">("all");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draftName, setDraftName] = useState("");
 
   const filter: RouteLibraryFilter = {
     favoritesOnly,
     mood: mood || null,
+    updatedWithinDays:
+      dateWindow === "all" ? null : Number.parseInt(dateWindow, 10),
   };
   const visible = filterSyncedRoutes(routes, filter);
 
@@ -41,7 +46,9 @@ export function RouteLibrary({
             Library
           </h2>
           <p className="text-sm text-muted-foreground">
-            Saved Routes sync for this Rider. Newest first by date.
+            {syncMode === "supabase"
+              ? "Saved Routes sync for this Rider. Newest first by date."
+              : "Local dogfood library (Supabase sync not configured). Newest first by date."}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
@@ -71,6 +78,21 @@ export function RouteLibrary({
                   {item}
                 </option>
               ))}
+            </select>
+          </label>
+          <label className="flex flex-col gap-1 text-sm">
+            <span className="text-muted-foreground">Date</span>
+            <select
+              aria-label="Filter by date"
+              className="h-9 rounded-md border border-border bg-background px-2"
+              value={dateWindow}
+              onChange={(event) => {
+                setDateWindow(event.target.value as "all" | "7" | "30");
+              }}
+            >
+              <option value="all">Any time</option>
+              <option value="7">Last 7 days</option>
+              <option value="30">Last 30 days</option>
             </select>
           </label>
         </div>

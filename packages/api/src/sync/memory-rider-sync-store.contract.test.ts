@@ -83,5 +83,19 @@ describe("RiderSyncStore memory contracts", () => {
     expect(
       filterSyncedRoutes(listed, { mood: "Scenic" }).map((route) => route.id),
     ).toEqual([scenic.id]);
+    expect(
+      filterSyncedRoutes(
+        listed,
+        { updatedWithinDays: 7 },
+        new Date("2026-08-09T12:00:00.010Z"),
+      ).map((route) => route.id),
+    ).toEqual([quiet.id, scenic.id]);
+    expect(
+      filterSyncedRoutes(
+        listed,
+        { updatedWithinDays: 7 },
+        new Date("2026-08-20T12:00:00.000Z"),
+      ),
+    ).toEqual([]);
   });
 });
