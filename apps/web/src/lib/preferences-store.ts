@@ -84,7 +84,7 @@ export function createSupabasePreferencesStore(
     async ensureRider() {
       const { error: riderError } = await client
         .from("riders")
-        .upsert({ id: riderId }, { onConflict: "id" });
+        .upsert({ id: riderId }, { onConflict: "id", ignoreDuplicates: true });
       if (riderError) {
         throw riderError;
       }
