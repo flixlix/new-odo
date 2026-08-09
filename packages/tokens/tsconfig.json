@@ -1,0 +1,9 @@
+{
+  "extends": "@odo-bike/typescript-config/library.json",
+  "include": ["src"],
+  "exclude": ["src/**/*.test.ts"],
+  "compilerOptions": {
+    "outDir": "dist",
+    "rootDir": "src"
+  }
+}

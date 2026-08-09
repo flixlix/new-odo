@@ -1,0 +1,63 @@
+---
+description: When and how to add Changesets for versioned @odo-bike packages
+alwaysApply: true
+---
+
+# Changesets
+
+Versioned packages: `@odo-bike/domain`, `@odo-bike/api`, `@odo-bike/tokens`, `@odo-bike/ui`.
+
+Apps (`web`, `generation-service`, …) and config packages are ignored — **no changeset** for app-only or tooling-config-only work.
+
+## When to add a changeset
+
+Add a `.changeset/<slug>.md` in the same PR when a versioned package’s **public surface** changes for consumers:
+
+- exported types, functions, components, CSS/token output
+- behavior consumers rely on
+- dependency bumps that affect consumers of that package
+
+Skip when the change is tests-only, docs-only, internal refactors with no API/behavior change, or limited to ignored packages/apps.
+
+## Bump type (pick one per package)
+
+| Bump | Use when | Example |
+| --- | --- | --- |
+| **patch** | Bugfix or internal fix with no intentional API change | Fix Button focus ring; correct token hex |
+| **minor** | New backward-compatible export or capability | Add `outline` Button size; new Mood type |
+| **major** | Breaking change for consumers | Rename/remove export; change token CSS var names; require new mandatory props |
+
+If unsure between patch and minor: prefer **minor** for new capabilities, **patch** for fixes. Prefer **major** when consumers must change call sites.
+
+## Description style
+
+- One short sentence (≈ one line). Plain language; no PR numbers or implementation dump.
+- Lead with the user/consumer outcome; distinguish the bump by what changed, not by restating “patch/minor/major”.
+- Same file can list multiple packages if they share one reason; use the correct bump per package.
+
+```md
+---
+"@odo-bike/ui": minor
+"@odo-bike/tokens": patch
+---
+
+Add ghost Button variant. Fix muted-foreground token mapping.
+```
+
+```md
+---
+"@odo-bike/api": major
+---
+
+Rename GenerateLoopRequest.start to startPoint.
+```
+
+## How to add
+
+Prefer writing `.changeset/<descriptive-slug>.md` directly (non-interactive). Or run `pnpm changeset`. Commit the file with the code change.
+
+## Release flow (do not invent a parallel process)
+
+1. Feature PR merges to `main` with changeset(s) → Release workflow opens/updates **Version Packages** PR.
+2. Merge **Version Packages** → same workflow publishes stable packages to npm and creates GitHub Releases.
+3. Never bump `package.json` versions by hand. Never publish from feature branches.
