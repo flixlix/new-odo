@@ -12,7 +12,8 @@ Bike route product monorepo — native iOS + TypeScript web, shared domain/API/t
 | `apps/marketing` | Reserved placeholder (not on critical path) |
 | `apps/docs` | Reserved placeholder (not on critical path) |
 | `packages/domain` | `@odo-bike/domain` entities/types |
-| `packages/api` | `@odo-bike/api` request/response contracts |
+| `packages/api` | `@odo-bike/api` request/response + sync contracts |
+| `supabase/` | Sync-core SQL migrations (RLS + Storage) |
 | `packages/tokens` | `@odo-bike/tokens` Kinetic foundations |
 | `packages/ui` | `@odo-bike/ui` web Kinetic foundations (Base UI) |
 | `packages/typescript-config` | Shared TS configs |
