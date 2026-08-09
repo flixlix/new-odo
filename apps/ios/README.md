@@ -3,9 +3,18 @@
 Native SwiftUI app for odo. Outside the JS Turbo graph — open `Odo.xcodeproj` in Xcode on macOS.
 
 - Bundle ID: `com.odo.bike`
-- Delivery: manual archive → TestFlight (see ADR-0004)
+- Delivery: App Store Connect + TestFlight via **manual** archive/upload (ADR-0004). No CI → TestFlight in this plan.
 - Generate API: `ODO_GENERATE_BASE_URL` (default `http://localhost:8787`); dogfood JWT `dev-local` when unsigned-in
 - MapLibre Native + shared Kinetic style is the Preview target (ADR-0003); this shell draws the Preview path until the MapLibre package is wired in Xcode
+
+## TestFlight (manual)
+
+1. In App Store Connect, ensure the app record uses bundle ID `com.odo.bike`.
+2. On a Mac with the signing team selected in Xcode: Product → Archive.
+3. Distribute App → App Store Connect → Upload (TestFlight).
+4. Process the build in App Store Connect and add internal/external testers.
+
+Do not add GitHub Actions / Fastlane / Xcode Cloud upload jobs for MVP client delivery.
 
 ## Try-before Account
 
