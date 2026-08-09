@@ -17,7 +17,7 @@ graphhopper:
 
   profiles_lm: []
 
-  graph.encoded_values: bike_access, bike_average_speed, road_access, road_class, road_class_link, road_environment, max_speed, surface, smoothness, track_type
+  graph.encoded_values: bike_access, bike_average_speed, road_access, road_class, road_class_link, road_environment, max_speed, surface, smoothness, track_type, bike_priority, bike_network, mtb_rating, hike_rating, bike_road_access, ferry_speed, racingbike_priority, racingbike_access, racingbike_average_speed, mtb_priority, mtb_network, mtb_access, mtb_average_speed
 
   graph.elevation.provider: noop
 
