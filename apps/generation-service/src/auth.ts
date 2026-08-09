@@ -43,18 +43,11 @@ export function createJwtAuthVerifier(options: {
       }
 
       try {
-        if (secret) {
-          const { payload } = await jwtVerify(token, secret);
-          const accountId = accountIdFromPayload(payload);
-          if (!accountId) {
-            return { ok: false, reason: "invalid" };
-          }
-          return { ok: true, accountId };
-        }
-        if (!jwks) {
+        const key = secret ?? jwks;
+        if (!key) {
           return { ok: false, reason: "invalid" };
         }
-        const { payload } = await jwtVerify(token, jwks);
+        const { payload } = await jwtVerify(token, key);
         const accountId = accountIdFromPayload(payload);
         if (!accountId) {
           return { ok: false, reason: "invalid" };

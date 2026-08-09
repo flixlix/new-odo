@@ -15,7 +15,6 @@ export type RouteLoopResult = {
   distanceMeters: number;
   climbMeters: number;
   durationSeconds: number;
-  softDegradeReason?: string;
 };
 
 export type LoopRouter = {

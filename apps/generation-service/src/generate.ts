@@ -34,7 +34,6 @@ export async function generateLoop(
         durationSeconds: routed.durationSeconds,
         geometry: routed.geometry,
         elevation: routed.elevation,
-        softDegradeReason: routed.softDegradeReason,
       },
     };
   } catch (error) {
