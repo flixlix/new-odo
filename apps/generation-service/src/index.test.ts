@@ -3,7 +3,15 @@ import { describe, expect, it } from "vitest";
 import { GENERATE_PATH } from "@odo-bike/api";
 import { createJwtAuthVerifier } from "./auth.js";
 import { createFixtureRouter } from "./fixture-router.js";
+import { generateLoop } from "./generate.js";
+import { createGraphHopperRouter } from "./graphhopper-router.js";
 import { createMemoryRateLimiter } from "./rate-limit.js";
+import {
+  RouterUnavailableError,
+  type LoopRouter,
+  type RouteLoopRequest,
+  type RouteLoopResult,
+} from "./router-port.js";
 import { createAppServer, getHealth } from "./server.js";
 
 const jwtSecret = "test-supabase-jwt-secret-32chars!!";
@@ -27,9 +35,11 @@ async function mintToken(sub = "account-1") {
 
 async function withServer(
   handler: (baseUrl: string) => Promise<void>,
-  options?: { rateLimit?: number; routerUp?: boolean },
+  options?: { rateLimit?: number; routerUp?: boolean; router?: LoopRouter },
 ) {
-  const router = createFixtureRouter({ up: options?.routerUp ?? true });
+  const router =
+    options?.router ??
+    createFixtureRouter({ up: options?.routerUp ?? true });
   const server = createAppServer({
     router,
     auth: createJwtAuthVerifier({ jwtSecret }),
@@ -55,6 +65,28 @@ async function withServer(
       server.close((error) => (error ? reject(error) : resolve()));
     });
   }
+}
+
+function recordedGraphHopperFetch(paths: {
+  healthOk?: boolean;
+  route?: unknown;
+}): typeof fetch {
+  return (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    if (url.endsWith("/health")) {
+      return new Response(null, { status: paths.healthOk === false ? 503 : 200 });
+    }
+    if (url.endsWith("/route") && init?.method === "POST") {
+      if (!paths.route) {
+        return new Response("down", { status: 503 });
+      }
+      return new Response(JSON.stringify(paths.route), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    }
+    return new Response("not found", { status: 404 });
+  }) as typeof fetch;
 }
 
 describe("generation-service seam 1", () => {
@@ -104,7 +136,7 @@ describe("generation-service seam 1", () => {
     });
   });
 
-  it("returns a fixture Loop Preview for an authenticated generate", async () => {
+  it("returns a scored Loop Preview for an authenticated in-region generate", async () => {
     await withServer(async (baseUrl) => {
       const token = await mintToken();
       const response = await fetch(`${baseUrl}${GENERATE_PATH}`, {
@@ -128,7 +160,59 @@ describe("generation-service seam 1", () => {
       expect(preview.elevation.length).toBe(
         preview.geometry.coordinates.length,
       );
+      expect(preview.targetDistanceKm).toBe(50);
+      expect(preview.regionMode).toBe("inside");
+      expect(typeof preview.seed).toBe("string");
     });
+  });
+
+  it("returns distinct soft-scored Previews for each Mood", async () => {
+    const router = createFixtureRouter();
+    const base = {
+      start: { latitude: 38.72, longitude: -9.24 },
+      distanceMode: "Standard" as const,
+      bikeStyle: "Road" as const,
+      seed: "mood-compare",
+    };
+
+    const scenic = await generateLoop(router, { ...base, mood: "Scenic" });
+    const quiet = await generateLoop(router, { ...base, mood: "Quiet" });
+    const hills = await generateLoop(router, { ...base, mood: "Hills" });
+    const easy = await generateLoop(router, { ...base, mood: "Easy" });
+
+    expect(scenic.ok && quiet.ok && hills.ok && easy.ok).toBe(true);
+    if (scenic.ok && quiet.ok && hills.ok && easy.ok) {
+      expect(hills.preview.climbMeters).toBeGreaterThan(
+        easy.preview.climbMeters,
+      );
+      expect(scenic.preview.geometry.coordinates).not.toEqual(
+        quiet.preview.geometry.coordinates,
+      );
+      expect(
+        new Set([
+          scenic.preview.climbMeters,
+          quiet.preview.climbMeters,
+          hills.preview.climbMeters,
+          easy.preview.climbMeters,
+        ]).size,
+      ).toBeGreaterThan(1);
+    }
+  });
+
+  it("soft-degrades thin Quiet×Gravel matches instead of hard-failing", async () => {
+    const router = createFixtureRouter();
+    const outcome = await generateLoop(router, {
+      start: { latitude: 38.72, longitude: -9.24 },
+      mood: "Quiet",
+      distanceMode: "Short",
+      bikeStyle: "Gravel",
+      seed: "soft",
+    });
+    expect(outcome.ok).toBe(true);
+    if (outcome.ok) {
+      expect(outcome.preview.softDegradeReason).toMatch(/Quiet gravel/i);
+      expect(outcome.preview.regionMode).toBe("inside");
+    }
   });
 
   it("hard-fails when the router dependency is down", async () => {
@@ -151,6 +235,178 @@ describe("generation-service seam 1", () => {
       },
       { routerUp: false },
     );
+  });
+
+  it("returns unavailable far outside the Service Region", async () => {
+    const router = createFixtureRouter();
+    const outcome = await generateLoop(router, {
+      start: { latitude: 40.4, longitude: -3.7 },
+      mood: "Scenic",
+      distanceMode: "Auto",
+      bikeStyle: "Road",
+    });
+    expect(outcome).toMatchObject({
+      ok: false,
+      status: 422,
+      error: { code: "unavailable", retryable: false },
+    });
+  });
+
+  it("returns best-effort near the Service Region edge", async () => {
+    const router = createFixtureRouter();
+    const outcome = await generateLoop(router, {
+      start: { latitude: 42.4, longitude: -8.0 },
+      mood: "Scenic",
+      distanceMode: "Short",
+      bikeStyle: "Road",
+      seed: "edge",
+    });
+    expect(outcome.ok).toBe(true);
+    if (outcome.ok) {
+      expect(outcome.preview.regionMode).toBe("best_effort");
+    }
+  });
+
+  it("routes GraphHopper round_trip with bike-style hard filter and mood custom_model", async () => {
+    let posted: unknown;
+    const router = createGraphHopperRouter({
+      baseUrl: "http://graphhopper.test",
+      fetch: (async (_input, init) => {
+        posted = JSON.parse(String(init?.body));
+        return new Response(
+          JSON.stringify({
+            paths: [
+              {
+                distance: 49_500,
+                time: 7_200_000,
+                ascend: 610,
+                points: {
+                  coordinates: [
+                    [-9.24, 38.72, 40],
+                    [-9.2, 38.75, 120],
+                    [-9.24, 38.72, 40],
+                  ],
+                },
+                details: {
+                  road_class: [
+                    [0, 1, "residential"],
+                    [1, 2, "primary"],
+                  ],
+                  surface: [
+                    [0, 1, "asphalt"],
+                    [1, 2, "asphalt"],
+                  ],
+                },
+              },
+            ],
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      }) as typeof fetch,
+    });
+
+    const result = await router.routeLoop({
+      start: { latitude: 38.72, longitude: -9.24 },
+      mood: "Quiet",
+      bikeStyle: "Road",
+      targetDistanceKm: 50,
+      seed: "gh-1",
+    });
+
+    expect(posted).toMatchObject({
+      algorithm: "round_trip",
+      profile: "bike",
+      "round_trip.distance": 50_000,
+      details: ["road_class", "surface"],
+    });
+    expect(JSON.stringify(posted)).toMatch(/surface == GRAVEL","multiply_by":"0"/);
+    expect(JSON.stringify(posted)).toMatch(/road_class == PRIMARY/);
+    expect(result.distanceMeters).toBe(49_500);
+    expect(result.elevation).toEqual([40, 120, 40]);
+    expect(result.details?.primaryRoadShare).toBeCloseTo(0.5);
+  });
+
+  it("scores a recorded GraphHopper generate through the seam", async () => {
+    const router = createGraphHopperRouter({
+      baseUrl: "http://graphhopper.test",
+      fetch: (async (_input, init) => {
+        if (!init?.method || init.method === "GET") {
+          return new Response(null, { status: 200 });
+        }
+        return new Response(
+          JSON.stringify({
+            paths: [
+              {
+                distance: 30_200,
+                time: 4_500_000,
+                ascend: 280,
+                points: {
+                  coordinates: [
+                    [-9.24, 38.72, 55],
+                    [-9.21, 38.74, 70],
+                    [-9.24, 38.72, 55],
+                  ],
+                },
+                details: {
+                  road_class: [
+                    [0, 1, "residential"],
+                    [1, 2, "residential"],
+                  ],
+                  surface: [
+                    [0, 2, "asphalt"],
+                  ],
+                },
+              },
+            ],
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      }) as typeof fetch,
+    });
+
+    await withServer(
+      async (baseUrl) => {
+        const token = await mintToken();
+        const response = await fetch(`${baseUrl}${GENERATE_PATH}`, {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            start: { latitude: 38.72, longitude: -9.24 },
+            mood: "Quiet",
+            distanceMode: "Short",
+            bikeStyle: "Road",
+            seed: "recorded-gh",
+          }),
+        });
+        expect(response.status).toBe(200);
+        const preview = await response.json();
+        expect(preview.regionMode).toBe("inside");
+        expect(preview.targetDistanceKm).toBe(30);
+        expect(preview.distanceMeters).toBe(30_200);
+        expect(preview.geometry.coordinates[0]).toEqual([-9.24, 38.72]);
+      },
+      { router },
+    );
+  });
+
+  it("GraphHopper adapter hard-fails when the dependency is down", async () => {
+    const router = createGraphHopperRouter({
+      baseUrl: "http://graphhopper.test",
+      fetch: recordedGraphHopperFetch({ healthOk: false }),
+    });
+    await expect(router.isUp()).resolves.toBe(false);
+    await expect(
+      router.routeLoop({
+        start: { latitude: 38.72, longitude: -9.24 },
+        mood: "Scenic",
+        bikeStyle: "Road",
+        targetDistanceKm: 50,
+        seed: "down",
+      }),
+    ).rejects.toBeInstanceOf(RouterUnavailableError);
   });
 
   it("rate limits per Account", async () => {
@@ -195,5 +451,49 @@ describe("generation-service seam 1", () => {
         /authorization/i,
       );
     });
+  });
+});
+
+describe("scored candidate selection", () => {
+  it("picks the better Mood fit among K seeds", async () => {
+    const router: LoopRouter = {
+      async isUp() {
+        return true;
+      },
+      async routeLoop(request: RouteLoopRequest): Promise<RouteLoopResult> {
+        const quietish = !request.seed.includes(":1");
+        const coordinates: [number, number][] = [
+          [request.start.longitude, request.start.latitude],
+          [request.start.longitude + 0.1, request.start.latitude + 0.05],
+          [request.start.longitude, request.start.latitude],
+        ];
+        return {
+          geometry: { type: "LineString", coordinates },
+          elevation: quietish ? [40, 55, 40] : [40, 120, 40],
+          distanceMeters: 50_000,
+          climbMeters: quietish ? 300 : 900,
+          durationSeconds: 7200,
+          details: { primaryRoadShare: quietish ? 0.15 : 0.8 },
+        };
+      },
+    };
+
+    const outcome = await generateLoop(
+      router,
+      {
+        start: { latitude: 38.72, longitude: -9.24 },
+        mood: "Quiet",
+        distanceMode: "Standard",
+        bikeStyle: "Road",
+        seed: "pick",
+      },
+      { candidateCount: 2 },
+    );
+
+    expect(outcome.ok).toBe(true);
+    if (outcome.ok) {
+      expect(outcome.preview.climbMeters).toBe(300);
+      expect(outcome.preview.softDegradeReason).toBeUndefined();
+    }
   });
 });
