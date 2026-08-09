@@ -3,7 +3,7 @@
 Part of: [Desktop web layout & flow](../map.md)
 
 Type: grilling  
-Status: open
+Status: claimed
 
 ## Question
 
