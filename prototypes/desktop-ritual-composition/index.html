@@ -276,9 +276,16 @@
       }
 
       .no-preview .map-path,
-      .no-preview .map-stats,
-      .no-preview .after-preview {
+      .no-preview .map-stats {
         display: none;
+      }
+
+      .after-preview {
+        display: none;
+      }
+
+      .has-preview .after-preview {
+        display: flex;
       }
 
       /* A — Control deck */
@@ -430,7 +437,6 @@
         z-index: 1;
         right: 1rem;
         top: 1rem;
-        display: flex;
         gap: 0.4rem;
       }
 
