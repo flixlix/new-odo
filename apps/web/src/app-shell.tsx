@@ -1,15 +1,23 @@
 import {
   createGenerateClient,
   createMemoryRiderSyncStore,
-  exportRouteAsGpx,
+  exportRouteWithKind,
+  STRAVA_ROUTEBUILDER_GUIDE_URL,
   type LoopPreview,
   type RiderSyncStore,
   type SyncedRoute,
 } from "@odo-bike/api";
-import { defaultPreferences, type Mood, type Start } from "@odo-bike/domain";
+import {
+  defaultPreferences,
+  type Connection,
+  type ExportKind,
+  type Mood,
+  type Start,
+} from "@odo-bike/domain";
 import { Button, MoodRail } from "@odo-bike/ui";
 import { useEffect, useMemo, useState } from "react";
 import { AuthGate } from "./components/auth-gate";
+import { ConnectionSettings } from "./components/connection-settings";
 import { ExportSheet } from "./components/export-sheet";
 import { MapAbout } from "./components/map-about";
 import { PreviewMap } from "./components/preview-map";
@@ -122,6 +130,9 @@ export function AppShell({ syncStore: injectedStore }: AppShellProps = {}) {
     defaultRouteName(defaultPreferences.defaultMood),
   );
   const [routes, setRoutes] = useState<SyncedRoute[]>([]);
+  const [garminConnection, setGarminConnection] = useState<Connection | null>(
+    null,
+  );
   const [libraryError, setLibraryError] = useState<string | null>(null);
   const [libraryBusy, setLibraryBusy] = useState(false);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
@@ -146,6 +157,11 @@ export function AppShell({ syncStore: injectedStore }: AppShellProps = {}) {
   async function refreshLibrary(store: RiderSyncStore) {
     await store.ensureRider();
     setRoutes(await store.listRoutes());
+    const connections = await store.listConnections();
+    setGarminConnection(
+      connections.find((connection) => connection.provider === "garmin") ??
+        null,
+    );
   }
 
   async function mutateLibrary(run: (store: RiderSyncStore) => Promise<void>) {
@@ -169,6 +185,7 @@ export function AppShell({ syncStore: injectedStore }: AppShellProps = {}) {
   useEffect(() => {
     if (!canUseLibrary || !syncStore) {
       setRoutes([]);
+      setGarminConnection(null);
       return;
     }
 
@@ -283,7 +300,7 @@ export function AppShell({ syncStore: injectedStore }: AppShellProps = {}) {
     });
   }
 
-  async function onConfirmExportGpx() {
+  async function onExportKind(kind: ExportKind) {
     if (!exportSession || !syncStore || !canUseLibrary) {
       return;
     }
@@ -298,33 +315,78 @@ export function AppShell({ syncStore: injectedStore }: AppShellProps = {}) {
     setLibraryError(null);
     try {
       await syncStore.ensureRider();
-      const result =
+      const input =
         exportSession.origin === "preview"
-          ? await exportRouteAsGpx(syncStore, {
-              source: "preview",
+          ? {
+              source: "preview" as const,
               create: {
                 name,
-                creationKind: "loop",
+                creationKind: "loop" as const,
                 start: exportSession.start,
                 mood: exportSession.mood,
                 geometry: exportSession.geometry,
               },
               elevation: exportSession.elevation,
-            })
-          : await exportRouteAsGpx(syncStore, {
-              source: "library",
+            }
+          : {
+              source: "library" as const,
               routeId: exportSession.route.id,
-            });
+            };
+
+      const result = await exportRouteWithKind(syncStore, input, kind, {
+        garminConnectionStatus: garminConnection?.status ?? null,
+      });
+
+      if (exportSession.origin === "preview") {
+        setExportSession({
+          origin: "library",
+          route: result.route,
+          name: result.route.name,
+        });
+      } else {
+        setExportSession({
+          ...exportSession,
+          route: result.route,
+          name: result.route.name,
+        });
+      }
+
+      if (kind === "garmin_course" && result.garmin && !result.garmin.ok) {
+        setSaveMessage(
+          result.garmin.reason === "inactive"
+            ? "Garmin Courses publish is paused. Your Route stayed saved — use GPX meanwhile."
+            : "Connect Garmin before sending a Course.",
+        );
+        await refreshLibrary(syncStore);
+        return;
+      }
+
+      if (kind === "strava_guided") {
+        setSaveMessage(
+          `Saved “${result.route.name}”, downloaded GPX for Strava Routebuilder. odo does not connect to Strava or upload Activities.`,
+        );
+      } else if (kind === "gpx") {
+        setSaveMessage(`Exported “${result.route.name}” as GPX.`);
+      } else {
+        setSaveMessage(
+          `Exported “${result.route.name}” as ${result.route.lastExportKind}.`,
+        );
+      }
+      setExportSession(null);
+      await refreshLibrary(syncStore);
 
       downloadTextFile(
         `${result.route.name.replace(/[^\w.-]+/g, "-").replace(/^-|-$/g, "") || "odo-route"}.gpx`,
         result.gpx,
         "application/gpx+xml",
       );
-      setSaveMessage(`Exported “${result.route.name}” as GPX.`);
-      setExportSession(null);
-      await refreshLibrary(syncStore);
-    } catch (error) {
+      if (kind === "strava_guided") {
+        window.open(
+          STRAVA_ROUTEBUILDER_GUIDE_URL,
+          "_blank",
+          "noopener,noreferrer",
+        );
+      }    } catch (error) {
       setExportError(
         error instanceof Error ? error.message : "Export failed",
       );
@@ -348,7 +410,7 @@ export function AppShell({ syncStore: injectedStore }: AppShellProps = {}) {
             </h1>
             <p className="text-muted-foreground">
               {auth.rider
-                ? "Signed in — pick a Mood, Generate, review the Preview, save to your library."
+                ? "Signed in — pick a Mood, Generate, review the Preview, save or Export."
                 : "Product web shell — sign in to generate Loops."}
             </p>
           </div>
@@ -500,25 +562,47 @@ export function AppShell({ syncStore: injectedStore }: AppShellProps = {}) {
         ) : null}
 
         {canUseLibrary ? (
-          <RouteLibrary
-            routes={routes}
-            busy={libraryBusy || exportBusy}
-            syncMode={syncMode}
-            onFavorite={(route, favorite) => {
-              void mutateLibrary((store) =>
-                store.updateRoute(route.id, { favorite }).then(() => undefined),
-              );
-            }}
-            onRename={(route, name) => {
-              void mutateLibrary((store) =>
-                store.updateRoute(route.id, { name }).then(() => undefined),
-              );
-            }}
-            onDelete={(route) => {
-              void mutateLibrary((store) => store.deleteRoute(route.id));
-            }}
-            onExport={openExportFromLibrary}
-          />
+          <>
+            <ConnectionSettings
+              garmin={garminConnection}
+              busy={libraryBusy || exportBusy}
+              onConnect={() => {
+                void mutateLibrary(async (store) => {
+                  await store.ensureRider();
+                  await store.upsertConnection({
+                    provider: "garmin",
+                    status: "connected",
+                  });
+                });
+              }}
+              onDisconnect={() => {
+                void mutateLibrary(async (store) => {
+                  await store.deleteConnection("garmin");
+                });
+              }}
+            />
+            <RouteLibrary
+              routes={routes}
+              busy={libraryBusy || exportBusy}
+              syncMode={syncMode}
+              onFavorite={(route, favorite) => {
+                void mutateLibrary((store) =>
+                  store
+                    .updateRoute(route.id, { favorite })
+                    .then(() => undefined),
+                );
+              }}
+              onRename={(route, name) => {
+                void mutateLibrary((store) =>
+                  store.updateRoute(route.id, { name }).then(() => undefined),
+                );
+              }}
+              onDelete={(route) => {
+                void mutateLibrary((store) => store.deleteRoute(route.id));
+              }}
+              onExport={openExportFromLibrary}
+            />
+          </>
         ) : null}
 
         {exportSession ? (
@@ -527,11 +611,12 @@ export function AppShell({ syncStore: injectedStore }: AppShellProps = {}) {
             nameEditable={exportSession.origin === "preview"}
             busy={exportBusy}
             error={exportError}
+            garminConnectionStatus={garminConnection?.status ?? null}
             onRouteNameChange={(name) => {
               setExportSession({ ...exportSession, name });
             }}
-            onConfirmGpx={() => {
-              void onConfirmExportGpx();
+            onExport={(kind) => {
+              void onExportKind(kind);
             }}
             onCancel={() => {
               setExportSession(null);

@@ -299,8 +299,11 @@ describe("@odo-bike/web shell", () => {
     fireEvent.click(within(saveSection).getByRole("button", { name: "Export" }));
 
     const sheet = await screen.findByRole("dialog", { name: "Export" });
-    expect(within(sheet).getByText(/No Connection required/i)).toBeTruthy();
-    expect(within(sheet).queryByText(/Strava|Garmin/i)).toBeNull();
+    expect(
+      within(sheet).getByText(/no Connection required for GPX/i),
+    ).toBeTruthy();
+    expect(within(sheet).getByText(/Import to Strava/i)).toBeTruthy();
+    expect(within(sheet).queryByText(/Send to Garmin Connect/i)).toBeNull();
     fireEvent.click(within(sheet).getByRole("button", { name: "Download GPX" }));
 
     await waitFor(() => {
@@ -322,7 +325,9 @@ describe("@odo-bike/web shell", () => {
     fireEvent.click(within(library).getByRole("button", { name: "Export" }));
     const librarySheet = await screen.findByRole("dialog", { name: "Export" });
     expect(within(librarySheet).getByText(/Export Scenic/)).toBeTruthy();
-    expect(within(librarySheet).getByText(/No Connection required/i)).toBeTruthy();
+    expect(
+      within(librarySheet).getByText(/no Connection required for GPX/i),
+    ).toBeTruthy();
     fireEvent.click(
       within(librarySheet).getByRole("button", { name: "Download GPX" }),
     );
@@ -374,5 +379,115 @@ describe("@odo-bike/web shell", () => {
       expect(screen.queryByRole("dialog", { name: "Export" })).toBeNull();
     });
     expect(await syncStore.listRoutes()).toEqual([]);
+  });
+
+  it("orders Export sheet GPX → Garmin when connected → Strava and manages Garmin Connection", async () => {
+    const syncStore = createMemoryRiderSyncStore({ riderId: "rider-1" });
+    vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:odo-gpx");
+    vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => undefined);
+    const open = vi.fn();
+    vi.stubGlobal("open", open);
+
+    render(
+      <AuthProvider
+        accountAuth={createMemoryAuthSession({
+          session: { accountId: "rider-1", email: "rider@odo.bike" },
+          accessToken: "token",
+        })}
+      >
+        <AppShell syncStore={syncStore} />
+      </AuthProvider>,
+    );
+
+    await waitFor(() => {
+      expect(
+        (screen.getByRole("button", { name: "Generate" }) as HTMLButtonElement)
+          .disabled,
+      ).toBe(false);
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Generate" }));
+    await waitFor(() => {
+      expect(screen.getByLabelText("Save Preview as Route")).toBeTruthy();
+    });
+
+    const connections = screen.getByLabelText("Connections");
+    fireEvent.click(
+      within(connections).getByRole("button", { name: "Connect Garmin" }),
+    );
+    await waitFor(() => {
+      expect(
+        within(connections).getByRole("button", { name: "Disconnect Garmin" }),
+      ).toBeTruthy();
+    });
+
+    fireEvent.click(
+      within(screen.getByLabelText("Save Preview as Route")).getByRole(
+        "button",
+        { name: "Export" },
+      ),
+    );
+
+    const sheet = await screen.findByRole("dialog", { name: "Export" });
+    const options = within(sheet).getByLabelText("Export options");
+    const items = within(options).getAllByRole("listitem");
+    expect(items).toHaveLength(3);
+    expect(items[0]?.textContent).toMatch(/Download GPX/);
+    expect(items[1]?.textContent).toMatch(/Send to Garmin Connect/);
+    expect(items[2]?.textContent).toMatch(/Import to Strava/);
+    expect(items[2]?.textContent?.toLowerCase()).not.toMatch(
+      /oauth|activity upload|api route/,
+    );
+    expect(
+      within(items[1] as HTMLElement).getByRole("button", {
+        name: "Unavailable",
+      }),
+    ).toBeTruthy();
+
+    fireEvent.click(
+      within(items[0] as HTMLElement).getByRole("button", {
+        name: "Download GPX",
+      }),
+    );
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog", { name: "Export" })).toBeNull();
+    });
+    expect(await syncStore.listRoutes()).toEqual([
+      expect.objectContaining({ lastExportKind: "gpx" }),
+    ]);
+
+    const library = screen.getByLabelText("Route library");
+    fireEvent.click(within(library).getByRole("button", { name: "Export" }));
+    const librarySheet = await screen.findByRole("dialog", { name: "Export" });
+    const libraryItems = within(
+      within(librarySheet).getByLabelText("Export options"),
+    ).getAllByRole("listitem");
+    fireEvent.click(
+      within(libraryItems[2] as HTMLElement).getByRole("button", {
+        name: "Continue",
+      }),
+    );
+    await waitFor(() => {
+      expect(open).toHaveBeenCalledWith(
+        expect.stringContaining("strava.com"),
+        "_blank",
+        "noopener,noreferrer",
+      );
+    });
+    await waitFor(async () => {
+      expect(await syncStore.listRoutes()).toEqual([
+        expect.objectContaining({ lastExportKind: "strava_guided" }),
+      ]);
+    });
+
+    fireEvent.click(
+      within(connections).getByRole("button", { name: "Disconnect Garmin" }),
+    );
+    await waitFor(() => {
+      expect(
+        within(connections).getByRole("button", { name: "Connect Garmin" }),
+      ).toBeTruthy();
+    });
+    expect(await syncStore.listConnections()).toEqual([]);
   });
 });

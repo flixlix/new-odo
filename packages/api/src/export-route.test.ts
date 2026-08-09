@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { exportRouteAsGpx } from "./export-route.js";
+import { exportRouteAsGpx, exportRouteWithKind } from "./export-route.js";
 import type { GeoJsonLineString } from "./geometry.js";
 import type { RiderSyncStore, SyncedRoute } from "./sync.js";
 import { createMemoryRiderSyncStore } from "./sync/memory-rider-sync-store.js";
@@ -113,5 +113,59 @@ describe("exportRouteAsGpx", () => {
       lastExportKind: null,
       lastExportedAt: null,
     } satisfies Partial<SyncedRoute>);
+  });
+});
+
+describe("exportRouteWithKind", () => {
+  it("records strava_guided after persist-first guided GPX Export", async () => {
+    const store = createMemoryRiderSyncStore({ riderId: "rider-a" });
+    await store.ensureRider();
+    const created = await store.createRoute({
+      name: "Scenic loop",
+      creationKind: "loop",
+      start: { latitude: 38.72, longitude: -9.24 },
+      mood: "Scenic",
+      geometry: sampleGeometry,
+    });
+
+    const result = await exportRouteWithKind(
+      store,
+      {
+        source: "library",
+        routeId: created.id,
+        exportedAt: "2026-08-09T17:00:00.000Z",
+      },
+      "strava_guided",
+    );
+
+    expect(result.kind).toBe("strava_guided");
+    expect(result.route.lastExportKind).toBe("strava_guided");
+    expect(result.gpx).toContain("<name>Scenic loop</name>");
+  });
+
+  it("keeps the Route and skips status when Garmin Courses stays inactive", async () => {
+    const store = createMemoryRiderSyncStore({ riderId: "rider-a" });
+    await store.ensureRider();
+    await store.upsertConnection({ provider: "garmin", status: "connected" });
+    const created = await store.createRoute({
+      name: "Hills loop",
+      creationKind: "loop",
+      start: { latitude: 38.72, longitude: -9.24 },
+      mood: "Hills",
+      geometry: sampleGeometry,
+    });
+
+    const result = await exportRouteWithKind(
+      store,
+      { source: "library", routeId: created.id },
+      "garmin_course",
+      { garminConnectionStatus: "connected" },
+    );
+
+    expect(result.garmin).toEqual({ ok: false, reason: "inactive" });
+    expect(result.route.lastExportKind).toBeNull();
+    expect(await store.listRoutes()).toEqual([
+      expect.objectContaining({ id: created.id, name: "Hills loop" }),
+    ]);
   });
 });
