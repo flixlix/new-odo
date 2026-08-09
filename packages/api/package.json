@@ -20,6 +20,7 @@
   "devDependencies": {
     "@odo-bike/eslint-config": "workspace:*",
     "@odo-bike/typescript-config": "workspace:*",
+    "@types/node": "^24.13.3",
     "eslint": "^9.33.0",
     "typescript": "^5.9.2",
     "vitest": "^3.2.4"

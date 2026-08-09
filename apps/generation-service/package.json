@@ -12,7 +12,9 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@odo-bike/api": "workspace:*"
+    "@odo-bike/api": "workspace:*",
+    "@odo-bike/domain": "workspace:*",
+    "jose": "^6.2.8"
   },
   "devDependencies": {
     "@odo-bike/eslint-config": "workspace:*",
