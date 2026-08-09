@@ -1,6 +1,8 @@
 import type { BikeStyle, DistanceMode, Mood, Start } from "@odo-bike/domain";
 import type { GeoJsonLineString } from "./geometry.js";
 
+export const GENERATE_PATH = "/v1/generate" as const;
+
 export type GenerateLoopRequest = {
   start: Start;
   mood: Mood;
