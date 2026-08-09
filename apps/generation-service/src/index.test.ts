@@ -364,6 +364,7 @@ describe("generation-service seam 1", () => {
     expect(postedJson).toMatch(/road_class == PRIMARY/);
     expect(postedJson).not.toMatch(/highway ==/);
     expect(postedJson).not.toMatch(/road_environment == RURAL/);
+    expect(postedJson).toMatch(/road_environment == FERRY","multiply_by":"0"/);
     expect(posted).toMatchObject({ elevation: true });
     expect(result.distanceMeters).toBe(49_500);
     expect(result.elevation).toEqual([40, 120, 40]);

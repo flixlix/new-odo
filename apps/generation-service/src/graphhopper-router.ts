@@ -48,6 +48,10 @@ function shareForDetail(
   return matched / (totalPoints - 1);
 }
 
+function alwaysOnPriority() {
+  return [{ if: "road_environment == FERRY", multiply_by: "0" }];
+}
+
 function bikeStylePriority(bikeStyle: BikeStyle) {
   if (bikeStyle === "Gravel") {
     return [
@@ -105,7 +109,11 @@ function moodPriority(mood: Mood) {
 
 function buildCustomModel(mood: Mood, bikeStyle: BikeStyle) {
   return {
-    priority: [...bikeStylePriority(bikeStyle), ...moodPriority(mood)],
+    priority: [
+      ...alwaysOnPriority(),
+      ...bikeStylePriority(bikeStyle),
+      ...moodPriority(mood),
+    ],
   };
 }
 
