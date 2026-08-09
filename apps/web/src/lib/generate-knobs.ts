@@ -21,15 +21,3 @@ export function knobsFromPreferences(
     bikeStyle: preferences.bikeStyle,
   };
 }
-
-export function mergeGenerateKnobs(
-  preferences: Preferences,
-  override?: Partial<GenerateKnobs>,
-): GenerateKnobs {
-  const base = knobsFromPreferences(preferences);
-  return {
-    mood: override?.mood ?? base.mood,
-    distanceMode: override?.distanceMode ?? base.distanceMode,
-    bikeStyle: override?.bikeStyle ?? base.bikeStyle,
-  };
-}

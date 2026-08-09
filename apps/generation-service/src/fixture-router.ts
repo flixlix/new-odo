@@ -48,7 +48,6 @@ export function softDegradeReasonFor(
 
 export function createFixtureRouter(options?: {
   up?: boolean;
-  forceSoftDegrade?: boolean;
 }): LoopRouter {
   const up = options?.up ?? true;
 
@@ -71,10 +70,6 @@ export function createFixtureRouter(options?: {
         request.mood === "Hills" ? 900 : request.mood === "Easy" ? 250 : 550;
       const durationSeconds = Math.round((distanceMeters / 1000 / 22) * 3600);
       const elevation = coordinates.map((_, index) => 40 + (index % 8) * 12);
-      const softDegradeReason =
-        options?.forceSoftDegrade
-          ? "Limited Quiet gravel network near Start — mixed in quieter paved connectors."
-          : softDegradeReasonFor(request);
 
       return {
         geometry: { type: "LineString", coordinates },
@@ -82,7 +77,7 @@ export function createFixtureRouter(options?: {
         distanceMeters,
         climbMeters,
         durationSeconds,
-        softDegradeReason,
+        softDegradeReason: softDegradeReasonFor(request),
       };
     },
   };

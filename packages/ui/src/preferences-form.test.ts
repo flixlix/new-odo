@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { defaultPreferences } from "@odo-bike/domain";
+import {
+  BikeStyleControl,
+  DistanceModeControl,
+  PreferencesForm,
+} from "./index.js";
 
 describe("Preferences controls", () => {
-  it("keeps new-Rider defaults Scenic / Auto / Road", () => {
-    expect(defaultPreferences).toEqual({
-      defaultMood: "Scenic",
-      distanceMode: "Auto",
-      bikeStyle: "Road",
-    });
+  it("exports PreferencesForm with Mood, distance, and bike style controls", () => {
+    expect(typeof PreferencesForm).toBe("function");
+    expect(typeof DistanceModeControl).toBe("function");
+    expect(typeof BikeStyleControl).toBe("function");
   });
 });

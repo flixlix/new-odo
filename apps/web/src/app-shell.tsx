@@ -14,7 +14,7 @@ import {
   MoodRail,
   PreferencesForm,
 } from "@odo-bike/ui";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AuthGate } from "./components/auth-gate";
 import { MapAbout } from "./components/map-about";
 import { PreviewMap } from "./components/preview-map";
@@ -80,6 +80,7 @@ export function AppShell({ preferencesStore }: AppShellProps = {}) {
   const [preferencesError, setPreferencesError] = useState<string | null>(null);
   const [generating, setGenerating] = useState(false);
   const [savingPreferences, setSavingPreferences] = useState(false);
+  const generateSeededFromPreferences = useRef(false);
   const start = DOGFOOD_START;
 
   const riderId = auth.rider?.id ?? null;
@@ -107,10 +108,19 @@ export function AppShell({ preferencesStore }: AppShellProps = {}) {
     supabaseAnonKey,
   ]);
 
+  function applyPreferencesToGenerate(next: Preferences) {
+    const fromPreferences = knobsFromPreferences(next);
+    setMood(fromPreferences.mood);
+    setDistanceMode(fromPreferences.distanceMode);
+    setBikeStyle(fromPreferences.bikeStyle);
+    generateSeededFromPreferences.current = true;
+  }
+
   useEffect(() => {
     let cancelled = false;
+    generateSeededFromPreferences.current = false;
 
-    async function pullPreferences() {
+    async function pullPreferences(options: { seedGenerate: boolean }) {
       try {
         if (store.ensureRider) {
           await store.ensureRider();
@@ -125,10 +135,9 @@ export function AppShell({ preferencesStore }: AppShellProps = {}) {
           bikeStyle: synced.bikeStyle,
         };
         setPreferences(next);
-        const knobs = knobsFromPreferences(next);
-        setMood(knobs.mood);
-        setDistanceMode(knobs.distanceMode);
-        setBikeStyle(knobs.bikeStyle);
+        if (options.seedGenerate || !generateSeededFromPreferences.current) {
+          applyPreferencesToGenerate(next);
+        }
         setPreferencesError(null);
       } catch (error) {
         if (!cancelled) {
@@ -141,10 +150,10 @@ export function AppShell({ preferencesStore }: AppShellProps = {}) {
       }
     }
 
-    void pullPreferences();
+    void pullPreferences({ seedGenerate: true });
 
     function onFocus() {
-      void pullPreferences();
+      void pullPreferences({ seedGenerate: false });
     }
     window.addEventListener("focus", onFocus);
     return () => {
@@ -203,10 +212,7 @@ export function AppShell({ preferencesStore }: AppShellProps = {}) {
         bikeStyle: synced.bikeStyle,
       };
       setPreferences(next);
-      const knobs = knobsFromPreferences(next);
-      setMood(knobs.mood);
-      setDistanceMode(knobs.distanceMode);
-      setBikeStyle(knobs.bikeStyle);
+      applyPreferencesToGenerate(next);
     } catch (error) {
       setPreferencesError(
         error instanceof Error ? error.message : "Could not save Preferences",
@@ -226,7 +232,7 @@ export function AppShell({ preferencesStore }: AppShellProps = {}) {
             </h1>
             <p className="text-muted-foreground">
               {auth.rider
-                ? "Signed in — Preferences drive Generate unless you override for this Preview."
+                ? "Signed in — Preferences drive Generate unless you change Mood, distance, or bike style for this Preview."
                 : "Product web shell — sign in to generate Loops."}
             </p>
           </div>
@@ -280,8 +286,8 @@ export function AppShell({ preferencesStore }: AppShellProps = {}) {
                 Generate
               </h2>
               <p className="text-sm text-muted-foreground">
-                Override knobs for this Preview only — saved Preferences stay as
-                defaults.
+                Change Mood, distance, or bike style for this Preview only —
+                saved Preferences stay as defaults.
               </p>
               <div className="space-y-2">
                 <p className="text-sm font-medium">Mood</p>
