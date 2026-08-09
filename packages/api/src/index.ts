@@ -12,6 +12,21 @@ export {
   type GenerateResult,
 } from "./generate-client.js";
 export type { GeoJsonLineString } from "./geometry.js";
+export {
+  applyExportStatus,
+  exportGpxFromPreview,
+  exportGpxFromRoute,
+  toGpx,
+  type ExportGpxFromPreviewInput,
+  type ExportGpxFromRouteOptions,
+  type ExportGpxResult,
+  type GpxRouteInput,
+} from "./export.js";
+export {
+  migrateLocalState,
+  type MigrateLocalStateRequest,
+  type MigrateLocalStateResult,
+} from "./migrate.js";
 export type {
   CreateRouteInput,
   RiderSyncStore,

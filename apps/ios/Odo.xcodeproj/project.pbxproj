@@ -7,18 +7,46 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		AA1EBE6EC1FA4215BE22505A /* OdoColors.swift in Sources */ = {isa = PBXBuildFile; fileRef = 301EFF30AE20450A9C1D7DD0 /* OdoColors.swift */; };
-		17FFEC0A3A704184BFAD967E /* OdoApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12B884A4F30545938A5C9EC8 /* OdoApp.swift */; };
-		7C441E5FFD72415EA2BBF6FF /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 233BF025C4DE413F88171CFC /* ContentView.swift */; };
-		25D31E45FEB14A32B61BCD10 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 0E4EFDB4FE1A47A0935FEC17 /* Assets.xcassets */; };
+		C0AUTHMODELBUILD000000001 /* AuthModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0AUTHMODELFILE0000000001 /* AuthModel.swift */; };
+		0357437DDF064DB5A5B1A747 /* OdoApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61342FB8BEE74AC0AC265F2D /* OdoApp.swift */; };
+		F63F908226864FE6B23858A7 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9EC3B9E933F2481696656145 /* ContentView.swift */; };
+		1BD0B347AF0547619A76B8F3 /* OdoColors.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD459F686B594231986D8F36 /* OdoColors.swift */; };
+		20A22750CB8148558681A8C8 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6EFF2EAA7F58451D8E045F06 /* Models.swift */; };
+		F18ED5331CCB4989BC2344E2 /* GpxExport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 304149CCA2624A72BAC3A4A6 /* GpxExport.swift */; };
+		322DCA090B8C41FEB5AD2D24 /* KeychainStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E982C40DE0446DAA5B27F93 /* KeychainStore.swift */; };
+		30D28153F835498CAEAFD512 /* LocalRiderStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFCE76FD6BDA49F7A9230A41 /* LocalRiderStore.swift */; };
+		19EFDFFF680442F596D6263A /* AuthSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A6543F47C514CDAA317618C /* AuthSession.swift */; };
+		6C72C1014C354A59BDE218C2 /* GenerateClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6F9F5BFC8544DD4993894AB /* GenerateClient.swift */; };
+		0635D0AD6274455B89CBD5DC /* MigrateOnSignup.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5D526DB2BE6449E8F28F599 /* MigrateOnSignup.swift */; };
+		6E05749F816640E4A1B7DBC6 /* AppConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6F68FCCBA1F40EB91C36AAB /* AppConfig.swift */; };
+		7F283C928C0F4A0393931ACB /* SupabaseCloudSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = 596583BCE4B941B99B711152 /* SupabaseCloudSync.swift */; };
+		E46AA85FDEFB49A4A22B0743 /* MapPreviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9274E39450264C1D90D1116E /* MapPreviewView.swift */; };
+		903EAF8F93224A8388D3E1AE /* AccountSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA22C832E57B47F49F3D5DF8 /* AccountSheet.swift */; };
+		1CE80A04D28D491DA272C147 /* kinetic.json in Resources */ = {isa = PBXBuildFile; fileRef = 3BC4C37764344CA483CA86FC /* kinetic.json */; };
+		F52E9F2B4D53498EB592CD13 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 390468DF8EFC42ADAB5915B9 /* Assets.xcassets */; };
+		B1MAPLIBREPRODUCT0000001 /* MapLibre in Frameworks */ = {isa = PBXBuildFile; productRef = B1MAPLIBREPACKAGEREF0001 /* MapLibre */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
-		301EFF30AE20450A9C1D7DD0 /* OdoColors.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OdoColors.swift; sourceTree = "<group>"; };
+		C0AUTHMODELFILE0000000001 /* AuthModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthModel.swift; sourceTree = "<group>"; };
+		C0INFOPLIST00000000000001 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		814C7E3869B643FAA3B7C7C7 /* Odo.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Odo.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		12B884A4F30545938A5C9EC8 /* OdoApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OdoApp.swift; sourceTree = "<group>"; };
-		233BF025C4DE413F88171CFC /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
-		0E4EFDB4FE1A47A0935FEC17 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		61342FB8BEE74AC0AC265F2D /* OdoApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OdoApp.swift; sourceTree = "<group>"; };
+		9EC3B9E933F2481696656145 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		AD459F686B594231986D8F36 /* OdoColors.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OdoColors.swift; sourceTree = "<group>"; };
+		6EFF2EAA7F58451D8E045F06 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
+		304149CCA2624A72BAC3A4A6 /* GpxExport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GpxExport.swift; sourceTree = "<group>"; };
+		0E982C40DE0446DAA5B27F93 /* KeychainStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainStore.swift; sourceTree = "<group>"; };
+		FFCE76FD6BDA49F7A9230A41 /* LocalRiderStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalRiderStore.swift; sourceTree = "<group>"; };
+		6A6543F47C514CDAA317618C /* AuthSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthSession.swift; sourceTree = "<group>"; };
+		E6F9F5BFC8544DD4993894AB /* GenerateClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GenerateClient.swift; sourceTree = "<group>"; };
+		E5D526DB2BE6449E8F28F599 /* MigrateOnSignup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MigrateOnSignup.swift; sourceTree = "<group>"; };
+		B6F68FCCBA1F40EB91C36AAB /* AppConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppConfig.swift; sourceTree = "<group>"; };
+		596583BCE4B941B99B711152 /* SupabaseCloudSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupabaseCloudSync.swift; sourceTree = "<group>"; };
+		9274E39450264C1D90D1116E /* MapPreviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapPreviewView.swift; sourceTree = "<group>"; };
+		EA22C832E57B47F49F3D5DF8 /* AccountSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountSheet.swift; sourceTree = "<group>"; };
+		3BC4C37764344CA483CA86FC /* kinetic.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = kinetic.json; sourceTree = "<group>"; };
+		390468DF8EFC42ADAB5915B9 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -26,6 +54,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				B1MAPLIBREPRODUCT0000001 /* MapLibre in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -44,9 +73,13 @@
 			isa = PBXGroup;
 			children = (
 				D705F2E8A80549A7BBD87A73 /* Generated */,
-				12B884A4F30545938A5C9EC8 /* OdoApp.swift */,
-				233BF025C4DE413F88171CFC /* ContentView.swift */,
-				0E4EFDB4FE1A47A0935FEC17 /* Assets.xcassets */,
+				A11111111111111111111111 /* Services */,
+				A22222222222222222222222 /* Features */,
+				A33333333333333333333333 /* Resources */,
+				C0INFOPLIST00000000000001 /* Info.plist */,
+				61342FB8BEE74AC0AC265F2D /* OdoApp.swift */,
+				9EC3B9E933F2481696656145 /* ContentView.swift */,
+				390468DF8EFC42ADAB5915B9 /* Assets.xcassets */,
 			);
 			path = Odo;
 			sourceTree = "<group>";
@@ -62,9 +95,43 @@
 		D705F2E8A80549A7BBD87A73 /* Generated */ = {
 			isa = PBXGroup;
 			children = (
-				301EFF30AE20450A9C1D7DD0 /* OdoColors.swift */,
+				AD459F686B594231986D8F36 /* OdoColors.swift */,
 			);
 			path = Generated;
+			sourceTree = "<group>";
+		};
+		A11111111111111111111111 /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				6EFF2EAA7F58451D8E045F06 /* Models.swift */,
+				304149CCA2624A72BAC3A4A6 /* GpxExport.swift */,
+				0E982C40DE0446DAA5B27F93 /* KeychainStore.swift */,
+				FFCE76FD6BDA49F7A9230A41 /* LocalRiderStore.swift */,
+				6A6543F47C514CDAA317618C /* AuthSession.swift */,
+				C0AUTHMODELFILE0000000001 /* AuthModel.swift */,
+				E6F9F5BFC8544DD4993894AB /* GenerateClient.swift */,
+				E5D526DB2BE6449E8F28F599 /* MigrateOnSignup.swift */,
+				B6F68FCCBA1F40EB91C36AAB /* AppConfig.swift */,
+				596583BCE4B941B99B711152 /* SupabaseCloudSync.swift */,
+			);
+			path = Services;
+			sourceTree = "<group>";
+		};
+		A22222222222222222222222 /* Features */ = {
+			isa = PBXGroup;
+			children = (
+				9274E39450264C1D90D1116E /* MapPreviewView.swift */,
+				EA22C832E57B47F49F3D5DF8 /* AccountSheet.swift */,
+			);
+			path = Features;
+			sourceTree = "<group>";
+		};
+		A33333333333333333333333 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				3BC4C37764344CA483CA86FC /* kinetic.json */,
+			);
+			path = Resources;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -83,6 +150,9 @@
 			dependencies = (
 			);
 			name = Odo;
+			packageProductDependencies = (
+				B1MAPLIBREPACKAGEREF0001 /* MapLibre */,
+			);
 			productName = Odo;
 			productReference = 814C7E3869B643FAA3B7C7C7 /* Odo.app */;
 			productType = "com.apple.product-type.application";
@@ -111,6 +181,9 @@
 				Base,
 			);
 			mainGroup = 2A38D6B2C3214348AB583FCF;
+			packageReferences = (
+				B1MAPLIBREPKG00000000001 /* XCRemoteSwiftPackageReference "maplibre-gl-native-distribution" */,
+			);
 			productRefGroup = 3F9464D5815C43059F97300B /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
@@ -125,7 +198,8 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				25D31E45FEB14A32B61BCD10 /* Assets.xcassets in Resources */,
+				1CE80A04D28D491DA272C147 /* kinetic.json in Resources */,
+				F52E9F2B4D53498EB592CD13 /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -136,9 +210,21 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				AA1EBE6EC1FA4215BE22505A /* OdoColors.swift in Sources */,
-				17FFEC0A3A704184BFAD967E /* OdoApp.swift in Sources */,
-				7C441E5FFD72415EA2BBF6FF /* ContentView.swift in Sources */,
+				0357437DDF064DB5A5B1A747 /* OdoApp.swift in Sources */,
+				F63F908226864FE6B23858A7 /* ContentView.swift in Sources */,
+				1BD0B347AF0547619A76B8F3 /* OdoColors.swift in Sources */,
+				20A22750CB8148558681A8C8 /* Models.swift in Sources */,
+				F18ED5331CCB4989BC2344E2 /* GpxExport.swift in Sources */,
+				322DCA090B8C41FEB5AD2D24 /* KeychainStore.swift in Sources */,
+				30D28153F835498CAEAFD512 /* LocalRiderStore.swift in Sources */,
+				19EFDFFF680442F596D6263A /* AuthSession.swift in Sources */,
+				C0AUTHMODELBUILD000000001 /* AuthModel.swift in Sources */,
+				6C72C1014C354A59BDE218C2 /* GenerateClient.swift in Sources */,
+				0635D0AD6274455B89CBD5DC /* MigrateOnSignup.swift in Sources */,
+				6E05749F816640E4A1B7DBC6 /* AppConfig.swift in Sources */,
+				7F283C928C0F4A0393931ACB /* SupabaseCloudSync.swift in Sources */,
+				E46AA85FDEFB49A4A22B0743 /* MapPreviewView.swift in Sources */,
+				903EAF8F93224A8388D3E1AE /* AccountSheet.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -150,15 +236,15 @@
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ENABLE_MODULES = YES;
-				COPY_PHASE_STRIP = NO;
+				ONLY_ACTIVE_ARCH = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_TESTABILITY = YES;
 				GCC_DYNAMIC_NO_PIC = NO;
+				COPY_PHASE_STRIP = NO;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = iphoneos;
-				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
-				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 			};
 			name = Debug;
 		};
@@ -167,12 +253,12 @@
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ENABLE_MODULES = YES;
-				COPY_PHASE_STRIP = NO;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
-				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				SDKROOT = iphoneos;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				VALIDATE_PRODUCT = YES;
+				COPY_PHASE_STRIP = NO;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				SDKROOT = iphoneos;
 			};
 			name = Release;
 		};
@@ -183,10 +269,8 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;
-				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = odo;
-				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
-				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Odo/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -209,10 +293,8 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;
-				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = odo;
-				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
-				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Odo/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -250,6 +332,25 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		B1MAPLIBREPKG00000000001 /* XCRemoteSwiftPackageReference "maplibre-gl-native-distribution" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/maplibre/maplibre-gl-native-distribution";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 6.11.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		B1MAPLIBREPACKAGEREF0001 /* MapLibre */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = B1MAPLIBREPKG00000000001 /* XCRemoteSwiftPackageReference "maplibre-gl-native-distribution" */;
+			productName = MapLibre;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 4CEAE9F5422D4BCF84E22179 /* Project object */;
 }

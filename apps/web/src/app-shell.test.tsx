@@ -75,6 +75,9 @@ beforeEach(() => {
           ],
         },
         elevation: [40, 52, 40],
+        seed: "fixture-seed",
+        targetDistanceKm: 50,
+        regionMode: "inside",
       }),
     ),
   );
@@ -258,5 +261,68 @@ describe("@odo-bike/web shell", () => {
       expect(within(library).queryByText("Evening Quiet")).toBeNull();
       expect(within(library).getByText("Pulled elsewhere")).toBeTruthy();
     });
+  });
+
+  it("exports GPX from Preview with persist-first Route and library entry", async () => {
+    const syncStore = createMemoryRiderSyncStore({ riderId: "rider-1" });
+    const createObjectURL = vi
+      .spyOn(URL, "createObjectURL")
+      .mockReturnValue("blob:gpx");
+    const revokeObjectURL = vi
+      .spyOn(URL, "revokeObjectURL")
+      .mockImplementation(() => undefined);
+    const click = vi.fn();
+    const originalCreate = document.createElement.bind(document);
+    vi.spyOn(document, "createElement").mockImplementation((tagName, options) => {
+      const el = originalCreate(tagName, options);
+      if (tagName === "a") {
+        Object.defineProperty(el, "click", { value: click });
+      }
+      return el;
+    });
+
+    render(
+      <AuthProvider
+        accountAuth={createMemoryAuthSession({
+          session: { accountId: "rider-1", email: "rider@odo.bike" },
+          accessToken: "token",
+        })}
+      >
+        <AppShell syncStore={syncStore} />
+      </AuthProvider>,
+    );
+
+    await waitFor(() => {
+      expect(
+        (screen.getByRole("button", { name: "Generate" }) as HTMLButtonElement)
+          .disabled,
+      ).toBe(false);
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Generate" }));
+    await waitFor(() => {
+      expect(screen.getByLabelText("Save Preview as Route")).toBeTruthy();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Export" }));
+    expect(screen.getByRole("dialog", { name: "Export" })).toBeTruthy();
+    expect(
+      screen.getByText(/Deep Strava or Garmin publish is not part of this Export/i),
+    ).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Download GPX" }));
+
+    await waitFor(() => {
+      expect(click).toHaveBeenCalled();
+      expect(createObjectURL).toHaveBeenCalled();
+    });
+
+    const listed = await syncStore.listRoutes();
+    expect(listed).toHaveLength(1);
+    expect(listed[0]?.lastExportKind).toBe("gpx");
+    expect(listed[0]?.lastExportedAt).toBeTruthy();
+
+    const library = await screen.findByLabelText("Route library");
+    expect(within(library).getByText(/exported gpx/i)).toBeTruthy();
   });
 });
