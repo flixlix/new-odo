@@ -3,8 +3,8 @@ import SwiftUI
 import UIKit
 
 struct MapPreviewView: UIViewRepresentable {
-    var geometry: GeoJsonLineString?
-    var start: Start
+    var geometry: OdoGeoJsonLineString?
+    var start: OdoStart
 
     func makeUIView(context: Context) -> MLNMapView {
         let styleURL: URL = {
@@ -37,9 +37,9 @@ struct MapPreviewView: UIViewRepresentable {
         var mapView: MLNMapView?
         private let sourceId = "odo-preview"
         private let layerId = "odo-preview-line"
-        private var pendingGeometry: GeoJsonLineString?
+        private var pendingGeometry: OdoGeoJsonLineString?
 
-        func update(geometry: GeoJsonLineString?, on mapView: MLNMapView) {
+        func update(geometry: OdoGeoJsonLineString?, on mapView: MLNMapView) {
             pendingGeometry = geometry
             mapView.delegate = self
             guard mapView.style != nil else { return }

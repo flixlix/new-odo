@@ -12,21 +12,25 @@ export {
   type GenerateResult,
 } from "./generate-client.js";
 export type { GeoJsonLineString } from "./geometry.js";
+export { toGpx, type GpxRouteInput } from "./gpx.js";
 export {
-  applyExportStatus,
-  exportGpxFromPreview,
-  exportGpxFromRoute,
-  toGpx,
+  exportRouteAsGpx,
+  exportRouteWithKind,
+  type ExportGpxFromLibraryInput,
   type ExportGpxFromPreviewInput,
-  type ExportGpxFromRouteOptions,
+  type ExportGpxInput,
   type ExportGpxResult,
-  type GpxRouteInput,
-} from "./export.js";
+  type ExportKindResult,
+} from "./export-route.js";
 export {
-  migrateLocalState,
-  type MigrateLocalStateRequest,
-  type MigrateLocalStateResult,
-} from "./migrate.js";
+  exportSheetActions,
+  GARMIN_COURSES_PUBLISH_ENABLED,
+  publishGarminCourse,
+  STRAVA_ROUTEBUILDER_GUIDE_URL,
+  type ExportSheetAction,
+  type ExportSheetInput,
+  type GarminCoursePublishResult,
+} from "./export-sheet.js";
 export type {
   CreateRouteInput,
   RiderSyncStore,
@@ -44,3 +48,10 @@ export {
   filterSyncedRoutes,
   type RouteLibraryFilter,
 } from "./sync/route-library-filter.js";
+export {
+  migrateLocalState,
+  planMigrateLocalState,
+  type LocalSavedRoute,
+  type MigrateLocalStateInput,
+  type MigrateLocalStatePlan,
+} from "./migrate.js";

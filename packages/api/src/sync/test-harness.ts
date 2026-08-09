@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { readFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import pg from "pg";
@@ -40,15 +40,15 @@ export async function applySyncCoreSchema(pool: TestPool): Promise<void> {
     path.join(repoRoot, "supabase/local-harness.sql"),
     "utf8",
   );
-  const migration = await readFile(
-    path.join(
-      repoRoot,
-      "supabase/migrations/20260809140000_sync_core.sql",
-    ),
-    "utf8",
-  );
+  const migrationsDir = path.join(repoRoot, "supabase/migrations");
+  const migrationFiles = (await readdir(migrationsDir))
+    .filter((name) => name.endsWith(".sql"))
+    .sort();
   await pool.query(harness);
-  await pool.query(migration);
+  for (const name of migrationFiles) {
+    const sql = await readFile(path.join(migrationsDir, name), "utf8");
+    await pool.query(sql);
+  }
   await pool.query(`
     grant select, insert, update, delete on all tables in schema public to authenticated;
     grant select, insert, update, delete on all tables in schema storage to authenticated;

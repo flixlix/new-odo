@@ -23,6 +23,8 @@ export const defaultPreferences: Preferences = {
   bikeStyle: "Road",
 };
 
+export const AUTO_DISTANCE_CLAMP_KM = { min: 25, max: 90 } as const;
+
 export const SERVICE_REGION = {
   name: "mainland-portugal",
   minLatitude: 36.95,
@@ -48,10 +50,14 @@ export function resolveTargetDistanceKm(
   mood: Mood,
   distanceMode: DistanceMode,
 ): number {
-  if (distanceMode === "Auto") {
-    return AUTO_DISTANCE_KM[mood];
-  }
-  return DISCRETE_DISTANCE_KM[distanceMode];
+  const target =
+    distanceMode === "Auto"
+      ? AUTO_DISTANCE_KM[mood]
+      : DISCRETE_DISTANCE_KM[distanceMode];
+  return Math.min(
+    AUTO_DISTANCE_CLAMP_KM.max,
+    Math.max(AUTO_DISTANCE_CLAMP_KM.min, target),
+  );
 }
 
 export function isWithinServiceRegion(start: Start): boolean {

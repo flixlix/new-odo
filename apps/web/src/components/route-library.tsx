@@ -179,6 +179,17 @@ export function RouteLibrary({
                   variant="ghost"
                   disabled={busy}
                   onClick={() => {
+                    onExport(route);
+                  }}
+                >
+                  Export
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  disabled={busy}
+                  onClick={() => {
                     setEditingId(route.id);
                     setDraftName(route.name);
                   }}

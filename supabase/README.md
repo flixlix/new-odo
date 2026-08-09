@@ -10,6 +10,8 @@ Against a linked Supabase project:
 supabase db push
 ```
 
+Hosted projects that already applied the sync-core migration also need later files in `migrations/` (e.g. `riders` UPDATE policy for PostgREST upsert). Re-run `supabase db push` after pulling.
+
 Contract tests in `@odo-bike/api` apply `local-harness.sql` plus these migrations to a disposable local Postgres database and exercise RLS through `RiderSyncStore`. The harness stubs `auth.uid()` / `storage.objects` (including a local `content` column) so Storage object RLS can run without the full Supabase stack or S3; production applies the same migration against real Supabase Auth + Storage.
 
 ## Sync expectations

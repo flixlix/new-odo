@@ -56,8 +56,6 @@ alter table public.connections enable row level security;
 alter table public.connections force row level security;
 alter table public.routes enable row level security;
 alter table public.routes force row level security;
-alter table storage.objects enable row level security;
-alter table storage.objects force row level security;
 
 create policy riders_select_own
   on public.riders for select

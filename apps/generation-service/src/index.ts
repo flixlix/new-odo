@@ -4,6 +4,7 @@ import { createFixtureRouter } from "./fixture-router.js";
 import { createGraphHopperRouter } from "./graphhopper-router.js";
 import { createMemoryRateLimiter } from "./rate-limit.js";
 import { createAppServer } from "./server.js";
+import { resolveSupabaseJwksUrl } from "./supabase-auth-env.js";
 
 const port = Number(process.env.PORT ?? 8787);
 
@@ -20,13 +21,14 @@ const router = graphhopperUrl
       })
     : createFixtureRouter({ up: false });
 
+const jwtSecret = process.env.SUPABASE_JWT_SECRET?.trim() || undefined;
+const jwksUrl = resolveSupabaseJwksUrl(process.env);
+
 const auth = createJwtAuthVerifier({
-  jwtSecret: process.env.SUPABASE_JWT_SECRET,
-  jwksUrl: process.env.SUPABASE_JWKS_URL,
+  jwtSecret,
+  jwksUrl,
   allowDevBearer:
-    !process.env.SUPABASE_JWT_SECRET &&
-    !process.env.SUPABASE_JWKS_URL &&
-    process.env.NODE_ENV !== "production",
+    !jwtSecret && !jwksUrl && process.env.NODE_ENV !== "production",
 });
 
 const rateLimiter = createMemoryRateLimiter({

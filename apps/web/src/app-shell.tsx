@@ -1,16 +1,32 @@
 import {
   createGenerateClient,
   createMemoryRiderSyncStore,
-  exportGpxFromPreview,
-  exportGpxFromRoute,
+  exportRouteWithKind,
+  STRAVA_ROUTEBUILDER_GUIDE_URL,
   type LoopPreview,
   type RiderSyncStore,
   type SyncedRoute,
 } from "@odo-bike/api";
-import { defaultPreferences, type Mood, type Start } from "@odo-bike/domain";
-import { Button, MoodRail } from "@odo-bike/ui";
-import { useEffect, useMemo, useState } from "react";
+import {
+  defaultPreferences,
+  type BikeStyle,
+  type Connection,
+  type DistanceMode,
+  type ExportKind,
+  type Mood,
+  type Preferences,
+  type Start,
+} from "@odo-bike/domain";
+import {
+  BikeStyleControl,
+  Button,
+  DistanceModeControl,
+  MoodRail,
+  PreferencesForm,
+} from "@odo-bike/ui";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AuthGate } from "./components/auth-gate";
+import { ConnectionSettings } from "./components/connection-settings";
 import { ExportSheet } from "./components/export-sheet";
 import { MapAbout } from "./components/map-about";
 import { PreviewMap } from "./components/preview-map";
@@ -18,9 +34,30 @@ import { RouteLibrary } from "./components/route-library";
 import { useAuth } from "./lib/auth";
 import { canStartGenerate, shouldShowAuthGate } from "./lib/auth-gate";
 import { getWebConfig } from "./lib/config";
-import { downloadTextFile, gpxFilename } from "./lib/download";
+import { downloadTextFile } from "./lib/download-text-file";
+import { knobsFromPreferences } from "./lib/generate-knobs";
+import {
+  createMemoryPreferencesStore,
+  createSupabasePreferencesStore,
+  type PreferencesStore,
+} from "./lib/preferences-store";
 import { createConfiguredSupabaseClient } from "./lib/supabase-auth";
 import { createSupabaseRiderSyncStore } from "./lib/supabase-rider-sync-store";
+
+type ExportSession =
+  | {
+      origin: "preview";
+      name: string;
+      mood: Mood;
+      start: Start;
+      geometry: LoopPreview["geometry"];
+      elevation: number[];
+    }
+  | {
+      origin: "library";
+      route: SyncedRoute;
+      name: string;
+    };
 
 const DOGFOOD_START: Start = { latitude: 38.72, longitude: -9.24 };
 
@@ -53,9 +90,13 @@ function defaultRouteName(mood: Mood) {
 
 export type AppShellProps = {
   syncStore?: RiderSyncStore | null;
+  preferencesStore?: PreferencesStore;
 };
 
-export function AppShell({ syncStore: injectedStore }: AppShellProps = {}) {
+export function AppShell({
+  syncStore: injectedStore,
+  preferencesStore,
+}: AppShellProps = {}) {
   const auth = useAuth();
   const config = getWebConfig();
   const session = auth.session;
@@ -100,25 +141,104 @@ export function AppShell({ syncStore: injectedStore }: AppShellProps = {}) {
 
   const canUseLibrary = Boolean(syncStore) && !showGate && !auth.loading;
 
-  const [mood, setMood] = useState<Mood>(defaultPreferences.defaultMood);
+  const initialKnobs = knobsFromPreferences(defaultPreferences);
+  const [preferences, setPreferences] =
+    useState<Preferences>(defaultPreferences);
+  const [mood, setMood] = useState<Mood>(initialKnobs.mood);
+  const [distanceMode, setDistanceMode] = useState<DistanceMode>(
+    initialKnobs.distanceMode,
+  );
+  const [bikeStyle, setBikeStyle] = useState<BikeStyle>(
+    initialKnobs.bikeStyle,
+  );
   const [localPreview, setLocalPreview] = useState<LocalPreview | null>(null);
   const [generateError, setGenerateError] = useState<string | null>(null);
+  const [preferencesError, setPreferencesError] = useState<string | null>(null);
   const [generating, setGenerating] = useState(false);
+  const [savingPreferences, setSavingPreferences] = useState(false);
   const [routeName, setRouteName] = useState(
     defaultRouteName(defaultPreferences.defaultMood),
   );
   const [routes, setRoutes] = useState<SyncedRoute[]>([]);
+  const [garminConnection, setGarminConnection] = useState<Connection | null>(
+    null,
+  );
   const [libraryError, setLibraryError] = useState<string | null>(null);
   const [libraryBusy, setLibraryBusy] = useState(false);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
-  const [exportTarget, setExportTarget] = useState<
-    | { kind: "preview" }
-    | { kind: "route"; routeId: string }
-    | null
-  >(null);
-  const [exportMessage, setExportMessage] = useState<string | null>(null);
+  const [exportSession, setExportSession] = useState<ExportSession | null>(
+    null,
+  );
+  const [exportBusy, setExportBusy] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
+  const generateSeededFromPreferences = useRef(false);
   const start = DOGFOOD_START;
   const preview = localPreview?.preview ?? null;
+
+  const riderId = auth.rider?.id ?? null;
+  const store = useMemo(() => {
+    if (preferencesStore) {
+      return preferencesStore;
+    }
+    if (riderId && auth.supabase) {
+      return createSupabasePreferencesStore(auth.supabase, riderId);
+    }
+    return createMemoryPreferencesStore(riderId ?? undefined);
+  }, [preferencesStore, riderId, auth.supabase]);
+
+  function applyPreferencesToGenerate(next: Preferences) {
+    const fromPreferences = knobsFromPreferences(next);
+    setMood(fromPreferences.mood);
+    setDistanceMode(fromPreferences.distanceMode);
+    setBikeStyle(fromPreferences.bikeStyle);
+    generateSeededFromPreferences.current = true;
+  }
+
+  useEffect(() => {
+    let cancelled = false;
+    generateSeededFromPreferences.current = false;
+
+    async function pullPreferences(options: { seedGenerate: boolean }) {
+      try {
+        if (store.ensureRider) {
+          await store.ensureRider();
+        }
+        const synced = await store.getPreferences();
+        if (cancelled) {
+          return;
+        }
+        const next: Preferences = {
+          defaultMood: synced.defaultMood,
+          distanceMode: synced.distanceMode,
+          bikeStyle: synced.bikeStyle,
+        };
+        setPreferences(next);
+        if (options.seedGenerate || !generateSeededFromPreferences.current) {
+          applyPreferencesToGenerate(next);
+        }
+        setPreferencesError(null);
+      } catch (error) {
+        if (!cancelled) {
+          setPreferencesError(
+            error instanceof Error
+              ? error.message
+              : "Could not load Preferences",
+          );
+        }
+      }
+    }
+
+    void pullPreferences({ seedGenerate: true });
+
+    function onFocus() {
+      void pullPreferences({ seedGenerate: false });
+    }
+    window.addEventListener("focus", onFocus);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("focus", onFocus);
+    };
+  }, [store]);
 
   const generateClient = createGenerateClient({
     baseUrl: config.generateBaseUrl,
@@ -130,12 +250,19 @@ export function AppShell({ syncStore: injectedStore }: AppShellProps = {}) {
     },
   });
 
-  async function refreshLibrary(store: RiderSyncStore) {
-    await store.ensureRider();
-    setRoutes(await store.listRoutes());
+  async function refreshLibrary(libraryStore: RiderSyncStore) {
+    await libraryStore.ensureRider();
+    setRoutes(await libraryStore.listRoutes());
+    const connections = await libraryStore.listConnections();
+    setGarminConnection(
+      connections.find((connection) => connection.provider === "garmin") ??
+        null,
+    );
   }
 
-  async function mutateLibrary(run: (store: RiderSyncStore) => Promise<void>) {
+  async function mutateLibrary(
+    run: (libraryStore: RiderSyncStore) => Promise<void>,
+  ) {
     if (!syncStore) {
       return;
     }
@@ -156,6 +283,7 @@ export function AppShell({ syncStore: injectedStore }: AppShellProps = {}) {
   useEffect(() => {
     if (!canUseLibrary || !syncStore) {
       setRoutes([]);
+      setGarminConnection(null);
       return;
     }
 
@@ -206,8 +334,8 @@ export function AppShell({ syncStore: injectedStore }: AppShellProps = {}) {
       const result = await generateClient.generate({
         start,
         mood,
-        distanceMode: defaultPreferences.distanceMode,
-        bikeStyle: defaultPreferences.bikeStyle,
+        distanceMode,
+        bikeStyle,
       });
       if (!result.ok) {
         throw new Error(result.error.message);
@@ -233,9 +361,9 @@ export function AppShell({ syncStore: injectedStore }: AppShellProps = {}) {
       return;
     }
     setSaveMessage(null);
-    await mutateLibrary(async (store) => {
-      await store.ensureRider();
-      await store.createRoute({
+    await mutateLibrary(async (libraryStore) => {
+      await libraryStore.ensureRider();
+      await libraryStore.createRoute({
         name,
         creationKind: "loop",
         start: localPreview.start,
@@ -246,46 +374,152 @@ export function AppShell({ syncStore: injectedStore }: AppShellProps = {}) {
     });
   }
 
-  async function onExportGpx() {
-    if (!syncStore || !exportTarget || !canUseLibrary) {
+  function openExportFromPreview() {
+    if (!localPreview || !canUseLibrary) {
       return;
     }
-    setExportMessage(null);
-    setLibraryBusy(true);
+    setExportError(null);
+    setExportSession({
+      origin: "preview",
+      name: routeName.trim() || defaultRouteName(localPreview.mood),
+      mood: localPreview.mood,
+      start: localPreview.start,
+      geometry: localPreview.preview.geometry,
+      elevation: localPreview.preview.elevation,
+    });
+  }
+
+  function openExportFromLibrary(route: SyncedRoute) {
+    setExportError(null);
+    setExportSession({
+      origin: "library",
+      route,
+      name: route.name,
+    });
+  }
+
+  async function onExportKind(kind: ExportKind) {
+    if (!exportSession || !syncStore || !canUseLibrary) {
+      return;
+    }
+    const name = exportSession.name.trim();
+    if (!name) {
+      setExportError("Name your Route before exporting.");
+      return;
+    }
+
+    setExportBusy(true);
+    setExportError(null);
     setLibraryError(null);
     try {
       await syncStore.ensureRider();
-      if (exportTarget.kind === "preview") {
-        if (!localPreview) {
-          throw new Error("Preview missing");
-        }
-        const name = routeName.trim() || defaultRouteName(localPreview.mood);
-        const result = await exportGpxFromPreview(syncStore, {
-          name,
-          creationKind: "loop",
-          start: localPreview.start,
-          mood: localPreview.mood,
-          geometry: localPreview.preview.geometry,
-          elevation: localPreview.preview.elevation,
+      const input =
+        exportSession.origin === "preview"
+          ? {
+              source: "preview" as const,
+              create: {
+                name,
+                creationKind: "loop" as const,
+                start: exportSession.start,
+                mood: exportSession.mood,
+                geometry: exportSession.geometry,
+              },
+              elevation: exportSession.elevation,
+            }
+          : {
+              source: "library" as const,
+              routeId: exportSession.route.id,
+            };
+
+      const result = await exportRouteWithKind(syncStore, input, kind, {
+        garminConnectionStatus: garminConnection?.status ?? null,
+      });
+
+      if (exportSession.origin === "preview") {
+        setExportSession({
+          origin: "library",
+          route: result.route,
+          name: result.route.name,
         });
-        downloadTextFile(gpxFilename(result.route.name), result.gpx);
-        setExportMessage(`Exported “${result.route.name}” as GPX.`);
       } else {
-        const result = await exportGpxFromRoute(syncStore, exportTarget.routeId, {});
-        downloadTextFile(gpxFilename(result.route.name), result.gpx);
-        setExportMessage(`Exported “${result.route.name}” as GPX.`);
+        setExportSession({
+          ...exportSession,
+          route: result.route,
+          name: result.route.name,
+        });
       }
+
+      if (kind === "garmin_course" && result.garmin && !result.garmin.ok) {
+        setSaveMessage(
+          result.garmin.reason === "inactive"
+            ? "Garmin Courses publish is paused. Your Route stayed saved — use GPX meanwhile."
+            : "Connect Garmin before sending a Course.",
+        );
+        await refreshLibrary(syncStore);
+        return;
+      }
+
+      if (kind === "strava_guided") {
+        setSaveMessage(
+          `Saved “${result.route.name}”, downloaded GPX for Strava Routebuilder. odo does not connect to Strava or upload Activities.`,
+        );
+      } else if (kind === "gpx") {
+        setSaveMessage(`Exported “${result.route.name}” as GPX.`);
+      } else {
+        setSaveMessage(
+          `Exported “${result.route.name}” as ${result.route.lastExportKind}.`,
+        );
+      }
+      setExportSession(null);
       await refreshLibrary(syncStore);
-      setExportTarget(null);
+
+      downloadTextFile(
+        `${result.route.name.replace(/[^\w.-]+/g, "-").replace(/^-|-$/g, "") || "odo-route"}.gpx`,
+        result.gpx,
+        "application/gpx+xml",
+      );
+      if (kind === "strava_guided") {
+        window.open(
+          STRAVA_ROUTEBUILDER_GUIDE_URL,
+          "_blank",
+          "noopener,noreferrer",
+        );
+      }
     } catch (error) {
-      setLibraryError(
+      setExportError(
         error instanceof Error ? error.message : "Export failed",
       );
-      if (syncStore) {
-        await refreshLibrary(syncStore).catch(() => undefined);
+      try {
+        await refreshLibrary(syncStore);
+      } catch {
+        /* keep export error primary */
       }
     } finally {
-      setLibraryBusy(false);
+      setExportBusy(false);
+    }
+  }
+
+  async function onSavePreferences() {
+    setSavingPreferences(true);
+    setPreferencesError(null);
+    try {
+      if (store.ensureRider) {
+        await store.ensureRider();
+      }
+      const synced = await store.upsertPreferences(preferences);
+      const next: Preferences = {
+        defaultMood: synced.defaultMood,
+        distanceMode: synced.distanceMode,
+        bikeStyle: synced.bikeStyle,
+      };
+      setPreferences(next);
+      applyPreferencesToGenerate(next);
+    } catch (error) {
+      setPreferencesError(
+        error instanceof Error ? error.message : "Could not save Preferences",
+      );
+    } finally {
+      setSavingPreferences(false);
     }
   }
 
@@ -299,7 +533,7 @@ export function AppShell({ syncStore: injectedStore }: AppShellProps = {}) {
             </h1>
             <p className="text-muted-foreground">
               {auth.rider
-                ? "Signed in — pick a Mood, Generate, review the Preview, save to your library."
+                ? "Signed in — Preferences drive Generate; save or Export a Preview to your library when you like it."
                 : "Product web shell — sign in to generate Loops."}
             </p>
           </div>
@@ -325,29 +559,74 @@ export function AppShell({ syncStore: injectedStore }: AppShellProps = {}) {
         {showGate ? <AuthGate /> : null}
 
         {!showGate && !auth.loading ? (
-          <section className="space-y-4" aria-label="Generate ritual">
-            <MoodRail value={mood} onChange={setMood} />
-            <p className="font-mono text-xs text-muted-foreground">
-              Start {start.latitude.toFixed(2)}, {start.longitude.toFixed(2)}{" "}
-              (Carnaxide dogfood)
-            </p>
-            <div className="flex flex-wrap items-center gap-3">
+          <>
+            <section className="space-y-4" aria-label="Preferences">
+              <h2 className="font-display text-xl font-semibold tracking-tight">
+                Preferences
+              </h2>
+              <PreferencesForm value={preferences} onChange={setPreferences} />
               <Button
                 type="button"
-                disabled={!canGenerate || generating}
+                variant="outline"
+                disabled={savingPreferences}
                 onClick={() => {
-                  void onGenerate();
+                  void onSavePreferences();
                 }}
               >
-                Generate
+                Save Preferences
               </Button>
-              {generating ? (
-                <p className="text-sm text-muted-foreground" role="status">
-                  Generating Loop…
+              {preferencesError ? (
+                <p className="text-sm text-destructive" role="alert">
+                  {preferencesError}
                 </p>
               ) : null}
-            </div>
-          </section>
+            </section>
+
+            <section className="space-y-4" aria-label="Generate ritual">
+              <h2 className="font-display text-xl font-semibold tracking-tight">
+                Generate
+              </h2>
+              <p className="text-sm text-muted-foreground">
+                Change Mood, distance, or bike style for this Preview only —
+                saved Preferences stay as defaults.
+              </p>
+              <div className="space-y-2">
+                <p className="text-sm font-medium">Mood</p>
+                <MoodRail value={mood} onChange={setMood} />
+              </div>
+              <div className="space-y-2">
+                <p className="text-sm font-medium">Distance</p>
+                <DistanceModeControl
+                  value={distanceMode}
+                  onChange={setDistanceMode}
+                />
+              </div>
+              <div className="space-y-2">
+                <p className="text-sm font-medium">Bike style</p>
+                <BikeStyleControl value={bikeStyle} onChange={setBikeStyle} />
+              </div>
+              <p className="font-mono text-xs text-muted-foreground">
+                Start {start.latitude.toFixed(2)}, {start.longitude.toFixed(2)}{" "}
+                (Carnaxide dogfood)
+              </p>
+              <div className="flex flex-wrap items-center gap-3">
+                <Button
+                  type="button"
+                  disabled={!canGenerate || generating}
+                  onClick={() => {
+                    void onGenerate();
+                  }}
+                >
+                  Generate
+                </Button>
+                {generating ? (
+                  <p className="text-sm text-muted-foreground" role="status">
+                    Generating Loop…
+                  </p>
+                ) : null}
+              </div>
+            </section>
+          </>
         ) : (
           <div>
             <Button type="button" disabled={!canGenerate || auth.loading}>
@@ -368,6 +647,12 @@ export function AppShell({ syncStore: injectedStore }: AppShellProps = {}) {
         ) : null}
 
         <PreviewMap geometry={preview?.geometry ?? null} start={start} />
+
+        {preview?.softDegradeReason ? (
+          <p className="text-sm text-foreground" role="status">
+            {preview.softDegradeReason}
+          </p>
+        ) : null}
 
         {preview && localPreview ? (
           <>
@@ -413,7 +698,7 @@ export function AppShell({ syncStore: injectedStore }: AppShellProps = {}) {
                 </label>
                 <Button
                   type="button"
-                  disabled={libraryBusy}
+                  disabled={libraryBusy || exportBusy}
                   onClick={() => {
                     void onSavePreview();
                   }}
@@ -423,44 +708,24 @@ export function AppShell({ syncStore: injectedStore }: AppShellProps = {}) {
                 <Button
                   type="button"
                   variant="secondary"
-                  disabled={libraryBusy}
-                  onClick={() => {
-                    setExportTarget({ kind: "preview" });
-                  }}
+                  disabled={libraryBusy || exportBusy}
+                  onClick={openExportFromPreview}
                 >
                   Export
                 </Button>
                 <p className="basis-full text-xs text-muted-foreground">
-                  Preview stays on this device until you save. Saved Routes keep
-                  Mood ({localPreview.mood}), Start, loop creation, and
-                  geometry. Export persists a Route first, then offers GPX.
+                  Preview stays on this device until you save or Export. Saved
+                  Routes keep Mood ({localPreview.mood}), Start, loop creation,
+                  and geometry.
                 </p>
               </section>
             ) : null}
           </>
         ) : null}
 
-        {exportTarget ? (
-          <ExportSheet
-            busy={libraryBusy}
-            onClose={() => {
-              setExportTarget(null);
-            }}
-            onExportGpx={() => {
-              void onExportGpx();
-            }}
-          />
-        ) : null}
-
         {saveMessage ? (
           <p className="text-sm text-foreground" role="status">
             {saveMessage}
-          </p>
-        ) : null}
-
-        {exportMessage ? (
-          <p className="text-sm text-foreground" role="status">
-            {exportMessage}
           </p>
         ) : null}
 
@@ -471,25 +736,69 @@ export function AppShell({ syncStore: injectedStore }: AppShellProps = {}) {
         ) : null}
 
         {canUseLibrary ? (
-          <RouteLibrary
-            routes={routes}
-            busy={libraryBusy}
-            syncMode={syncMode}
-            onFavorite={(route, favorite) => {
-              void mutateLibrary((store) =>
-                store.updateRoute(route.id, { favorite }).then(() => undefined),
-              );
+          <>
+            <ConnectionSettings
+              garmin={garminConnection}
+              busy={libraryBusy || exportBusy}
+              onConnect={() => {
+                void mutateLibrary(async (libraryStore) => {
+                  await libraryStore.ensureRider();
+                  await libraryStore.upsertConnection({
+                    provider: "garmin",
+                    status: "connected",
+                  });
+                });
+              }}
+              onDisconnect={() => {
+                void mutateLibrary(async (libraryStore) => {
+                  await libraryStore.deleteConnection("garmin");
+                });
+              }}
+            />
+            <RouteLibrary
+              routes={routes}
+              busy={libraryBusy || exportBusy}
+              syncMode={syncMode}
+              onFavorite={(route, favorite) => {
+                void mutateLibrary((libraryStore) =>
+                  libraryStore
+                    .updateRoute(route.id, { favorite })
+                    .then(() => undefined),
+                );
+              }}
+              onRename={(route, name) => {
+                void mutateLibrary((libraryStore) =>
+                  libraryStore
+                    .updateRoute(route.id, { name })
+                    .then(() => undefined),
+                );
+              }}
+              onDelete={(route) => {
+                void mutateLibrary((libraryStore) =>
+                  libraryStore.deleteRoute(route.id),
+                );
+              }}
+              onExport={openExportFromLibrary}
+            />
+          </>
+        ) : null}
+
+        {exportSession ? (
+          <ExportSheet
+            routeName={exportSession.name}
+            nameEditable={exportSession.origin === "preview"}
+            busy={exportBusy}
+            error={exportError}
+            garminConnectionStatus={garminConnection?.status ?? null}
+            onRouteNameChange={(name) => {
+              setExportSession({ ...exportSession, name });
             }}
-            onRename={(route, name) => {
-              void mutateLibrary((store) =>
-                store.updateRoute(route.id, { name }).then(() => undefined),
-              );
+            onExport={(kind) => {
+              void onExportKind(kind);
             }}
-            onDelete={(route) => {
-              void mutateLibrary((store) => store.deleteRoute(route.id));
-            }}
-            onExport={(route) => {
-              setExportTarget({ kind: "route", routeId: route.id });
+            onCancel={() => {
+              setExportSession(null);
+              setExportError(null);
             }}
           />
         ) : null}
