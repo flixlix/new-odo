@@ -350,4 +350,120 @@ describe("@odo-bike/web shell", () => {
       expect(within(library).getByText("Pulled elsewhere")).toBeTruthy();
     });
   });
+
+  it("exports GPX from Preview and library through the same Export sheet", async () => {
+    const syncStore = createMemoryRiderSyncStore({ riderId: "rider-1" });
+    const createObjectURL = vi
+      .spyOn(URL, "createObjectURL")
+      .mockReturnValue("blob:odo-gpx");
+    const revokeObjectURL = vi
+      .spyOn(URL, "revokeObjectURL")
+      .mockImplementation(() => undefined);
+
+    render(
+      <AuthProvider
+        accountAuth={createMemoryAuthSession({
+          session: { accountId: "rider-1", email: "rider@odo.bike" },
+          accessToken: "token",
+        })}
+      >
+        <AppShell syncStore={syncStore} />
+      </AuthProvider>,
+    );
+
+    await waitFor(() => {
+      expect(
+        (screen.getByRole("button", { name: "Generate" }) as HTMLButtonElement)
+          .disabled,
+      ).toBe(false);
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Generate" }));
+    await waitFor(() => {
+      expect(screen.getByLabelText("Save Preview as Route")).toBeTruthy();
+    });
+
+    const saveSection = screen.getByLabelText("Save Preview as Route");
+    fireEvent.change(within(saveSection).getByLabelText("Route name"), {
+      target: { value: "Export Scenic" },
+    });
+    fireEvent.click(within(saveSection).getByRole("button", { name: "Export" }));
+
+    const sheet = await screen.findByRole("dialog", { name: "Export" });
+    expect(within(sheet).getByText(/No Connection required/i)).toBeTruthy();
+    expect(within(sheet).queryByText(/Strava|Garmin/i)).toBeNull();
+    fireEvent.click(within(sheet).getByRole("button", { name: "Download GPX" }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog", { name: "Export" })).toBeNull();
+      expect(screen.getByText(/Exported “Export Scenic” as GPX/)).toBeTruthy();
+    });
+
+    const afterPreview = await syncStore.listRoutes();
+    expect(afterPreview).toHaveLength(1);
+    expect(afterPreview[0]).toMatchObject({
+      name: "Export Scenic",
+      lastExportKind: "gpx",
+    });
+    expect(afterPreview[0]?.lastExportedAt).toBeTruthy();
+    expect(createObjectURL).toHaveBeenCalled();
+    expect(revokeObjectURL).toHaveBeenCalled();
+
+    const library = screen.getByLabelText("Route library");
+    fireEvent.click(within(library).getByRole("button", { name: "Export" }));
+    const librarySheet = await screen.findByRole("dialog", { name: "Export" });
+    expect(within(librarySheet).getByText(/Export Scenic/)).toBeTruthy();
+    expect(within(librarySheet).getByText(/No Connection required/i)).toBeTruthy();
+    fireEvent.click(
+      within(librarySheet).getByRole("button", { name: "Download GPX" }),
+    );
+
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog", { name: "Export" })).toBeNull();
+    });
+    const afterLibrary = await syncStore.listRoutes();
+    expect(afterLibrary).toHaveLength(1);
+    expect(afterLibrary[0]?.lastExportKind).toBe("gpx");
+  });
+
+  it("does not persist a Route when Export is canceled before Download GPX", async () => {
+    const syncStore = createMemoryRiderSyncStore({ riderId: "rider-1" });
+
+    render(
+      <AuthProvider
+        accountAuth={createMemoryAuthSession({
+          session: { accountId: "rider-1", email: "rider@odo.bike" },
+          accessToken: "token",
+        })}
+      >
+        <AppShell syncStore={syncStore} />
+      </AuthProvider>,
+    );
+
+    await waitFor(() => {
+      expect(
+        (screen.getByRole("button", { name: "Generate" }) as HTMLButtonElement)
+          .disabled,
+      ).toBe(false);
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Generate" }));
+    await waitFor(() => {
+      expect(screen.getByLabelText("Save Preview as Route")).toBeTruthy();
+    });
+
+    fireEvent.click(
+      within(screen.getByLabelText("Save Preview as Route")).getByRole(
+        "button",
+        { name: "Export" },
+      ),
+    );
+    const sheet = await screen.findByRole("dialog", { name: "Export" });
+    fireEvent.click(within(sheet).getByRole("button", { name: "Cancel" }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog", { name: "Export" })).toBeNull();
+    });
+    expect(await syncStore.listRoutes()).toEqual([]);
+  });
 });

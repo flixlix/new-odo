@@ -56,6 +56,8 @@ export const syncContractNotes = {
   previews: "Previews stay device-local and are never written through RiderSyncStore.",
   accountRider:
     "Account is auth.users; Rider is public.riders with the same id (1:1). ensureRider returns both ids equal.",
+  export:
+    "Export persists an odo Route first (create from Preview or reuse library), then marks lastExportedAt/lastExportKind. Cancel or GPX failure must not delete the Route.",
 } as const;
 
 export type RiderSyncStore = {
