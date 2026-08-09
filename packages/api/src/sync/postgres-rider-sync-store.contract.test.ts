@@ -95,14 +95,34 @@ describe("RiderSyncStore postgres/RLS contracts", () => {
       lastExportKind: "gpx",
     });
 
-    expect(created.riderId).toBe(riderA);
-    expect(created.favorite).toBe(false);
-    expect(created.geometryPath).toBe(`${riderA}/${created.id}.json`);
+    expect(created).toMatchObject({
+      riderId: riderA,
+      name: "Carnaxide loop",
+      favorite: false,
+      creationKind: "loop",
+      mood: "Scenic",
+      start: { latitude: 38.72, longitude: -9.24 },
+      geometryPath: `${riderA}/${created.id}.json`,
+    });
     expect(await store.getRouteGeometry(created.id)).toEqual(sampleGeometry);
+    expect(syncContractNotes.previews).toMatch(/never written/i);
 
     const favorited = await store.updateRoute(created.id, { favorite: true });
     expect(favorited.favorite).toBe(true);
-    expect(await store.listRoutes()).toHaveLength(1);
+
+    const renamed = await store.updateRoute(created.id, {
+      name: "Evening Scenic",
+    });
+    expect(renamed.name).toBe("Evening Scenic");
+    expect(await store.listRoutes()).toEqual([
+      expect.objectContaining({
+        id: created.id,
+        name: "Evening Scenic",
+        favorite: true,
+        mood: "Scenic",
+        creationKind: "loop",
+      }),
+    ]);
 
     await store.deleteRoute(created.id);
     expect(await store.listRoutes()).toHaveLength(0);

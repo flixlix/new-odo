@@ -21,3 +21,11 @@ export type {
   UpsertConnectionInput,
 } from "./sync.js";
 export { syncContractNotes } from "./sync.js";
+export {
+  createMemoryRiderSyncStore,
+  type MemoryRiderSyncStoreOptions,
+} from "./sync/memory-rider-sync-store.js";
+export {
+  filterSyncedRoutes,
+  type RouteLibraryFilter,
+} from "./sync/route-library-filter.js";

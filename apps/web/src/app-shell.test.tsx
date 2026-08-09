@@ -1,9 +1,11 @@
+import { createMemoryRiderSyncStore } from "@odo-bike/api";
 import {
   cleanup,
   fireEvent,
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AppShell } from "./app-shell";
@@ -226,6 +228,126 @@ describe("@odo-bike/web shell", () => {
         distanceMode: "Short",
         bikeStyle: "Gravel",
       });
+    });
+  });
+
+  it("saves Preview as Route and manages library favorite, filter, rename, delete", async () => {
+    const syncStore = createMemoryRiderSyncStore({ riderId: "rider-1" });
+    const focusListeners = new Set<EventListener>();
+    const originalAdd = window.addEventListener.bind(window);
+    const originalRemove = window.removeEventListener.bind(window);
+    vi.spyOn(window, "addEventListener").mockImplementation((type, listener, options) => {
+      if (type === "focus" && typeof listener === "function") {
+        focusListeners.add(listener as EventListener);
+      }
+      return originalAdd(type, listener as EventListener, options);
+    });
+    vi.spyOn(window, "removeEventListener").mockImplementation((type, listener, options) => {
+      if (type === "focus" && typeof listener === "function") {
+        focusListeners.delete(listener as EventListener);
+      }
+      return originalRemove(type, listener as EventListener, options);
+    });
+
+    render(
+      <AuthProvider
+        accountAuth={createMemoryAuthSession({
+          session: { accountId: "rider-1", email: "rider@odo.bike" },
+          accessToken: "token",
+        })}
+      >
+        <AppShell syncStore={syncStore} />
+      </AuthProvider>,
+    );
+
+    await waitFor(() => {
+      expect(
+        (screen.getByRole("button", { name: "Generate" }) as HTMLButtonElement)
+          .disabled,
+      ).toBe(false);
+    });
+
+    const generateSection = screen.getByLabelText("Generate ritual");
+    fireEvent.click(
+      within(generateSection).getByRole("radio", { name: "Quiet" }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Generate" }));
+
+    await waitFor(() => {
+      expect(screen.getByLabelText("Save Preview as Route")).toBeTruthy();
+    });
+
+    const saveSection = screen.getByLabelText("Save Preview as Route");
+    const nameInput = within(saveSection).getByLabelText("Route name");
+    fireEvent.change(nameInput, { target: { value: "Lisbon Quiet" } });
+    fireEvent.click(within(saveSection).getByRole("button", { name: "Save Route" }));
+
+    const library = await screen.findByLabelText("Route library");
+    await waitFor(() => {
+      expect(within(library).getByText("Lisbon Quiet")).toBeTruthy();
+    });
+
+    fireEvent.click(within(library).getByRole("button", { name: "Favorite" }));
+    await waitFor(() => {
+      expect(within(library).getByRole("button", { name: "Favorited" })).toBeTruthy();
+    });
+
+    fireEvent.click(within(library).getByLabelText("Favorites"));
+    expect(within(library).getByText("Lisbon Quiet")).toBeTruthy();
+
+    fireEvent.change(within(library).getByLabelText("Filter by Mood"), {
+      target: { value: "Scenic" },
+    });
+    expect(within(library).queryByText("Lisbon Quiet")).toBeNull();
+    fireEvent.change(within(library).getByLabelText("Filter by Mood"), {
+      target: { value: "Quiet" },
+    });
+    expect(within(library).getByText("Lisbon Quiet")).toBeTruthy();
+
+    fireEvent.click(within(library).getByRole("button", { name: "Rename" }));
+    fireEvent.change(within(library).getByLabelText("Route name"), {
+      target: { value: "Evening Quiet" },
+    });
+    fireEvent.click(within(library).getByRole("button", { name: "Save name" }));
+    await waitFor(() => {
+      expect(within(library).getByText("Evening Quiet")).toBeTruthy();
+    });
+
+    const listedBeforeFocus = await syncStore.listRoutes();
+    expect(listedBeforeFocus).toHaveLength(1);
+
+    fireEvent.click(within(library).getByLabelText("Favorites"));
+    fireEvent.change(within(library).getByLabelText("Filter by Mood"), {
+      target: { value: "" },
+    });
+
+    await syncStore.createRoute({
+      name: "Pulled elsewhere",
+      creationKind: "loop",
+      start: { latitude: 38.72, longitude: -9.24 },
+      mood: "Hills",
+      geometry: {
+        type: "LineString",
+        coordinates: [
+          [-9.24, 38.72],
+          [-9.23, 38.73],
+          [-9.24, 38.72],
+        ],
+      },
+    });
+    for (const listener of focusListeners) {
+      listener(new Event("focus"));
+    }
+    await waitFor(() => {
+      expect(within(library).getByText("Pulled elsewhere")).toBeTruthy();
+    });
+
+    const eveningRow = within(library).getByText("Evening Quiet").closest("li");
+    expect(eveningRow).toBeTruthy();
+    fireEvent.click(within(eveningRow as HTMLElement).getByRole("button", { name: "Delete" }));
+    await waitFor(() => {
+      expect(within(library).queryByText("Evening Quiet")).toBeNull();
+      expect(within(library).getByText("Pulled elsewhere")).toBeTruthy();
     });
   });
 });
