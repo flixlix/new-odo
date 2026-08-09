@@ -259,4 +259,65 @@ describe("@odo-bike/web shell", () => {
       expect(within(library).getByText("Pulled elsewhere")).toBeTruthy();
     });
   });
+
+  it("exports from Preview via persist-first GPX sheet and keeps the Route", async () => {
+    const syncStore = createMemoryRiderSyncStore({ riderId: "rider-1" });
+    const createObjectURL = vi
+      .spyOn(URL, "createObjectURL")
+      .mockReturnValue("blob:gpx");
+    const revokeObjectURL = vi
+      .spyOn(URL, "revokeObjectURL")
+      .mockImplementation(() => undefined);
+
+    render(
+      <AuthProvider
+        accountAuth={createMemoryAuthSession({
+          session: { accountId: "rider-1", email: "rider@odo.bike" },
+          accessToken: "token",
+        })}
+      >
+        <AppShell syncStore={syncStore} />
+      </AuthProvider>,
+    );
+
+    await waitFor(() => {
+      expect(
+        (screen.getByRole("button", { name: "Generate" }) as HTMLButtonElement)
+          .disabled,
+      ).toBe(false);
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Generate" }));
+    await waitFor(() => {
+      expect(screen.getByLabelText("Save Preview as Route")).toBeTruthy();
+    });
+
+    const saveSection = screen.getByLabelText("Save Preview as Route");
+    fireEvent.change(within(saveSection).getByLabelText("Route name"), {
+      target: { value: "Export me" },
+    });
+    fireEvent.click(within(saveSection).getByRole("button", { name: "Export" }));
+
+    const sheet = await screen.findByRole("dialog", { name: "Export Route" });
+    expect(within(sheet).getByText(/No Connection required/i)).toBeTruthy();
+    expect(
+      within(sheet).getByText(/Deep Strava or Garmin publish is not/i),
+    ).toBeTruthy();
+
+    fireEvent.click(within(sheet).getByRole("button", { name: "Download GPX" }));
+
+    await waitFor(async () => {
+      const routes = await syncStore.listRoutes();
+      expect(routes).toHaveLength(1);
+      expect(routes[0]?.name).toBe("Export me");
+      expect(routes[0]?.lastExportKind).toBe("gpx");
+      expect(routes[0]?.lastExportedAt).toBeTruthy();
+    });
+
+    expect(createObjectURL).toHaveBeenCalled();
+    expect(revokeObjectURL).toHaveBeenCalled();
+    expect(
+      screen.getByText(/Exported “Export me” as GPX/i),
+    ).toBeTruthy();
+  });
 });

@@ -1,16 +1,23 @@
 import SwiftUI
 
 struct ContentView: View {
+    @StateObject private var model = OdoAppModel()
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("odo")
-                .font(.system(size: 34, weight: .bold))
-            Text("iOS shell — Start → Mood → Generate lands next.")
-                .foregroundStyle(Color.Odo.muted)
+        TabView {
+            GenerateRitualView(model: model)
+                .tabItem { Label("Generate", systemImage: "bicycle") }
+            NavigationStack {
+                LibraryView(model: model)
+            }
+            .tabItem { Label("Library", systemImage: "list.bullet") }
+            NavigationStack {
+                AccountView(model: model)
+            }
+            .tabItem { Label("Account", systemImage: "person.crop.circle") }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .padding(24)
-        .background(Color.Odo.paper)
+        .tint(Color.Odo.ink)
+        .background(Color.Odo.paper.ignoresSafeArea())
     }
 }
 

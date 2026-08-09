@@ -29,3 +29,19 @@ export {
   filterSyncedRoutes,
   type RouteLibraryFilter,
 } from "./sync/route-library-filter.js";
+export { toGpx, type GpxRouteInput } from "./gpx.js";
+export {
+  applyExportStatus,
+  exportRouteGpxPersistFirst,
+  exportStatusPatch,
+  planExportPersistFirst,
+  type ExportSource,
+  type PersistFirstPlan,
+} from "./export.js";
+export {
+  migrateLocalState,
+  planMigrateLocalState,
+  type LocalRouteDraft,
+  type MigrateLocalStateInput,
+  type MigrateLocalStatePlan,
+} from "./migrate.js";

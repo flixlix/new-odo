@@ -14,6 +14,7 @@ export type RouteLibraryProps = {
   onFavorite: (route: SyncedRoute, favorite: boolean) => void;
   onRename: (route: SyncedRoute, name: string) => void;
   onDelete: (route: SyncedRoute) => void;
+  onExport: (route: SyncedRoute) => void;
 };
 
 export function RouteLibrary({
@@ -23,6 +24,7 @@ export function RouteLibrary({
   onFavorite,
   onRename,
   onDelete,
+  onExport,
 }: RouteLibraryProps) {
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [mood, setMood] = useState<Mood | "">("");
@@ -179,6 +181,17 @@ export function RouteLibrary({
                   }}
                 >
                   Rename
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() => {
+                    onExport(route);
+                  }}
+                >
+                  Export
                 </Button>
                 <Button
                   type="button"

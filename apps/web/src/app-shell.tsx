@@ -1,6 +1,7 @@
 import {
   createGenerateClient,
   createMemoryRiderSyncStore,
+  exportRouteGpxPersistFirst,
   type LoopPreview,
   type RiderSyncStore,
   type SyncedRoute,
@@ -9,12 +10,17 @@ import { defaultPreferences, type Mood, type Start } from "@odo-bike/domain";
 import { Button, MoodRail } from "@odo-bike/ui";
 import { useEffect, useMemo, useState } from "react";
 import { AuthGate } from "./components/auth-gate";
+import {
+  ExportSheet,
+  type ExportTarget,
+} from "./components/export-sheet";
 import { MapAbout } from "./components/map-about";
 import { PreviewMap } from "./components/preview-map";
 import { RouteLibrary } from "./components/route-library";
 import { useAuth } from "./lib/auth";
 import { canStartGenerate, shouldShowAuthGate } from "./lib/auth-gate";
 import { getWebConfig } from "./lib/config";
+import { downloadTextFile, gpxFilename } from "./lib/download-text-file";
 import { createConfiguredSupabaseClient } from "./lib/supabase-auth";
 import { createSupabaseRiderSyncStore } from "./lib/supabase-rider-sync-store";
 
@@ -107,6 +113,8 @@ export function AppShell({ syncStore: injectedStore }: AppShellProps = {}) {
   const [libraryError, setLibraryError] = useState<string | null>(null);
   const [libraryBusy, setLibraryBusy] = useState(false);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
+  const [exportTarget, setExportTarget] = useState<ExportTarget | null>(null);
+  const [exportMessage, setExportMessage] = useState<string | null>(null);
   const start = DOGFOOD_START;
   const preview = localPreview?.preview ?? null;
 
@@ -233,6 +241,43 @@ export function AppShell({ syncStore: injectedStore }: AppShellProps = {}) {
         geometry: localPreview.preview.geometry,
       });
       setSaveMessage(`Saved “${name}” to your library.`);
+    });
+  }
+
+  async function onConfirmExportGpx() {
+    if (!exportTarget || !syncStore || !canUseLibrary) {
+      return;
+    }
+    if (exportTarget.kind === "preview" && !localPreview) {
+      setLibraryError("Preview is gone — generate again before Export.");
+      setExportTarget(null);
+      return;
+    }
+    setExportMessage(null);
+    await mutateLibrary(async (store) => {
+      await store.ensureRider();
+      const source =
+        exportTarget.kind === "preview"
+          ? {
+              kind: "preview" as const,
+              name: exportTarget.routeName.trim() || defaultRouteName(mood),
+              creationKind: "loop" as const,
+              start: localPreview!.start,
+              mood: localPreview!.mood,
+              geometry: localPreview!.preview.geometry,
+              elevation: localPreview!.preview.elevation,
+            }
+          : {
+              kind: "existing" as const,
+              routeId: exportTarget.route.id,
+            };
+
+      const { route, gpx } = await exportRouteGpxPersistFirst(store, source);
+      downloadTextFile(gpxFilename(route.name), gpx);
+      setExportMessage(
+        `Exported “${route.name}” as GPX. Route stays in your library.`,
+      );
+      setExportTarget(null);
     });
   }
 
@@ -367,10 +412,23 @@ export function AppShell({ syncStore: injectedStore }: AppShellProps = {}) {
                 >
                   Save Route
                 </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={libraryBusy}
+                  onClick={() => {
+                    setExportMessage(null);
+                    setExportTarget({
+                      kind: "preview",
+                      routeName: routeName.trim() || defaultRouteName(mood),
+                    });
+                  }}
+                >
+                  Export
+                </Button>
                 <p className="basis-full text-xs text-muted-foreground">
-                  Preview stays on this device until you save. Saved Routes keep
-                  Mood ({localPreview.mood}), Start, loop creation, and
-                  geometry.
+                  Preview stays on this device until you save or Export. Export
+                  persists a Route first, then offers GPX.
                 </p>
               </section>
             ) : null}
@@ -380,6 +438,12 @@ export function AppShell({ syncStore: injectedStore }: AppShellProps = {}) {
         {saveMessage ? (
           <p className="text-sm text-foreground" role="status">
             {saveMessage}
+          </p>
+        ) : null}
+
+        {exportMessage ? (
+          <p className="text-sm text-foreground" role="status">
+            {exportMessage}
           </p>
         ) : null}
 
@@ -407,8 +471,28 @@ export function AppShell({ syncStore: injectedStore }: AppShellProps = {}) {
             onDelete={(route) => {
               void mutateLibrary((store) => store.deleteRoute(route.id));
             }}
+            onExport={(route) => {
+              setExportMessage(null);
+              setExportTarget({ kind: "library", route });
+            }}
           />
         ) : null}
+
+        <ExportSheet
+          open={Boolean(exportTarget)}
+          routeLabel={
+            exportTarget?.kind === "library"
+              ? exportTarget.route.name
+              : (exportTarget?.routeName ?? "")
+          }
+          busy={libraryBusy}
+          onClose={() => {
+            setExportTarget(null);
+          }}
+          onExportGpx={() => {
+            void onConfirmExportGpx();
+          }}
+        />
 
         <MapAbout />
       </div>
