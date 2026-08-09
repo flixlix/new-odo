@@ -9,6 +9,12 @@ export type RouteLoopRequest = {
   seed: string;
 };
 
+export type RouteLoopDetails = {
+  primaryRoadShare?: number;
+  gravelShare?: number;
+  unpavedShare?: number;
+};
+
 export type RouteLoopResult = {
   geometry: GeoJsonLineString;
   elevation: number[];
@@ -16,6 +22,7 @@ export type RouteLoopResult = {
   climbMeters: number;
   durationSeconds: number;
   softDegradeReason?: string;
+  details?: RouteLoopDetails;
 };
 
 export type LoopRouter = {

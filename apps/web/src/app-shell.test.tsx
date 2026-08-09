@@ -62,8 +62,18 @@ beforeEach(() => {
     "fetch",
     vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
       const body = init?.body ? JSON.parse(String(init.body)) : {};
+      const targetDistanceKm =
+        body.distanceMode === "Short"
+          ? 30
+          : body.distanceMode === "Long"
+            ? 80
+            : body.distanceMode === "Auto" && body.mood === "Easy"
+              ? 35
+              : body.distanceMode === "Auto" && body.mood === "Hills"
+                ? 60
+                : 50;
       return Response.json({
-        distanceMeters: body.distanceMode === "Short" ? 30_000 : 50_000,
+        distanceMeters: targetDistanceKm * 1000,
         climbMeters: 550,
         durationSeconds: 8_182,
         geometry: {
@@ -79,6 +89,9 @@ beforeEach(() => {
           body.mood === "Quiet" && body.bikeStyle === "Gravel"
             ? "Limited Quiet gravel network near Start — mixed in quieter paved connectors."
             : undefined,
+        seed: body.seed ?? "test-seed",
+        targetDistanceKm,
+        regionMode: "inside",
       });
     }),
   );
@@ -131,7 +144,7 @@ describe("@odo-bike/web shell", () => {
 
     await waitFor(() => {
       expect(screen.getByLabelText("Preview map")).toBeTruthy();
-      expect(screen.getByText("50.0 km")).toBeTruthy();
+      expect(screen.getByText("60.0 km")).toBeTruthy();
       expect(screen.getByText("550 m")).toBeTruthy();
       expect(screen.getByText(/2h 16m|136m/)).toBeTruthy();
     });
@@ -143,7 +156,7 @@ describe("@odo-bike/web shell", () => {
     await waitFor(() => {
       expect(fetch).toHaveBeenCalledTimes(2);
       expect(screen.getByLabelText("Preview map")).toBeTruthy();
-      expect(screen.getByText("50.0 km")).toBeTruthy();
+      expect(screen.getByText("60.0 km")).toBeTruthy();
     });
   });
 

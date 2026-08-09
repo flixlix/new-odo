@@ -6,6 +6,10 @@ import {
   type RouteLoopResult,
 } from "./router-port.js";
 
+export type FixtureRouter = LoopRouter & {
+  setUp(next: boolean): void;
+};
+
 function hashSeed(seed: string): number {
   let hash = 0;
   for (let i = 0; i < seed.length; i += 1) {
@@ -14,14 +18,29 @@ function hashSeed(seed: string): number {
   return hash;
 }
 
+function moodHeadingOffset(mood: RouteLoopRequest["mood"]): number {
+  switch (mood) {
+    case "Scenic":
+      return 0;
+    case "Quiet":
+      return Math.PI / 2;
+    case "Hills":
+      return Math.PI;
+    case "Easy":
+      return (3 * Math.PI) / 2;
+  }
+}
+
 function loopCoordinates(
   start: Start,
   targetDistanceKm: number,
   seed: string,
+  mood: RouteLoopRequest["mood"],
 ): [number, number][] {
   const points = 36;
   const radiusDeg = targetDistanceKm / 111 / (2 * Math.PI);
-  const offset = (hashSeed(seed) % 360) * (Math.PI / 180);
+  const offset =
+    (hashSeed(seed) % 360) * (Math.PI / 180) + moodHeadingOffset(mood);
   const coords: [number, number][] = [];
 
   for (let i = 0; i <= points; i += 1) {
@@ -37,23 +56,50 @@ function loopCoordinates(
   return coords;
 }
 
-export function softDegradeReasonFor(
-  request: Pick<RouteLoopRequest, "mood" | "bikeStyle">,
-): string | undefined {
-  if (request.bikeStyle === "Gravel" && request.mood === "Quiet") {
-    return "Limited Quiet gravel network near Start — mixed in quieter paved connectors.";
+function moodClimb(mood: RouteLoopRequest["mood"], seed: string): number {
+  const wobble = (hashSeed(seed) % 120) - 60;
+  switch (mood) {
+    case "Hills":
+      return 980 + wobble;
+    case "Easy":
+      return 180 + Math.abs(wobble) / 3;
+    case "Quiet":
+      return 420 + wobble / 2;
+    case "Scenic":
+      return 560 + wobble / 2;
   }
-  return undefined;
+}
+
+function moodPrimaryShare(
+  mood: RouteLoopRequest["mood"],
+  bikeStyle: RouteLoopRequest["bikeStyle"],
+): number {
+  if (mood === "Quiet" && bikeStyle === "Gravel") {
+    return 0.72;
+  }
+  switch (mood) {
+    case "Quiet":
+      return 0.22;
+    case "Scenic":
+      return 0.3;
+    case "Hills":
+      return 0.4;
+    case "Easy":
+      return 0.35;
+  }
 }
 
 export function createFixtureRouter(options?: {
   up?: boolean;
-}): LoopRouter {
-  const up = options?.up ?? true;
+}): FixtureRouter {
+  let up = options?.up ?? true;
 
   return {
     async isUp() {
       return up;
+    },
+    setUp(next: boolean) {
+      up = next;
     },
     async routeLoop(request: RouteLoopRequest): Promise<RouteLoopResult> {
       if (!up) {
@@ -64,12 +110,20 @@ export function createFixtureRouter(options?: {
         request.start,
         request.targetDistanceKm,
         request.seed,
+        request.mood,
       );
       const distanceMeters = Math.round(request.targetDistanceKm * 1000);
-      const climbMeters =
-        request.mood === "Hills" ? 900 : request.mood === "Easy" ? 250 : 550;
+      const climbMeters = Math.round(moodClimb(request.mood, request.seed));
       const durationSeconds = Math.round((distanceMeters / 1000 / 22) * 3600);
-      const elevation = coordinates.map((_, index) => 40 + (index % 8) * 12);
+      const elevation = coordinates.map((_, index) => {
+        const moodBoost =
+          request.mood === "Hills" ? 28 : request.mood === "Scenic" ? 18 : 10;
+        return 40 + (index % 8) * moodBoost;
+      });
+      const primaryRoadShare = moodPrimaryShare(
+        request.mood,
+        request.bikeStyle,
+      );
 
       return {
         geometry: { type: "LineString", coordinates },
@@ -77,7 +131,11 @@ export function createFixtureRouter(options?: {
         distanceMeters,
         climbMeters,
         durationSeconds,
-        softDegradeReason: softDegradeReasonFor(request),
+        details: {
+          primaryRoadShare,
+          gravelShare: request.bikeStyle === "Gravel" ? 0.55 : 0.1,
+          unpavedShare: request.bikeStyle === "Gravel" ? 0.4 : 0.05,
+        },
       };
     },
   };

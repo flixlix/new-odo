@@ -25,6 +25,14 @@ export const defaultPreferences: Preferences = {
 
 export const AUTO_DISTANCE_CLAMP_KM = { min: 25, max: 90 } as const;
 
+export const SERVICE_REGION = {
+  name: "mainland-portugal",
+  minLatitude: 36.95,
+  maxLatitude: 42.15,
+  minLongitude: -9.55,
+  maxLongitude: -6.15,
+} as const;
+
 const DISCRETE_DISTANCE_KM: Record<Exclude<DistanceMode, "Auto">, number> = {
   Short: 30,
   Standard: 50,
@@ -49,6 +57,15 @@ export function resolveTargetDistanceKm(
   return Math.min(
     AUTO_DISTANCE_CLAMP_KM.max,
     Math.max(AUTO_DISTANCE_CLAMP_KM.min, target),
+  );
+}
+
+export function isWithinServiceRegion(start: Start): boolean {
+  return (
+    start.latitude >= SERVICE_REGION.minLatitude &&
+    start.latitude <= SERVICE_REGION.maxLatitude &&
+    start.longitude >= SERVICE_REGION.minLongitude &&
+    start.longitude <= SERVICE_REGION.maxLongitude
   );
 }
 
