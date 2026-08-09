@@ -10,7 +10,7 @@ export type ScoredLoop = {
   total: number;
   moodFit: number;
   distanceFit: number;
-  portugalStay: number;
+  serviceRegionStay: number;
   softDegradeReason?: string;
 };
 
@@ -20,7 +20,7 @@ function clamp01(value: number): number {
   return value;
 }
 
-function portugalStayShare(result: RouteLoopResult): number {
+function serviceRegionStayShare(result: RouteLoopResult): number {
   const coords = result.geometry.coordinates;
   if (coords.length === 0) return 0;
   let inside = 0;
@@ -101,9 +101,10 @@ export function scoreLoopCandidate(options: {
       ) /
         Math.max(options.targetDistanceKm, 1),
   );
-  const portugalStay = portugalStayShare(options.result);
+  const serviceRegionStay = serviceRegionStayShare(options.result);
   const moodScore = moodFit(options.mood, options.result);
-  const total = 0.45 * moodScore + 0.35 * distanceFit + 0.2 * portugalStay;
+  const total =
+    0.45 * moodScore + 0.35 * distanceFit + 0.2 * serviceRegionStay;
 
   return {
     result: options.result,
@@ -111,7 +112,7 @@ export function scoreLoopCandidate(options: {
     total,
     moodFit: moodScore,
     distanceFit,
-    portugalStay,
+    serviceRegionStay,
     softDegradeReason: softDegradeReason(
       options.mood,
       options.bikeStyle,

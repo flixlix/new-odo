@@ -282,9 +282,9 @@ describe("generation-service seam 1", () => {
                 ascend: 610,
                 points: {
                   coordinates: [
-                    [-9.24, 38.72],
-                    [-9.2, 38.75],
-                    [-9.24, 38.72],
+                    [-9.24, 38.72, 40],
+                    [-9.2, 38.75, 120],
+                    [-9.24, 38.72, 40],
                   ],
                 },
                 details: {
@@ -319,10 +319,77 @@ describe("generation-service seam 1", () => {
       "round_trip.distance": 50_000,
       details: ["road_class", "surface"],
     });
-    expect(JSON.stringify(posted)).toMatch(/road_class == TRACK/);
+    expect(JSON.stringify(posted)).toMatch(/surface == GRAVEL","multiply_by":"0"/);
     expect(JSON.stringify(posted)).toMatch(/road_class == PRIMARY/);
     expect(result.distanceMeters).toBe(49_500);
+    expect(result.elevation).toEqual([40, 120, 40]);
     expect(result.details?.primaryRoadShare).toBeCloseTo(0.5);
+  });
+
+  it("scores a recorded GraphHopper generate through the seam", async () => {
+    const router = createGraphHopperRouter({
+      baseUrl: "http://graphhopper.test",
+      fetch: (async (_input, init) => {
+        if (!init?.method || init.method === "GET") {
+          return new Response(null, { status: 200 });
+        }
+        return new Response(
+          JSON.stringify({
+            paths: [
+              {
+                distance: 30_200,
+                time: 4_500_000,
+                ascend: 280,
+                points: {
+                  coordinates: [
+                    [-9.24, 38.72, 55],
+                    [-9.21, 38.74, 70],
+                    [-9.24, 38.72, 55],
+                  ],
+                },
+                details: {
+                  road_class: [
+                    [0, 1, "residential"],
+                    [1, 2, "residential"],
+                  ],
+                  surface: [
+                    [0, 2, "asphalt"],
+                  ],
+                },
+              },
+            ],
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      }) as typeof fetch,
+    });
+
+    await withServer(
+      async (baseUrl) => {
+        const token = await mintToken();
+        const response = await fetch(`${baseUrl}${GENERATE_PATH}`, {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            start: { latitude: 38.72, longitude: -9.24 },
+            mood: "Quiet",
+            distanceMode: "Short",
+            bikeStyle: "Road",
+            seed: "recorded-gh",
+          }),
+        });
+        expect(response.status).toBe(200);
+        const preview = await response.json();
+        expect(preview.regionMode).toBe("inside");
+        expect(preview.targetDistanceKm).toBe(30);
+        expect(preview.distanceMeters).toBe(30_200);
+        expect(preview.geometry.coordinates[0]).toEqual([-9.24, 38.72]);
+      },
+      { router },
+    );
   });
 
   it("GraphHopper adapter hard-fails when the dependency is down", async () => {

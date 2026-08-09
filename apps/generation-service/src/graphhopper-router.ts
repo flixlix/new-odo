@@ -12,10 +12,9 @@ type GraphHopperPath = {
   time?: number;
   ascend?: number;
   points?: {
-    coordinates?: [number, number][];
+    coordinates?: Array<[number, number] | [number, number, number]>;
   };
   details?: {
-    elevation?: Array<[number, number, number]>;
     road_class?: Array<[number, number, string]>;
     surface?: Array<[number, number, string]>;
   };
@@ -51,16 +50,21 @@ function shareForDetail(
 function bikeStylePriority(bikeStyle: BikeStyle) {
   if (bikeStyle === "Gravel") {
     return [
-      { if: "surface == PAVED", multiply_by: "0.15" },
       { if: "highway == motorway", multiply_by: "0" },
       { if: "road_class == MOTORWAY", multiply_by: "0" },
+      { if: "surface == PAVED", multiply_by: "0.25" },
+      { if: "surface == ASPHALT", multiply_by: "0.25" },
     ];
   }
   return [
-    { if: "road_class == TRACK", multiply_by: "0.15" },
-    { if: "surface == GRAVEL", multiply_by: "0.2" },
-    { if: "surface == DIRT", multiply_by: "0.15" },
     { if: "highway == motorway", multiply_by: "0" },
+    { if: "road_class == MOTORWAY", multiply_by: "0" },
+    { if: "road_class == TRACK", multiply_by: "0" },
+    { if: "road_class == PATH", multiply_by: "0" },
+    { if: "surface == GRAVEL", multiply_by: "0" },
+    { if: "surface == DIRT", multiply_by: "0" },
+    { if: "surface == GROUND", multiply_by: "0" },
+    { if: "surface == UNPAVED", multiply_by: "0" },
   ];
 }
 
@@ -75,11 +79,16 @@ function moodPriority(mood: Mood) {
         { if: "road_class == CYCLEWAY", multiply_by: "1.35" },
       ];
     case "Hills":
-      return [{ if: "true", multiply_by: "1" }];
+      return [
+        { if: "max_slope > 2", multiply_by: "1.25" },
+        { if: "average_slope > 1.5", multiply_by: "1.15" },
+      ];
     case "Easy":
       return [
-        { if: "road_class == TRACK", multiply_by: "0.4" },
-        { if: "road_class == PATH", multiply_by: "0.5" },
+        { if: "max_slope > 4", multiply_by: "0.35" },
+        { if: "average_slope > 2", multiply_by: "0.55" },
+        { if: "road_class == TRACK", multiply_by: "0" },
+        { if: "road_class == PATH", multiply_by: "0" },
       ];
     case "Scenic":
       return [
@@ -96,22 +105,24 @@ function buildCustomModel(mood: Mood, bikeStyle: BikeStyle) {
   };
 }
 
-function pathDetails(path: GraphHopperPath): RouteLoopDetails {
-  const coordinates = path.points?.coordinates ?? [];
+function pathDetails(
+  path: GraphHopperPath,
+  totalPoints: number,
+): RouteLoopDetails {
   return {
     primaryRoadShare: shareForDetail(
       path.details?.road_class,
-      coordinates.length,
+      totalPoints,
       (value) => value === "primary" || value === "PRIMARY" || value === "trunk",
     ),
     gravelShare: shareForDetail(
       path.details?.surface,
-      coordinates.length,
+      totalPoints,
       (value) => value.toLowerCase().includes("gravel"),
     ),
     unpavedShare: shareForDetail(
       path.details?.surface,
-      coordinates.length,
+      totalPoints,
       (value) => {
         const normalized = value.toLowerCase();
         return (
@@ -177,14 +188,18 @@ export function createGraphHopperRouter(options: {
 
       const payload = (await response.json()) as GraphHopperResponse;
       const path = payload.paths?.[0];
-      const coordinates = path?.points?.coordinates;
-      if (!path || !coordinates || coordinates.length < 2) {
+      const rawCoordinates = path?.points?.coordinates;
+      if (!path || !rawCoordinates || rawCoordinates.length < 2) {
         throw new RouterUnavailableError("GraphHopper returned no path");
       }
 
-      const elevation =
-        path.details?.elevation?.map((entry) => entry[2] ?? 0) ??
-        coordinates.map(() => 0);
+      const coordinates: [number, number][] = rawCoordinates.map((point) => [
+        point[0],
+        point[1],
+      ]);
+      const elevation = rawCoordinates.map((point) =>
+        point.length > 2 ? (point[2] ?? 0) : 0,
+      );
 
       return {
         geometry: { type: "LineString", coordinates },
@@ -192,7 +207,7 @@ export function createGraphHopperRouter(options: {
         distanceMeters: Math.round(path.distance ?? 0),
         climbMeters: Math.round(path.ascend ?? 0),
         durationSeconds: Math.round((path.time ?? 0) / 1000),
-        details: pathDetails(path),
+        details: pathDetails(path, coordinates.length),
       };
     },
   };

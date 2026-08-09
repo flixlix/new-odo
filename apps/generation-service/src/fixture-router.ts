@@ -91,7 +91,6 @@ function moodPrimaryShare(
 
 export function createFixtureRouter(options?: {
   up?: boolean;
-  forceSoftDegrade?: boolean;
 }): FixtureRouter {
   let up = options?.up ?? true;
 
@@ -126,19 +125,12 @@ export function createFixtureRouter(options?: {
         request.bikeStyle,
       );
 
-      const softDegradeReason =
-        options?.forceSoftDegrade ||
-        (request.bikeStyle === "Gravel" && request.mood === "Quiet")
-          ? "Limited Quiet gravel network near Start — mixed in quieter paved connectors."
-          : undefined;
-
       return {
         geometry: { type: "LineString", coordinates },
         elevation,
         distanceMeters,
         climbMeters,
         durationSeconds,
-        softDegradeReason,
         details: {
           primaryRoadShare,
           gravelShare: request.bikeStyle === "Gravel" ? 0.55 : 0.1,
