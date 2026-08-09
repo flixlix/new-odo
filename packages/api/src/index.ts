@@ -1,8 +1,9 @@
-export type {
-  ApiError,
-  GenerateLoopRequest,
-  HealthResponse,
-  LoopPreview,
+export {
+  GENERATE_PATH,
+  type ApiError,
+  type GenerateLoopRequest,
+  type HealthResponse,
+  type LoopPreview,
 } from "./generate.js";
 export type { GeoJsonLineString } from "./geometry.js";
 export type {
