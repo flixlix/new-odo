@@ -1,4 +1,5 @@
 import type {
+  AccountId,
   Connection,
   ConnectionProvider,
   ConnectionStatus,
@@ -8,6 +9,7 @@ import type {
   RiderId,
   Route,
   RouteCreationKind,
+  RouteId,
   Start,
 } from "@odo-bike/domain";
 import type { GeoJsonLineString } from "./geometry.js";
@@ -52,17 +54,19 @@ export const syncContractNotes = {
   geometry:
     "Route metadata lives in Postgres; full LineString geometry lives in private Storage at geometryPath.",
   previews: "Previews stay device-local and are never written through RiderSyncStore.",
+  accountRider:
+    "Account is auth.users; Rider is public.riders with the same id (1:1). ensureRider returns both ids equal.",
 } as const;
 
 export type RiderSyncStore = {
-  ensureRider(): Promise<{ riderId: RiderId }>;
+  ensureRider(): Promise<{ riderId: RiderId; accountId: AccountId }>;
   getPreferences(): Promise<SyncedPreferences>;
   upsertPreferences(preferences: Preferences): Promise<SyncedPreferences>;
   listRoutes(): Promise<SyncedRoute[]>;
   createRoute(input: CreateRouteInput): Promise<SyncedRoute>;
-  updateRoute(routeId: string, input: UpdateRouteInput): Promise<SyncedRoute>;
-  deleteRoute(routeId: string): Promise<void>;
-  getRouteGeometry(routeId: string): Promise<GeoJsonLineString>;
+  updateRoute(routeId: RouteId, input: UpdateRouteInput): Promise<SyncedRoute>;
+  deleteRoute(routeId: RouteId): Promise<void>;
+  getRouteGeometry(routeId: RouteId): Promise<GeoJsonLineString>;
   listConnections(): Promise<Connection[]>;
   upsertConnection(input: UpsertConnectionInput): Promise<Connection>;
   deleteConnection(provider: ConnectionProvider): Promise<void>;

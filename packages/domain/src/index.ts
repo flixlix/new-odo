@@ -36,6 +36,10 @@ export type Rider = {
   accountId: AccountId;
 };
 
+export function riderFromAccount(accountId: AccountId): Rider {
+  return { id: accountId, accountId };
+}
+
 export type RouteCreationKind = "loop" | "custom";
 
 export type ExportKind = "gpx" | "garmin_course" | "strava_guided";

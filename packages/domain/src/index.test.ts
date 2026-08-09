@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   defaultPreferences,
   moods,
+  riderFromAccount,
   type Connection,
   type Route,
 } from "./index.js";
@@ -40,5 +41,9 @@ describe("@odo-bike/domain", () => {
 
     expect(route.creationKind).toBe("loop");
     expect(connection.provider).toBe("garmin");
+    expect(riderFromAccount(route.riderId)).toEqual({
+      id: route.riderId,
+      accountId: route.riderId,
+    });
   });
 });

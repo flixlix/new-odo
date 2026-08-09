@@ -2,14 +2,14 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { GeoJsonLineString } from "../geometry.js";
 import { syncContractNotes } from "../sync.js";
+import { createPgRiderSyncStore } from "./postgres-rider-sync-store.js";
 import {
   applySyncCoreSchema,
-  createPgRiderSyncStore,
-  createTestAuthUser,
+  createTestAccount,
   createTestPool,
   resetSyncData,
   type TestPool,
-} from "./postgres-rider-sync-store.js";
+} from "./test-harness.js";
 
 const sampleGeometry: GeoJsonLineString = {
   type: "LineString",
@@ -36,14 +36,15 @@ describe("RiderSyncStore postgres/RLS contracts", () => {
 
   beforeEach(async () => {
     await resetSyncData(pool);
-    riderA = await createTestAuthUser(pool);
-    riderB = await createTestAuthUser(pool);
+    riderA = await createTestAccount(pool);
+    riderB = await createTestAccount(pool);
   });
 
   it("keeps Account/Rider 1:1 and seeds default Preferences", async () => {
     const store = createPgRiderSyncStore(pool, riderA);
-    const { riderId } = await store.ensureRider();
-    expect(riderId).toBe(riderA);
+    const ensured = await store.ensureRider();
+    expect(ensured).toEqual({ riderId: riderA, accountId: riderA });
+    expect(syncContractNotes.accountRider).toMatch(/1:1/);
 
     const preferences = await store.getPreferences();
     expect(preferences).toMatchObject({
@@ -80,7 +81,7 @@ describe("RiderSyncStore postgres/RLS contracts", () => {
     expect(syncContractNotes.conflict).toMatch(/updatedAt/);
   });
 
-  it("stores Route metadata in Postgres and geometry in private Storage", async () => {
+  it("stores Route metadata in Postgres and geometry behind Storage RLS", async () => {
     const store = createPgRiderSyncStore(pool, riderA);
     await store.ensureRider();
 
@@ -140,13 +141,19 @@ describe("RiderSyncStore postgres/RLS contracts", () => {
       mood: "Quiet",
       geometry: sampleGeometry,
     });
+    await storeA.upsertConnection({
+      provider: "garmin",
+      status: "connected",
+    });
 
     expect(await storeB.listRoutes()).toEqual([]);
+    expect(await storeB.listConnections()).toEqual([]);
     await expect(storeB.getRouteGeometry(route.id)).rejects.toThrow();
     await expect(
       storeB.updateRoute(route.id, { name: "hijacked" }),
     ).rejects.toThrow();
     await expect(storeB.deleteRoute(route.id)).rejects.toThrow();
+    await expect(storeB.deleteConnection("garmin")).rejects.toThrow();
 
     await expect(
       storeB.upsertPreferences({
@@ -159,9 +166,10 @@ describe("RiderSyncStore postgres/RLS contracts", () => {
       riderId: riderA,
       defaultMood: "Scenic",
     });
+    expect(await storeA.listConnections()).toHaveLength(1);
   });
 
-  it("rejects unauthenticated access", async () => {
+  it("rejects access when Account is missing", async () => {
     const store = createPgRiderSyncStore(pool, randomUUID());
     await expect(store.ensureRider()).rejects.toThrow();
   });
