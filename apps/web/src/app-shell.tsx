@@ -282,9 +282,7 @@ export function AppShell({ syncStore: injectedStore }: AppShellProps = {}) {
         error instanceof Error ? error.message : "Export failed",
       );
       if (syncStore) {
-        try {
-          await refreshLibrary(syncStore);
-        } catch {}
+        await refreshLibrary(syncStore).catch(() => undefined);
       }
     } finally {
       setLibraryBusy(false);
