@@ -48,3 +48,10 @@ export {
   filterSyncedRoutes,
   type RouteLibraryFilter,
 } from "./sync/route-library-filter.js";
+export {
+  migrateLocalState,
+  planMigrateLocalState,
+  type LocalSavedRoute,
+  type MigrateLocalStateInput,
+  type MigrateLocalStatePlan,
+} from "./migrate.js";

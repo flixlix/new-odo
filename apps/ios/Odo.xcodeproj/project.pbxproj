@@ -11,6 +11,15 @@
 		17FFEC0A3A704184BFAD967E /* OdoApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12B884A4F30545938A5C9EC8 /* OdoApp.swift */; };
 		7C441E5FFD72415EA2BBF6FF /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 233BF025C4DE413F88171CFC /* ContentView.swift */; };
 		25D31E45FEB14A32B61BCD10 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 0E4EFDB4FE1A47A0935FEC17 /* Assets.xcassets */; };
+		B101A001A001A001A001A001 /* OdoModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = F101A001A001A001A001A001 /* OdoModels.swift */; };
+		B101A002A001A001A001A002 /* UserDefaultsLocalStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = F101A002A001A001A001A002 /* UserDefaultsLocalStore.swift */; };
+		B101A003A001A001A001A003 /* KeychainSessionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = F101A003A001A001A001A003 /* KeychainSessionStore.swift */; };
+		B101A004A001A001A001A004 /* OdoAccountAuth.swift in Sources */ = {isa = PBXBuildFile; fileRef = F101A004A001A001A001A004 /* OdoAccountAuth.swift */; };
+		B101A005A001A001A001A005 /* OdoMigrateOnSignup.swift in Sources */ = {isa = PBXBuildFile; fileRef = F101A005A001A001A001A005 /* OdoMigrateOnSignup.swift */; };
+		B101A006A001A001A001A006 /* OdoGenerateClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = F101A006A001A001A001A006 /* OdoGenerateClient.swift */; };
+		B101A007A001A001A001A007 /* OdoGpxExport.swift in Sources */ = {isa = PBXBuildFile; fileRef = F101A007A001A001A001A007 /* OdoGpxExport.swift */; };
+		B101A008A001A001A001A008 /* OdoAppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F101A008A001A001A001A008 /* OdoAppModel.swift */; };
+		B101A009A001A001A001A009 /* OdoScreens.swift in Sources */ = {isa = PBXBuildFile; fileRef = F101A009A001A001A001A009 /* OdoScreens.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -19,6 +28,15 @@
 		12B884A4F30545938A5C9EC8 /* OdoApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OdoApp.swift; sourceTree = "<group>"; };
 		233BF025C4DE413F88171CFC /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		0E4EFDB4FE1A47A0935FEC17 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		F101A001A001A001A001A001 /* OdoModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OdoModels.swift; sourceTree = "<group>"; };
+		F101A002A001A001A001A002 /* UserDefaultsLocalStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UserDefaultsLocalStore.swift; sourceTree = "<group>"; };
+		F101A003A001A001A001A003 /* KeychainSessionStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainSessionStore.swift; sourceTree = "<group>"; };
+		F101A004A001A001A001A004 /* OdoAccountAuth.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OdoAccountAuth.swift; sourceTree = "<group>"; };
+		F101A005A001A001A001A005 /* OdoMigrateOnSignup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OdoMigrateOnSignup.swift; sourceTree = "<group>"; };
+		F101A006A001A001A001A006 /* OdoGenerateClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OdoGenerateClient.swift; sourceTree = "<group>"; };
+		F101A007A001A001A001A007 /* OdoGpxExport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OdoGpxExport.swift; sourceTree = "<group>"; };
+		F101A008A001A001A001A008 /* OdoAppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OdoAppModel.swift; sourceTree = "<group>"; };
+		F101A009A001A001A001A009 /* OdoScreens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OdoScreens.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -44,6 +62,13 @@
 			isa = PBXGroup;
 			children = (
 				D705F2E8A80549A7BBD87A73 /* Generated */,
+				A201A001A001A001A001A001 /* Models */,
+				A201A002A001A001A001A002 /* Local */,
+				A201A003A001A001A001A003 /* Account */,
+				A201A004A001A001A001A004 /* Generate */,
+				A201A005A001A001A001A005 /* Export */,
+				A201A006A001A001A001A006 /* Views */,
+				F101A008A001A001A001A008 /* OdoAppModel.swift */,
 				12B884A4F30545938A5C9EC8 /* OdoApp.swift */,
 				233BF025C4DE413F88171CFC /* ContentView.swift */,
 				0E4EFDB4FE1A47A0935FEC17 /* Assets.xcassets */,
@@ -65,6 +90,56 @@
 				301EFF30AE20450A9C1D7DD0 /* OdoColors.swift */,
 			);
 			path = Generated;
+			sourceTree = "<group>";
+		};
+		A201A001A001A001A001A001 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				F101A001A001A001A001A001 /* OdoModels.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		A201A002A001A001A001A002 /* Local */ = {
+			isa = PBXGroup;
+			children = (
+				F101A002A001A001A001A002 /* UserDefaultsLocalStore.swift */,
+			);
+			path = Local;
+			sourceTree = "<group>";
+		};
+		A201A003A001A001A001A003 /* Account */ = {
+			isa = PBXGroup;
+			children = (
+				F101A003A001A001A001A003 /* KeychainSessionStore.swift */,
+				F101A004A001A001A001A004 /* OdoAccountAuth.swift */,
+				F101A005A001A001A001A005 /* OdoMigrateOnSignup.swift */,
+			);
+			path = Account;
+			sourceTree = "<group>";
+		};
+		A201A004A001A001A001A004 /* Generate */ = {
+			isa = PBXGroup;
+			children = (
+				F101A006A001A001A001A006 /* OdoGenerateClient.swift */,
+			);
+			path = Generate;
+			sourceTree = "<group>";
+		};
+		A201A005A001A001A001A005 /* Export */ = {
+			isa = PBXGroup;
+			children = (
+				F101A007A001A001A001A007 /* OdoGpxExport.swift */,
+			);
+			path = Export;
+			sourceTree = "<group>";
+		};
+		A201A006A001A001A001A006 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				F101A009A001A001A001A009 /* OdoScreens.swift */,
+			);
+			path = Views;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -139,6 +214,15 @@
 				AA1EBE6EC1FA4215BE22505A /* OdoColors.swift in Sources */,
 				17FFEC0A3A704184BFAD967E /* OdoApp.swift in Sources */,
 				7C441E5FFD72415EA2BBF6FF /* ContentView.swift in Sources */,
+				B101A001A001A001A001A001 /* OdoModels.swift in Sources */,
+				B101A002A001A001A001A002 /* UserDefaultsLocalStore.swift in Sources */,
+				B101A003A001A001A001A003 /* KeychainSessionStore.swift in Sources */,
+				B101A004A001A001A001A004 /* OdoAccountAuth.swift in Sources */,
+				B101A005A001A001A001A005 /* OdoMigrateOnSignup.swift in Sources */,
+				B101A006A001A001A001A006 /* OdoGenerateClient.swift in Sources */,
+				B101A007A001A001A001A007 /* OdoGpxExport.swift in Sources */,
+				B101A008A001A001A001A008 /* OdoAppModel.swift in Sources */,
+				B101A009A001A001A001A009 /* OdoScreens.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
