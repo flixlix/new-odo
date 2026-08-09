@@ -28,6 +28,24 @@ pnpm lint
 pnpm typecheck
 pnpm test
 pnpm build
+pnpm changeset          # record a version bump for changed packages
+pnpm version-packages   # apply pending changesets → package.json + CHANGELOG
+pnpm release            # publish (CI only for stable releases)
 ```
 
-GitHub Actions runs Turbo affected lint/typecheck/test on PRs (and web build when touched). Actions does not deploy — Vercel owns web deploys (ADR-0004).
+Shared packages (`@odo/domain`, `@odo/api`, `@odo/tokens`, `@odo/ui`) are versioned with [Changesets](https://github.com/changesets/changesets) and published from `main`. Apps and shared configs are ignored. See `.cursor/rules/changesets.mdc` for when to add a changeset and which bump to pick.
+
+### Releases
+
+1. Merge a PR that includes a `.changeset/*` file.
+2. The **Release** workflow opens or updates a **Version Packages** PR.
+3. Merge that PR to publish a **stable** npm release and create GitHub Releases.
+
+Setup once:
+
+- Install [changeset-bot](https://github.com/apps/changeset-bot) on this repo (complements the **Changesets PR** workflow comment).
+- Repo **Settings → Actions → General**: enable *Allow GitHub Actions to create and approve pull requests* (already enabled if Actions can open the Version Packages PR).
+- GitHub Environment `release` gates the publish job (add required reviewers if you want a human approve step).
+- Add repo secret `NPM_TOKEN` with publish rights for `@odo/*` (and/or configure [npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers) for this workflow).
+
+GitHub Actions also runs Turbo affected lint/typecheck/test on PRs (and web build when touched). CI does not deploy the web app — Vercel owns web deploys (ADR-0004).

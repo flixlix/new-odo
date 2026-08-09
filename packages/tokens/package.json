@@ -1,7 +1,6 @@
 {
   "name": "@odo/tokens",
   "version": "0.0.0",
-  "private": true,
   "type": "module",
   "exports": {
     ".": {
@@ -22,5 +21,11 @@
     "eslint": "^9.33.0",
     "typescript": "^5.9.2",
     "vitest": "^3.2.4"
+  },
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public"
   }
 }
