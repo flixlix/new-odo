@@ -1,7 +1,7 @@
 project_id = "odo"
 
 [db]
-major_version = 15
+major_version = 17
 
 [auth]
 enabled = true
@@ -28,11 +28,11 @@ max_frequency = "60s"
 
 [auth.email.template.magic_link]
 subject = "Your odo sign-in code"
-content_path = "./templates/magic-link.html"
+content_path = "./supabase/templates/magic-link.html"
 
 [auth.email.template.confirmation]
 subject = "Confirm your odo Account"
-content_path = "./templates/confirmation.html"
+content_path = "./supabase/templates/confirmation.html"
 
 [auth.external.apple]
 enabled = false

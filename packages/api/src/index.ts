@@ -4,6 +4,7 @@ export {
   type GenerateLoopRequest,
   type HealthResponse,
   type LoopPreview,
+  type LoopPreviewRegionMode,
 } from "./generate.js";
 export {
   createGenerateClient,

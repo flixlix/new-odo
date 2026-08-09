@@ -11,6 +11,8 @@ export type GenerateLoopRequest = {
   seed?: string;
 };
 
+export type LoopPreviewRegionMode = "inside" | "best_effort";
+
 export type LoopPreview = {
   distanceMeters: number;
   climbMeters: number;
@@ -18,10 +20,18 @@ export type LoopPreview = {
   geometry: GeoJsonLineString;
   elevation: number[];
   softDegradeReason?: string;
+  seed: string;
+  targetDistanceKm: number;
+  regionMode: LoopPreviewRegionMode;
 };
 
 export type ApiError = {
-  code: "unauthorized" | "rate_limited" | "unavailable" | "dependency_down";
+  code:
+    | "unauthorized"
+    | "rate_limited"
+    | "unavailable"
+    | "dependency_down"
+    | "bad_request";
   message: string;
   retryable: boolean;
 };
