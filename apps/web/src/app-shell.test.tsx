@@ -268,9 +268,7 @@ describe("@odo-bike/web shell", () => {
     const createObjectURL = vi
       .spyOn(URL, "createObjectURL")
       .mockReturnValue("blob:gpx");
-    const revokeObjectURL = vi
-      .spyOn(URL, "revokeObjectURL")
-      .mockImplementation(() => undefined);
+    vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => undefined);
     const click = vi.fn();
     const originalCreate = document.createElement.bind(document);
     vi.spyOn(document, "createElement").mockImplementation((tagName, options) => {
