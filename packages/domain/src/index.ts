@@ -23,6 +23,46 @@ export const defaultPreferences: Preferences = {
   bikeStyle: "Road",
 };
 
+export const SERVICE_REGION = {
+  name: "mainland-portugal",
+  minLatitude: 36.95,
+  maxLatitude: 42.15,
+  minLongitude: -9.55,
+  maxLongitude: -6.15,
+} as const;
+
+const DISCRETE_DISTANCE_KM: Record<Exclude<DistanceMode, "Auto">, number> = {
+  Short: 30,
+  Standard: 50,
+  Long: 80,
+};
+
+const AUTO_DISTANCE_KM: Record<Mood, number> = {
+  Easy: 35,
+  Quiet: 45,
+  Scenic: 50,
+  Hills: 60,
+};
+
+export function resolveTargetDistanceKm(
+  mood: Mood,
+  distanceMode: DistanceMode,
+): number {
+  if (distanceMode === "Auto") {
+    return AUTO_DISTANCE_KM[mood];
+  }
+  return DISCRETE_DISTANCE_KM[distanceMode];
+}
+
+export function isWithinServiceRegion(start: Start): boolean {
+  return (
+    start.latitude >= SERVICE_REGION.minLatitude &&
+    start.latitude <= SERVICE_REGION.maxLatitude &&
+    start.longitude >= SERVICE_REGION.minLongitude &&
+    start.longitude <= SERVICE_REGION.maxLongitude
+  );
+}
+
 export type AccountId = string;
 
 export type RiderId = string;
