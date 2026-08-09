@@ -1,41 +1,10 @@
-import { existsSync, readFileSync } from "node:fs";
-import path from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { pathToFileURL } from "node:url";
 import { createJwtAuthVerifier } from "./auth.js";
 import { createFixtureRouter } from "./fixture-router.js";
 import { createGraphHopperRouter } from "./graphhopper-router.js";
 import { createMemoryRateLimiter } from "./rate-limit.js";
 import { createAppServer } from "./server.js";
 import { resolveSupabaseJwksUrl } from "./supabase-auth-env.js";
-
-function loadDotEnv(filePath: string) {
-  if (!existsSync(filePath)) {
-    return;
-  }
-  for (const line of readFileSync(filePath, "utf8").split("\n")) {
-    const trimmed = line.trim();
-    if (!trimmed || trimmed.startsWith("#")) {
-      continue;
-    }
-    const eq = trimmed.indexOf("=");
-    if (eq <= 0) {
-      continue;
-    }
-    const key = trimmed.slice(0, eq).trim();
-    let value = trimmed.slice(eq + 1).trim();
-    if (
-      (value.startsWith('"') && value.endsWith('"')) ||
-      (value.startsWith("'") && value.endsWith("'"))
-    ) {
-      value = value.slice(1, -1);
-    }
-    if (process.env[key] === undefined) {
-      process.env[key] = value;
-    }
-  }
-}
-
-loadDotEnv(path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../.env"));
 
 const port = Number(process.env.PORT ?? 8787);
 
@@ -85,7 +54,6 @@ if (isMain) {
         msg: "generation-service listening",
         port,
         router: graphhopperUrl ? "graphhopper" : "fixture",
-        auth: jwtSecret ? "jwt-secret" : jwksUrl ? "jwks" : "dev-local",
       }),
     );
   });

@@ -7,8 +7,8 @@ Clients still talk to `@odo-bike/generation-service` (fixture until live GH is w
 ## Requirements
 
 - Docker Desktop (or Docker Engine + Compose)
-- ~6 GB RAM free for the JVM when importing with SRTM elevation (raise `JAVA_OPTS` if import OOMs)
-- ~3–6 GB disk for the Geofabrik Portugal PBF + graph cache + SRTM tiles
+- ~4 GB RAM free for the JVM (raise `JAVA_OPTS` if import OOMs)
+- ~2–4 GB disk for the Geofabrik Portugal PBF + graph cache
 
 ## Bring-up
 
@@ -28,24 +28,17 @@ Bound to **localhost only** so GraphHopper is not on the LAN/public internet.
 ### Round-trip smoke (Carnaxide-ish)
 
 ```bash
-curl -sS -X POST 'http://127.0.0.1:8989/route' \
-  -H 'content-type: application/json' \
-  -d '{"profile":"bike","algorithm":"round_trip","points":[[-9.245,38.7223]],"round_trip.distance":30000,"round_trip.seed":1,"elevation":true,"points_encoded":false,"ch.disable":true}' \
-  | python3 -c 'import json,sys; p=json.load(sys.stdin)["paths"][0]; print("distance_m", round(p["distance"]), "ascend_m", round(p.get("ascend") or 0))'
+curl -sG 'http://127.0.0.1:8989/route' \
+  --data-urlencode 'point=38.7223,-9.245' \
+  --data-urlencode 'profile=bike' \
+  --data-urlencode 'algorithm=round_trip' \
+  --data-urlencode 'round_trip.distance=30000' \
+  --data-urlencode 'round_trip.seed=1' \
+  | head -c 400
+echo
 ```
 
-You should see a non-zero `ascend_m`. Distance is approximate — gen-service will multi-seed + score later.
-
-### Rebuild after config changes (elevation, profiles, encoded values)
-
-```bash
-cd deploy/local-graphhopper
-docker compose down
-rm -rf data/portugal-gh
-docker compose up
-```
-
-First elevated import downloads SRTM tiles into `data/ele_cache` and can take several minutes.
+You should get JSON with a path (not an error). Distance is approximate — gen-service will multi-seed + score later.
 
 ## Optional: phone / another device via Tailscale
 
@@ -55,10 +48,11 @@ First elevated import downloads SRTM tiles into `data/ele_cache` and can take se
 
 ## Config notes
 
-- `config.yml` enables **bike / racingbike / mtb** CH profiles (with `bike_elevation.json`) and ignores motorway/trunk on import.
-- Elevation uses GraphHopper’s **SRTM** provider for local dogfood (`average_slope` / `max_slope` encoded). Production ADR-0005 still targets Copernicus GLO-30 on the always-on host.
-- Point generation-service at this box with `GRAPHHOPPER_URL=http://127.0.0.1:8989`.
+- `config.yml` enables **bike / racingbike / mtb** CH profiles and ignores motorway/trunk on import (bike-oriented).
+- Elevation is **noop** for a cheap first import. Add SRTM/GLO-30 later (ADR-0005 production path uses Copernicus GLO-30).
+- After changing profiles or encoded values, delete `data/portugal-gh` and re-import.
 
 ## Out of scope here
 
+- Wiring generation-service to this GH instance (fixture stays until that lands)
 - Caddy, `generate.odo.bike`, weekly OSM cron, Hetzner (ADR-0005 — deferred by ADR-0006)

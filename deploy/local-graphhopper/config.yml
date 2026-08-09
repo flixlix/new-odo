@@ -4,11 +4,11 @@ graphhopper:
 
   profiles:
     - name: bike
-      custom_model_files: [bike.json, bike_elevation.json]
+      custom_model_files: [bike.json]
     - name: racingbike
-      custom_model_files: [racingbike.json, bike_elevation.json]
+      custom_model_files: [racingbike.json]
     - name: mtb
-      custom_model_files: [mtb.json, bike_elevation.json]
+      custom_model_files: [mtb.json]
 
   profiles_ch:
     - profile: bike
@@ -17,11 +17,9 @@ graphhopper:
 
   profiles_lm: []
 
-  graph.encoded_values: bike_access, bike_average_speed, road_access, road_class, road_class_link, road_environment, max_speed, surface, smoothness, track_type, bike_priority, bike_network, mtb_rating, hike_rating, bike_road_access, ferry_speed, racingbike_priority, racingbike_access, racingbike_average_speed, mtb_priority, mtb_network, mtb_access, mtb_average_speed, average_slope, max_slope
+  graph.encoded_values: bike_access, bike_average_speed, road_access, road_class, road_class_link, road_environment, max_speed, surface, smoothness, track_type, bike_priority, bike_network, mtb_rating, hike_rating, bike_road_access, ferry_speed, racingbike_priority, racingbike_access, racingbike_average_speed, mtb_priority, mtb_network, mtb_access, mtb_average_speed
 
-  graph.elevation.provider: srtm
-  graph.elevation.cache_dir: /data/ele_cache
-  graph.elevation.dataaccess: RAM_STORE
+  graph.elevation.provider: noop
 
   prepare.min_network_size: 200
   prepare.subnetworks.threads: 1

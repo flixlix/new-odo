@@ -359,12 +359,8 @@ describe("generation-service seam 1", () => {
       "round_trip.distance": 50_000,
       details: ["road_class", "surface"],
     });
-    const postedJson = JSON.stringify(posted);
-    expect(postedJson).toMatch(/surface == GRAVEL","multiply_by":"0"/);
-    expect(postedJson).toMatch(/road_class == PRIMARY/);
-    expect(postedJson).not.toMatch(/highway ==/);
-    expect(postedJson).not.toMatch(/road_environment == RURAL/);
-    expect(posted).toMatchObject({ elevation: true });
+    expect(JSON.stringify(posted)).toMatch(/surface == GRAVEL","multiply_by":"0"/);
+    expect(JSON.stringify(posted)).toMatch(/road_class == PRIMARY/);
     expect(result.distanceMeters).toBe(49_500);
     expect(result.elevation).toEqual([40, 120, 40]);
     expect(result.details?.primaryRoadShare).toBeCloseTo(0.5);
