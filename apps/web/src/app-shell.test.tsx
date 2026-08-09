@@ -11,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AppShell } from "./app-shell";
 import { AuthProvider } from "./lib/auth";
 import { createMemoryAuthSession } from "./lib/auth-session";
+import { createMemoryPreferencesStore } from "./lib/preferences-store";
 
 vi.mock("maplibre-gl", () => {
   class MapMock {
@@ -61,9 +62,20 @@ afterEach(() => {
 beforeEach(() => {
   vi.stubGlobal(
     "fetch",
-    vi.fn(async () =>
-      Response.json({
-        distanceMeters: 50_000,
+    vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+      const body = init?.body ? JSON.parse(String(init.body)) : {};
+      const targetDistanceKm =
+        body.distanceMode === "Short"
+          ? 30
+          : body.distanceMode === "Long"
+            ? 80
+            : body.distanceMode === "Auto" && body.mood === "Easy"
+              ? 35
+              : body.distanceMode === "Auto" && body.mood === "Hills"
+                ? 60
+                : 50;
+      return Response.json({
+        distanceMeters: targetDistanceKm * 1000,
         climbMeters: 550,
         durationSeconds: 8_182,
         geometry: {
@@ -75,8 +87,15 @@ beforeEach(() => {
           ],
         },
         elevation: [40, 52, 40],
-      }),
-    ),
+        softDegradeReason:
+          body.mood === "Quiet" && body.bikeStyle === "Gravel"
+            ? "Limited Quiet gravel network near Start — mixed in quieter paved connectors."
+            : undefined,
+        seed: body.seed ?? "test-seed",
+        targetDistanceKm,
+        regionMode: "inside",
+      });
+    }),
   );
 });
 
@@ -102,6 +121,7 @@ describe("@odo-bike/web shell", () => {
   });
 
   it("runs Mood → Generate → Preview with path stats when signed in", async () => {
+    const preferencesStore = createMemoryPreferencesStore("rider-1");
     render(
       <AuthProvider
         accountAuth={createMemoryAuthSession({
@@ -109,7 +129,7 @@ describe("@odo-bike/web shell", () => {
           accessToken: "token",
         })}
       >
-        <AppShell />
+        <AppShell preferencesStore={preferencesStore} />
       </AuthProvider>,
     );
 
@@ -120,14 +140,13 @@ describe("@odo-bike/web shell", () => {
       ).toBe(false);
     });
 
-    expect(screen.getByRole("radiogroup", { name: "Mood" })).toBeTruthy();
-    expect(screen.getByRole("radio", { name: "Scenic" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("radio", { name: "Hills" }));
+    expect(screen.getAllByRole("radiogroup", { name: "Mood" }).length).toBeGreaterThan(0);
+    fireEvent.click(screen.getAllByRole("radio", { name: "Hills" })[1]!);
     fireEvent.click(screen.getByRole("button", { name: "Generate" }));
 
     await waitFor(() => {
       expect(screen.getByLabelText("Preview map")).toBeTruthy();
-      expect(screen.getByText("50.0 km")).toBeTruthy();
+      expect(screen.getByText("60.0 km")).toBeTruthy();
       expect(screen.getByText("550 m")).toBeTruthy();
       expect(screen.getByText(/2h 16m|136m/)).toBeTruthy();
     });
@@ -139,7 +158,76 @@ describe("@odo-bike/web shell", () => {
     await waitFor(() => {
       expect(fetch).toHaveBeenCalledTimes(2);
       expect(screen.getByLabelText("Preview map")).toBeTruthy();
-      expect(screen.getByText("50.0 km")).toBeTruthy();
+      expect(screen.getByText("60.0 km")).toBeTruthy();
+    });
+  });
+
+  it("lets Preferences drive Generate and keeps Preview overrides local", async () => {
+    const preferencesStore = createMemoryPreferencesStore("rider-1");
+    render(
+      <AuthProvider
+        accountAuth={createMemoryAuthSession({
+          session: { accountId: "rider-1", email: "rider@odo.bike" },
+          accessToken: "token",
+        })}
+      >
+        <AppShell preferencesStore={preferencesStore} />
+      </AuthProvider>,
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: "Save Preferences" }),
+      ).toBeTruthy();
+    });
+
+    const preferences = screen.getByLabelText("Preferences");
+    fireEvent.click(
+      Array.from(preferences.querySelectorAll('[role="radio"]')).find(
+        (el) => el.textContent === "Quiet",
+      )!,
+    );
+    fireEvent.click(
+      Array.from(preferences.querySelectorAll('[role="radio"]')).find(
+        (el) => el.textContent === "Short",
+      )!,
+    );
+    fireEvent.click(
+      Array.from(preferences.querySelectorAll('[role="radio"]')).find(
+        (el) => el.textContent === "Gravel",
+      )!,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Save Preferences" }));
+
+    await waitFor(async () => {
+      await expect(preferencesStore.getPreferences()).resolves.toMatchObject({
+        defaultMood: "Quiet",
+        distanceMode: "Short",
+        bikeStyle: "Gravel",
+      });
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Generate" }));
+    await waitFor(() => {
+      expect(screen.getByText(/Quiet gravel/i)).toBeTruthy();
+      expect(screen.getByText("30.0 km")).toBeTruthy();
+    });
+
+    const generateSection = screen.getByLabelText("Generate ritual");
+    fireEvent.click(
+      Array.from(generateSection.querySelectorAll('[role="radio"]')).find(
+        (el) => el.textContent === "Easy",
+      )!,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Generate" }));
+    await waitFor(() => {
+      const calls = vi.mocked(fetch).mock.calls;
+      const lastBody = JSON.parse(String(calls.at(-1)?.[1]?.body));
+      expect(lastBody).toMatchObject({
+        mood: "Easy",
+        distanceMode: "Short",
+        bikeStyle: "Gravel",
+      });
     });
   });
 
@@ -179,7 +267,10 @@ describe("@odo-bike/web shell", () => {
       ).toBe(false);
     });
 
-    fireEvent.click(screen.getByRole("radio", { name: "Quiet" }));
+    const generateSection = screen.getByLabelText("Generate ritual");
+    fireEvent.click(
+      within(generateSection).getByRole("radio", { name: "Quiet" }),
+    );
     fireEvent.click(screen.getByRole("button", { name: "Generate" }));
 
     await waitFor(() => {
@@ -260,11 +351,11 @@ describe("@odo-bike/web shell", () => {
     });
   });
 
-  it("exports from Preview via persist-first GPX sheet and keeps the Route", async () => {
+  it("exports GPX from Preview and library through the same Export sheet", async () => {
     const syncStore = createMemoryRiderSyncStore({ riderId: "rider-1" });
     const createObjectURL = vi
       .spyOn(URL, "createObjectURL")
-      .mockReturnValue("blob:gpx");
+      .mockReturnValue("blob:odo-gpx");
     const revokeObjectURL = vi
       .spyOn(URL, "revokeObjectURL")
       .mockImplementation(() => undefined);
@@ -294,46 +385,200 @@ describe("@odo-bike/web shell", () => {
 
     const saveSection = screen.getByLabelText("Save Preview as Route");
     fireEvent.change(within(saveSection).getByLabelText("Route name"), {
-      target: { value: "Export me" },
+      target: { value: "Export Scenic" },
     });
     fireEvent.click(within(saveSection).getByRole("button", { name: "Export" }));
 
-    await waitFor(async () => {
-      const routes = await syncStore.listRoutes();
-      expect(routes).toHaveLength(1);
-      expect(routes[0]?.name).toBe("Export me");
-      expect(routes[0]?.lastExportKind).toBeNull();
-    });
-
-    const sheet = await screen.findByRole("dialog", { name: "Export Route" });
-    expect(within(sheet).getByText(/No Connection required/i)).toBeTruthy();
+    const sheet = await screen.findByRole("dialog", { name: "Export" });
     expect(
-      within(sheet).getByText(/Deep Strava or Garmin publish is not/i),
+      within(sheet).getByText(/no Connection required for GPX/i),
     ).toBeTruthy();
+    expect(within(sheet).getByText(/Import to Strava/i)).toBeTruthy();
+    expect(within(sheet).queryByText(/Send to Garmin Connect/i)).toBeNull();
+    fireEvent.click(within(sheet).getByRole("button", { name: "Download GPX" }));
 
-    fireEvent.click(within(sheet).getByRole("button", { name: "Cancel" }));
     await waitFor(() => {
-      expect(screen.queryByRole("dialog", { name: "Export Route" })).toBeNull();
+      expect(screen.queryByRole("dialog", { name: "Export" })).toBeNull();
+      expect(screen.getByText(/Exported “Export Scenic” as GPX/)).toBeTruthy();
     });
-    expect((await syncStore.listRoutes())[0]?.name).toBe("Export me");
+
+    const afterPreview = await syncStore.listRoutes();
+    expect(afterPreview).toHaveLength(1);
+    expect(afterPreview[0]).toMatchObject({
+      name: "Export Scenic",
+      lastExportKind: "gpx",
+    });
+    expect(afterPreview[0]?.lastExportedAt).toBeTruthy();
+    expect(createObjectURL).toHaveBeenCalled();
+    expect(revokeObjectURL).toHaveBeenCalled();
 
     const library = screen.getByLabelText("Route library");
     fireEvent.click(within(library).getByRole("button", { name: "Export" }));
-    const sheetAgain = await screen.findByRole("dialog", { name: "Export Route" });
-    fireEvent.click(within(sheetAgain).getByRole("button", { name: "Download GPX" }));
+    const librarySheet = await screen.findByRole("dialog", { name: "Export" });
+    expect(within(librarySheet).getByText(/Export Scenic/)).toBeTruthy();
+    expect(
+      within(librarySheet).getByText(/no Connection required for GPX/i),
+    ).toBeTruthy();
+    fireEvent.click(
+      within(librarySheet).getByRole("button", { name: "Download GPX" }),
+    );
 
-    await waitFor(async () => {
-      const routes = await syncStore.listRoutes();
-      expect(routes).toHaveLength(1);
-      expect(routes[0]?.name).toBe("Export me");
-      expect(routes[0]?.lastExportKind).toBe("gpx");
-      expect(routes[0]?.lastExportedAt).toBeTruthy();
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog", { name: "Export" })).toBeNull();
+    });
+    const afterLibrary = await syncStore.listRoutes();
+    expect(afterLibrary).toHaveLength(1);
+    expect(afterLibrary[0]?.lastExportKind).toBe("gpx");
+  });
+
+  it("does not persist a Route when Export is canceled before Download GPX", async () => {
+    const syncStore = createMemoryRiderSyncStore({ riderId: "rider-1" });
+
+    render(
+      <AuthProvider
+        accountAuth={createMemoryAuthSession({
+          session: { accountId: "rider-1", email: "rider@odo.bike" },
+          accessToken: "token",
+        })}
+      >
+        <AppShell syncStore={syncStore} />
+      </AuthProvider>,
+    );
+
+    await waitFor(() => {
+      expect(
+        (screen.getByRole("button", { name: "Generate" }) as HTMLButtonElement)
+          .disabled,
+      ).toBe(false);
     });
 
-    expect(createObjectURL).toHaveBeenCalled();
-    expect(revokeObjectURL).toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Generate" }));
+    await waitFor(() => {
+      expect(screen.getByLabelText("Save Preview as Route")).toBeTruthy();
+    });
+
+    fireEvent.click(
+      within(screen.getByLabelText("Save Preview as Route")).getByRole(
+        "button",
+        { name: "Export" },
+      ),
+    );
+    const sheet = await screen.findByRole("dialog", { name: "Export" });
+    fireEvent.click(within(sheet).getByRole("button", { name: "Cancel" }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog", { name: "Export" })).toBeNull();
+    });
+    expect(await syncStore.listRoutes()).toEqual([]);
+  });
+
+  it("orders Export sheet GPX → Garmin when connected → Strava and manages Garmin Connection", async () => {
+    const syncStore = createMemoryRiderSyncStore({ riderId: "rider-1" });
+    vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:odo-gpx");
+    vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => undefined);
+    const open = vi.fn();
+    vi.stubGlobal("open", open);
+
+    render(
+      <AuthProvider
+        accountAuth={createMemoryAuthSession({
+          session: { accountId: "rider-1", email: "rider@odo.bike" },
+          accessToken: "token",
+        })}
+      >
+        <AppShell syncStore={syncStore} />
+      </AuthProvider>,
+    );
+
+    await waitFor(() => {
+      expect(
+        (screen.getByRole("button", { name: "Generate" }) as HTMLButtonElement)
+          .disabled,
+      ).toBe(false);
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Generate" }));
+    await waitFor(() => {
+      expect(screen.getByLabelText("Save Preview as Route")).toBeTruthy();
+    });
+
+    const connections = screen.getByLabelText("Connections");
+    fireEvent.click(
+      within(connections).getByRole("button", { name: "Connect Garmin" }),
+    );
+    await waitFor(() => {
+      expect(
+        within(connections).getByRole("button", { name: "Disconnect Garmin" }),
+      ).toBeTruthy();
+    });
+
+    fireEvent.click(
+      within(screen.getByLabelText("Save Preview as Route")).getByRole(
+        "button",
+        { name: "Export" },
+      ),
+    );
+
+    const sheet = await screen.findByRole("dialog", { name: "Export" });
+    const options = within(sheet).getByLabelText("Export options");
+    const items = within(options).getAllByRole("listitem");
+    expect(items).toHaveLength(3);
+    expect(items[0]?.textContent).toMatch(/Download GPX/);
+    expect(items[1]?.textContent).toMatch(/Send to Garmin Connect/);
+    expect(items[2]?.textContent).toMatch(/Import to Strava/);
+    expect(items[2]?.textContent?.toLowerCase()).not.toMatch(
+      /oauth|activity upload|api route/,
+    );
     expect(
-      screen.getByText(/Exported “Export me” as GPX/i),
+      within(items[1] as HTMLElement).getByRole("button", {
+        name: "Unavailable",
+      }),
     ).toBeTruthy();
+
+    fireEvent.click(
+      within(items[0] as HTMLElement).getByRole("button", {
+        name: "Download GPX",
+      }),
+    );
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog", { name: "Export" })).toBeNull();
+    });
+    expect(await syncStore.listRoutes()).toEqual([
+      expect.objectContaining({ lastExportKind: "gpx" }),
+    ]);
+
+    const library = screen.getByLabelText("Route library");
+    fireEvent.click(within(library).getByRole("button", { name: "Export" }));
+    const librarySheet = await screen.findByRole("dialog", { name: "Export" });
+    const libraryItems = within(
+      within(librarySheet).getByLabelText("Export options"),
+    ).getAllByRole("listitem");
+    fireEvent.click(
+      within(libraryItems[2] as HTMLElement).getByRole("button", {
+        name: "Continue",
+      }),
+    );
+    await waitFor(() => {
+      expect(open).toHaveBeenCalledWith(
+        expect.stringContaining("strava.com"),
+        "_blank",
+        "noopener,noreferrer",
+      );
+    });
+    await waitFor(async () => {
+      expect(await syncStore.listRoutes()).toEqual([
+        expect.objectContaining({ lastExportKind: "strava_guided" }),
+      ]);
+    });
+
+    fireEvent.click(
+      within(connections).getByRole("button", { name: "Disconnect Garmin" }),
+    );
+    await waitFor(() => {
+      expect(
+        within(connections).getByRole("button", { name: "Connect Garmin" }),
+      ).toBeTruthy();
+    });
+    expect(await syncStore.listConnections()).toEqual([]);
   });
 });

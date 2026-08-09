@@ -57,7 +57,7 @@ export const syncContractNotes = {
   accountRider:
     "Account is auth.users; Rider is public.riders with the same id (1:1). ensureRider returns both ids equal.",
   export:
-    "Every Export persists an odo Route first (create from Preview or reuse library), then emits GPX. Connection is never required for GPX. lastExportedAt / lastExportKind=gpx are written after the artifact is built; cancel/fail after persist must not delete the Route.",
+    "Export persists an odo Route first (create from Preview or reuse library), then marks lastExportedAt/lastExportKind. Cancel or GPX failure must not delete the Route.",
   migrate:
     "iOS try-before keeps Preferences and saved Routes on-device. On first Account signup, clients migrate that local state through RiderSyncStore; no anonymous cloud sync.",
 } as const;
