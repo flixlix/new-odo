@@ -83,12 +83,17 @@ export function AppShell({ preferencesStore }: AppShellProps = {}) {
   const start = DOGFOOD_START;
 
   const riderId = auth.rider?.id ?? null;
+  const supabaseUrl = config.supabaseUrl;
+  const supabaseAnonKey = config.supabaseAnonKey;
   const store = useMemo(() => {
     if (preferencesStore) {
       return preferencesStore;
     }
     if (riderId && auth.configured) {
-      const client = createConfiguredSupabaseClient(config);
+      const client = createConfiguredSupabaseClient({
+        supabaseUrl,
+        supabaseAnonKey,
+      });
       return client
         ? createSupabasePreferencesStore(client, riderId)
         : createMemoryPreferencesStore(riderId);
@@ -98,8 +103,8 @@ export function AppShell({ preferencesStore }: AppShellProps = {}) {
     preferencesStore,
     riderId,
     auth.configured,
-    config.supabaseUrl,
-    config.supabaseAnonKey,
+    supabaseUrl,
+    supabaseAnonKey,
   ]);
 
   useEffect(() => {
