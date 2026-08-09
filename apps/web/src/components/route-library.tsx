@@ -154,9 +154,6 @@ export function RouteLibrary({
                     <p className="font-mono text-xs text-muted-foreground">
                       {route.mood} · {route.creationKind} ·{" "}
                       {new Date(route.updatedAt).toLocaleString()}
-                      {route.lastExportKind
-                        ? ` · exported ${route.lastExportKind}`
-                        : ""}
                     </p>
                   </>
                 )}
@@ -195,17 +192,6 @@ export function RouteLibrary({
                   }}
                 >
                   Rename
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="secondary"
-                  disabled={busy}
-                  onClick={() => {
-                    onExport(route);
-                  }}
-                >
-                  Export
                 </Button>
                 <Button
                   type="button"
