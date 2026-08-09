@@ -57,8 +57,8 @@ export function ExportSheet({
         )}
 
         <p className="text-xs text-muted-foreground">
-          Export saves the Route to your library first, then offers GPX. Cancel
-          keeps any already-saved Route.
+          Download GPX saves the Route to your library first (when needed), then
+          downloads the file. If download fails after save, the Route stays.
         </p>
 
         {error ? (

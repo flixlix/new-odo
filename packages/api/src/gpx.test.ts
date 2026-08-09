@@ -17,6 +17,7 @@ describe("toGpx", () => {
     });
 
     expect(gpx).toContain("<name>Carnaxide loop</name>");
+    expect(gpx).toContain("<desc>Start 38.72, -9.24</desc>");
     expect(gpx).toContain('<trkpt lat="38.72" lon="-9.24">');
     expect(gpx).toContain("<ele>40.0</ele>");
     expect(gpx).toContain('<trkpt lat="38.73" lon="-9.23">');

@@ -32,6 +32,7 @@ export function toGpx(input: GpxRouteInput): string {
 <gpx version="1.1" creator="odo" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata>
     <name>${escapeXml(input.name)}</name>
+    <desc>Start ${input.start.latitude}, ${input.start.longitude}</desc>
   </metadata>
   <trk>
     <name>${escapeXml(input.name)}</name>
