@@ -99,6 +99,46 @@ beforeEach(() => {
   );
 });
 
+function renderSignedIn(options?: {
+  syncStore?: ReturnType<typeof createMemoryRiderSyncStore>;
+  preferencesStore?: ReturnType<typeof createMemoryPreferencesStore>;
+}) {
+  return render(
+    <AuthProvider
+      accountAuth={createMemoryAuthSession({
+        session: { accountId: "rider-1", email: "rider@odo.bike" },
+        accessToken: "token",
+      })}
+    >
+      <AppShell
+        syncStore={options?.syncStore}
+        preferencesStore={
+          options?.preferencesStore ?? createMemoryPreferencesStore("rider-1")
+        }
+      />
+    </AuthProvider>,
+  );
+}
+
+async function waitForGenerateReady() {
+  await waitFor(() => {
+    expect(
+      (screen.getByRole("button", { name: "Generate" }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(false);
+  });
+}
+
+async function openPreferences() {
+  fireEvent.click(screen.getByRole("button", { name: "Preferences" }));
+  return screen.findByRole("dialog", { name: "Preferences" });
+}
+
+async function openSecondary(name: "Library" | "Connections" | "Account") {
+  fireEvent.click(screen.getByRole("button", { name: name }));
+  return screen.findByLabelText(`${name} surface`);
+}
+
 describe("@odo-bike/web shell", () => {
   it("exports a bootable AppShell component", () => {
     expect(typeof AppShell).toBe("function");
@@ -120,28 +160,114 @@ describe("@odo-bike/web shell", () => {
     expect(screen.getByRole("region", { name: "Sign in to odo" })).toBeTruthy();
   });
 
-  it("runs Mood → Generate → Preview with path stats when signed in", async () => {
-    const preferencesStore = createMemoryPreferencesStore("rider-1");
+  it("composes control deck chrome: ritual rail, preview plane, and shell ghosts", async () => {
+    renderSignedIn();
+    await waitForGenerateReady();
+
+    expect(screen.getByLabelText("Ritual rail")).toBeTruthy();
+    expect(screen.getByLabelText("Preview plane")).toBeTruthy();
+    expect(screen.getByLabelText("Generate ritual")).toBeTruthy();
+    const chrome = screen.getByLabelText("Shell chrome");
+    expect(within(chrome).getByRole("button", { name: "Preferences" })).toBeTruthy();
+    expect(within(chrome).getByRole("button", { name: "Library" })).toBeTruthy();
+    expect(within(chrome).getByRole("button", { name: "Connections" })).toBeTruthy();
+    expect(within(chrome).getByRole("button", { name: "Account" })).toBeTruthy();
+    expect(
+      screen.queryByRole("button", { name: "Sign out" }),
+    ).toBeNull();
+    expect(
+      screen.getByText("Generate a loop back to Start"),
+    ).toBeTruthy();
+    expect(screen.queryByRole("dialog", { name: "Preferences" })).toBeNull();
+  });
+
+  it("opens Preferences as a modal from the rail ghost and blocks Generate while open", async () => {
+    renderSignedIn();
+    await waitForGenerateReady();
+
+    const dialog = await openPreferences();
+    expect(within(dialog).getByRole("button", { name: "Save Preferences" })).toBeTruthy();
+    expect(
+      (screen.getByRole("button", { name: "Generate" }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(true);
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog", { name: "Preferences" })).toBeNull();
+    });
+    expect(
+      (screen.getByRole("button", { name: "Generate" }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(false);
+  });
+
+  it("replaces the Preview plane with one secondary at a time and returns via Back", async () => {
+    renderSignedIn({
+      syncStore: createMemoryRiderSyncStore({ riderId: "rider-1" }),
+    });
+    await waitForGenerateReady();
+
+    expect(screen.getByLabelText("Preview map")).toBeTruthy();
+    await openSecondary("Library");
+    expect(screen.getByLabelText("Route library")).toBeTruthy();
+    expect(screen.queryByLabelText("Preview map")).toBeNull();
+    expect(screen.queryByLabelText("Connections")).toBeNull();
+
+    const generate = screen.getByLabelText("Generate ritual");
+    expect(generate.hasAttribute("inert")).toBe(true);
+    expect(
+      (screen.getByRole("button", { name: "Generate" }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(true);
+
+    await openSecondary("Connections");
+    expect(screen.getByLabelText("Connections")).toBeTruthy();
+    expect(screen.queryByLabelText("Route library")).toBeNull();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Back to Generate" }),
+    );
+    await waitFor(() => {
+      expect(screen.getByLabelText("Preview map")).toBeTruthy();
+      expect(screen.queryByLabelText("Connections")).toBeNull();
+    });
+    expect(
+      (screen.getByRole("button", { name: "Generate" }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(false);
+  });
+
+  it("puts Sign out on the Account surface", async () => {
+    const accountAuth = createMemoryAuthSession({
+      session: { accountId: "rider-1", email: "rider@odo.bike" },
+      accessToken: "token",
+    });
+    const signOut = vi.spyOn(accountAuth, "signOut");
     render(
-      <AuthProvider
-        accountAuth={createMemoryAuthSession({
-          session: { accountId: "rider-1", email: "rider@odo.bike" },
-          accessToken: "token",
-        })}
-      >
-        <AppShell preferencesStore={preferencesStore} />
+      <AuthProvider accountAuth={accountAuth}>
+        <AppShell preferencesStore={createMemoryPreferencesStore("rider-1")} />
       </AuthProvider>,
     );
+    await waitForGenerateReady();
 
+    await openSecondary("Account");
+    expect(screen.getByText(/rider@odo.bike/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
     await waitFor(() => {
-      expect(
-        (screen.getByRole("button", { name: "Generate" }) as HTMLButtonElement)
-          .disabled,
-      ).toBe(false);
+      expect(signOut).toHaveBeenCalled();
     });
+  });
 
-    expect(screen.getAllByRole("radiogroup", { name: "Mood" }).length).toBeGreaterThan(0);
-    fireEvent.click(screen.getAllByRole("radio", { name: "Hills" })[1]!);
+  it("runs Mood → Generate → Preview with path stats when signed in", async () => {
+    renderSignedIn();
+    await waitForGenerateReady();
+
+    const generateSection = screen.getByLabelText("Generate ritual");
+    expect(
+      within(generateSection).getByRole("radiogroup", { name: "Mood" }),
+    ).toBeTruthy();
+    fireEvent.click(within(generateSection).getByRole("radio", { name: "Hills" }));
     fireEvent.click(screen.getByRole("button", { name: "Generate" }));
 
     await waitFor(() => {
@@ -153,6 +279,7 @@ describe("@odo-bike/web shell", () => {
 
     expect(screen.getByRole("region", { name: "About map data" })).toBeTruthy();
     expect(fetch).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText("Generate a loop back to Start")).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Generate" }));
     await waitFor(() => {
@@ -164,24 +291,10 @@ describe("@odo-bike/web shell", () => {
 
   it("lets Preferences drive Generate and keeps Preview overrides local", async () => {
     const preferencesStore = createMemoryPreferencesStore("rider-1");
-    render(
-      <AuthProvider
-        accountAuth={createMemoryAuthSession({
-          session: { accountId: "rider-1", email: "rider@odo.bike" },
-          accessToken: "token",
-        })}
-      >
-        <AppShell preferencesStore={preferencesStore} />
-      </AuthProvider>,
-    );
+    renderSignedIn({ preferencesStore });
+    await waitForGenerateReady();
 
-    await waitFor(() => {
-      expect(
-        screen.getByRole("button", { name: "Save Preferences" }),
-      ).toBeTruthy();
-    });
-
-    const preferences = screen.getByLabelText("Preferences");
+    const preferences = await openPreferences();
     fireEvent.click(
       Array.from(preferences.querySelectorAll('[role="radio"]')).find(
         (el) => el.textContent === "Quiet",
@@ -197,7 +310,9 @@ describe("@odo-bike/web shell", () => {
         (el) => el.textContent === "Gravel",
       )!,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Save Preferences" }));
+    fireEvent.click(
+      within(preferences).getByRole("button", { name: "Save Preferences" }),
+    );
 
     await waitFor(async () => {
       await expect(preferencesStore.getPreferences()).resolves.toMatchObject({
@@ -205,6 +320,7 @@ describe("@odo-bike/web shell", () => {
         distanceMode: "Short",
         bikeStyle: "Gravel",
       });
+      expect(screen.queryByRole("dialog", { name: "Preferences" })).toBeNull();
     });
 
     fireEvent.click(screen.getByRole("button", { name: "Generate" }));
@@ -231,6 +347,38 @@ describe("@odo-bike/web shell", () => {
     });
   });
 
+  it("discards Preferences dialog edits on Cancel without reseeding ritual", async () => {
+    const preferencesStore = createMemoryPreferencesStore("rider-1");
+    renderSignedIn({ preferencesStore });
+    await waitForGenerateReady();
+
+    const generateSection = screen.getByLabelText("Generate ritual");
+    const scenicBefore = within(generateSection).getByRole("radio", {
+      name: "Scenic",
+    });
+    expect(scenicBefore.getAttribute("aria-checked")).toBe("true");
+
+    const preferences = await openPreferences();
+    fireEvent.click(
+      Array.from(preferences.querySelectorAll('[role="radio"]')).find(
+        (el) => el.textContent === "Hills",
+      )!,
+    );
+    fireEvent.click(within(preferences).getByRole("button", { name: "Cancel" }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog", { name: "Preferences" })).toBeNull();
+    });
+    await expect(preferencesStore.getPreferences()).resolves.toMatchObject({
+      defaultMood: "Scenic",
+    });
+    expect(
+      within(generateSection)
+        .getByRole("radio", { name: "Scenic" })
+        .getAttribute("aria-checked"),
+    ).toBe("true");
+  });
+
   it("saves Preview as Route and manages library favorite, filter, rename, delete", async () => {
     const syncStore = createMemoryRiderSyncStore({ riderId: "rider-1" });
     const focusListeners = new Set<EventListener>();
@@ -249,23 +397,8 @@ describe("@odo-bike/web shell", () => {
       return originalRemove(type, listener as EventListener, options);
     });
 
-    render(
-      <AuthProvider
-        accountAuth={createMemoryAuthSession({
-          session: { accountId: "rider-1", email: "rider@odo.bike" },
-          accessToken: "token",
-        })}
-      >
-        <AppShell syncStore={syncStore} />
-      </AuthProvider>,
-    );
-
-    await waitFor(() => {
-      expect(
-        (screen.getByRole("button", { name: "Generate" }) as HTMLButtonElement)
-          .disabled,
-      ).toBe(false);
-    });
+    renderSignedIn({ syncStore });
+    await waitForGenerateReady();
 
     const generateSection = screen.getByLabelText("Generate ritual");
     fireEvent.click(
@@ -282,6 +415,7 @@ describe("@odo-bike/web shell", () => {
     fireEvent.change(nameInput, { target: { value: "Lisbon Quiet" } });
     fireEvent.click(within(saveSection).getByRole("button", { name: "Save Route" }));
 
+    await openSecondary("Library");
     const library = await screen.findByLabelText("Route library");
     await waitFor(() => {
       expect(within(library).getByText("Lisbon Quiet")).toBeTruthy();
@@ -360,23 +494,8 @@ describe("@odo-bike/web shell", () => {
       .spyOn(URL, "revokeObjectURL")
       .mockImplementation(() => undefined);
 
-    render(
-      <AuthProvider
-        accountAuth={createMemoryAuthSession({
-          session: { accountId: "rider-1", email: "rider@odo.bike" },
-          accessToken: "token",
-        })}
-      >
-        <AppShell syncStore={syncStore} />
-      </AuthProvider>,
-    );
-
-    await waitFor(() => {
-      expect(
-        (screen.getByRole("button", { name: "Generate" }) as HTMLButtonElement)
-          .disabled,
-      ).toBe(false);
-    });
+    renderSignedIn({ syncStore });
+    await waitForGenerateReady();
 
     fireEvent.click(screen.getByRole("button", { name: "Generate" }));
     await waitFor(() => {
@@ -412,6 +531,7 @@ describe("@odo-bike/web shell", () => {
     expect(createObjectURL).toHaveBeenCalled();
     expect(revokeObjectURL).toHaveBeenCalled();
 
+    await openSecondary("Library");
     const library = screen.getByLabelText("Route library");
     fireEvent.click(within(library).getByRole("button", { name: "Export" }));
     const librarySheet = await screen.findByRole("dialog", { name: "Export" });
@@ -433,24 +553,8 @@ describe("@odo-bike/web shell", () => {
 
   it("does not persist a Route when Export is canceled before Download GPX", async () => {
     const syncStore = createMemoryRiderSyncStore({ riderId: "rider-1" });
-
-    render(
-      <AuthProvider
-        accountAuth={createMemoryAuthSession({
-          session: { accountId: "rider-1", email: "rider@odo.bike" },
-          accessToken: "token",
-        })}
-      >
-        <AppShell syncStore={syncStore} />
-      </AuthProvider>,
-    );
-
-    await waitFor(() => {
-      expect(
-        (screen.getByRole("button", { name: "Generate" }) as HTMLButtonElement)
-          .disabled,
-      ).toBe(false);
-    });
+    renderSignedIn({ syncStore });
+    await waitForGenerateReady();
 
     fireEvent.click(screen.getByRole("button", { name: "Generate" }));
     await waitFor(() => {
@@ -479,29 +583,15 @@ describe("@odo-bike/web shell", () => {
     const open = vi.fn();
     vi.stubGlobal("open", open);
 
-    render(
-      <AuthProvider
-        accountAuth={createMemoryAuthSession({
-          session: { accountId: "rider-1", email: "rider@odo.bike" },
-          accessToken: "token",
-        })}
-      >
-        <AppShell syncStore={syncStore} />
-      </AuthProvider>,
-    );
-
-    await waitFor(() => {
-      expect(
-        (screen.getByRole("button", { name: "Generate" }) as HTMLButtonElement)
-          .disabled,
-      ).toBe(false);
-    });
+    renderSignedIn({ syncStore });
+    await waitForGenerateReady();
 
     fireEvent.click(screen.getByRole("button", { name: "Generate" }));
     await waitFor(() => {
       expect(screen.getByLabelText("Save Preview as Route")).toBeTruthy();
     });
 
+    await openSecondary("Connections");
     const connections = screen.getByLabelText("Connections");
     fireEvent.click(
       within(connections).getByRole("button", { name: "Connect Garmin" }),
@@ -510,6 +600,11 @@ describe("@odo-bike/web shell", () => {
       expect(
         within(connections).getByRole("button", { name: "Disconnect Garmin" }),
       ).toBeTruthy();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Back to Generate" }));
+    await waitFor(() => {
+      expect(screen.getByLabelText("Save Preview as Route")).toBeTruthy();
     });
 
     fireEvent.click(
@@ -547,6 +642,7 @@ describe("@odo-bike/web shell", () => {
       expect.objectContaining({ lastExportKind: "gpx" }),
     ]);
 
+    await openSecondary("Library");
     const library = screen.getByLabelText("Route library");
     fireEvent.click(within(library).getByRole("button", { name: "Export" }));
     const librarySheet = await screen.findByRole("dialog", { name: "Export" });
@@ -571,12 +667,18 @@ describe("@odo-bike/web shell", () => {
       ]);
     });
 
+    fireEvent.click(screen.getByRole("button", { name: "Connections" }));
+    const connectionsAgain = await screen.findByLabelText("Connections");
     fireEvent.click(
-      within(connections).getByRole("button", { name: "Disconnect Garmin" }),
+      within(connectionsAgain).getByRole("button", {
+        name: "Disconnect Garmin",
+      }),
     );
     await waitFor(() => {
       expect(
-        within(connections).getByRole("button", { name: "Connect Garmin" }),
+        within(connectionsAgain).getByRole("button", {
+          name: "Connect Garmin",
+        }),
       ).toBeTruthy();
     });
     expect(await syncStore.listConnections()).toEqual([]);

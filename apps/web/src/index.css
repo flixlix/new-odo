@@ -44,3 +44,125 @@
     cursor: pointer;
   }
 }
+
+@layer components {
+  .control-deck {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    min-height: 100vh;
+  }
+
+  .ritual-rail {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    padding: 1.5rem 1.25rem;
+    background: color-mix(in oklab, var(--card) 88%, transparent);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .preview-plane {
+    position: relative;
+    flex: 1;
+    min-height: 50vh;
+    background: var(--background);
+  }
+
+  .preview-plane-stage {
+    position: relative;
+    min-height: min(70vh, 520px);
+  }
+
+  .preview-plane-map {
+    height: min(70vh, 520px);
+    width: 100%;
+    overflow: hidden;
+  }
+
+  .preview-plane-overlays {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 1rem 1.25rem 1.5rem;
+    background: linear-gradient(
+      180deg,
+      transparent,
+      color-mix(in oklab, var(--background) 92%, transparent) 28%
+    );
+  }
+
+  .place-waiting-cue {
+    position: absolute;
+    left: 1.25rem;
+    right: 1.25rem;
+    bottom: 1.25rem;
+    z-index: 2;
+    max-width: 22rem;
+    margin: 0;
+    padding: 0.85rem 1rem;
+    font-size: 0.95rem;
+    line-height: 1.35;
+    color: var(--foreground);
+    background: color-mix(in oklab, var(--background) 88%, transparent);
+    border: 1px solid var(--border);
+  }
+
+  .preview-plane-about {
+    padding: 1rem 1.25rem 1.5rem;
+  }
+
+  @media (min-width: 860px) {
+    .control-deck {
+      display: grid;
+      grid-template-columns: minmax(260px, 300px) minmax(0, 1fr);
+      gap: 0;
+      height: 100vh;
+      min-height: 100vh;
+      overflow: hidden;
+    }
+
+    .ritual-rail {
+      height: 100%;
+      overflow-y: auto;
+      border-bottom: 0;
+      border-right: 1px solid var(--border);
+    }
+
+    .preview-plane {
+      height: 100%;
+      min-height: 0;
+      overflow-y: auto;
+    }
+
+    .preview-plane-stage {
+      position: sticky;
+      top: 0;
+      min-height: 100%;
+      height: 100%;
+    }
+
+    .preview-plane-map {
+      position: absolute;
+      inset: 0;
+      height: 100%;
+      min-height: 100%;
+      border: 0;
+      border-radius: 0;
+    }
+
+    .preview-plane-overlays {
+      padding: 1.25rem 1.5rem 1.5rem;
+    }
+
+    .place-waiting-cue {
+      bottom: 2rem;
+      left: 2rem;
+    }
+  }
+}

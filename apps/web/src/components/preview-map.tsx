@@ -13,6 +13,7 @@ import { getWebConfig } from "../lib/config";
 export type PreviewMapProps = {
   geometry: GeoJsonLineString | null;
   start: Start | null;
+  className?: string;
 };
 
 const PATH_SOURCE = "preview-path";
@@ -62,7 +63,7 @@ function paintPath(map: MapLibreMap, geometry: GeoJsonLineString) {
   return true;
 }
 
-export function PreviewMap({ geometry, start }: PreviewMapProps) {
+export function PreviewMap({ geometry, start, className }: PreviewMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const sourceReady = useRef(false);
@@ -146,7 +147,10 @@ export function PreviewMap({ geometry, start }: PreviewMapProps) {
   return (
     <div
       ref={containerRef}
-      className="h-[420px] w-full overflow-hidden rounded-md border border-border"
+      className={
+        className ??
+        "h-[420px] w-full overflow-hidden rounded-md border border-border"
+      }
       aria-label="Preview map"
     />
   );
