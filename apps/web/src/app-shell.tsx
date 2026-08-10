@@ -542,10 +542,10 @@ export function AppShell({
     setSecondarySurface(null);
   }
 
-  const chromeGhost = (
+  function shellChromeButton(
     name: string,
     surface: SecondarySurfaceId | "preferences",
-  ) => {
+  ) {
     const pressed =
       surface === "preferences"
         ? preferencesOpen
@@ -568,7 +568,7 @@ export function AppShell({
         {name}
       </Button>
     );
-  };
+  }
 
   return (
     <main className="min-h-screen bg-[radial-gradient(circle_at_top_left,var(--secondary),transparent_42%),linear-gradient(180deg,var(--background),var(--card))]">
@@ -660,21 +660,16 @@ export function AppShell({
               className="flex flex-wrap gap-1"
               aria-label="Shell chrome"
             >
-              {chromeGhost("Preferences", "preferences")}
-              {canUseLibrary ? chromeGhost("Library", "library") : null}
-              {canUseLibrary ? chromeGhost("Connections", "connections") : null}
-              {chromeGhost("Account", "account")}
+              {shellChromeButton("Preferences", "preferences")}
+              {canUseLibrary ? shellChromeButton("Library", "library") : null}
+              {canUseLibrary
+                ? shellChromeButton("Connections", "connections")
+                : null}
+              {shellChromeButton("Account", "account")}
             </nav>
           </aside>
 
-          <div
-            className={
-              secondarySurface
-                ? "preview-plane preview-plane--secondary"
-                : "preview-plane"
-            }
-            aria-label="Preview plane"
-          >
+          <div className="preview-plane" aria-label="Preview plane">
             {secondarySurface === "library" && canUseLibrary ? (
               <SecondarySurface title="Library" onBack={closeSecondary}>
                 <RouteLibrary
@@ -741,96 +736,98 @@ export function AppShell({
 
             {secondarySurface === null ? (
               <>
-                <PreviewMap
-                  geometry={preview?.geometry ?? null}
-                  start={start}
-                  className="preview-plane-map"
-                />
-                {!preview ? (
-                  <p className="place-waiting-cue" role="status">
-                    Generate a loop back to Start
-                  </p>
-                ) : null}
-                {preview && localPreview ? (
-                  <div className="preview-plane-overlays">
-                    {preview.softDegradeReason ? (
-                      <p className="text-sm text-foreground" role="status">
-                        {preview.softDegradeReason}
-                      </p>
-                    ) : null}
-                    <dl
-                      className="grid grid-cols-3 gap-4 font-mono text-sm"
-                      aria-label="Preview stats"
-                    >
-                      <div>
-                        <dt className="text-muted-foreground">Distance</dt>
-                        <dd className="mt-1 text-foreground">
-                          {formatKm(preview.distanceMeters)}
-                        </dd>
-                      </div>
-                      <div>
-                        <dt className="text-muted-foreground">Climb</dt>
-                        <dd className="mt-1 text-foreground">
-                          {formatClimb(preview.climbMeters)}
-                        </dd>
-                      </div>
-                      <div>
-                        <dt className="text-muted-foreground">Time</dt>
-                        <dd className="mt-1 text-foreground">
-                          {formatDuration(preview.durationSeconds)}
-                        </dd>
-                      </div>
-                    </dl>
-                    {canUseLibrary ? (
-                      <section
-                        className="flex flex-wrap items-end gap-3"
-                        aria-label="Save Preview as Route"
+                <div className="preview-plane-stage">
+                  <PreviewMap
+                    geometry={preview?.geometry ?? null}
+                    start={start}
+                    className="preview-plane-map"
+                  />
+                  {!preview ? (
+                    <p className="place-waiting-cue" role="status">
+                      Generate a loop back to Start
+                    </p>
+                  ) : null}
+                  {preview && localPreview ? (
+                    <div className="preview-plane-overlays">
+                      {preview.softDegradeReason ? (
+                        <p className="text-sm text-foreground" role="status">
+                          {preview.softDegradeReason}
+                        </p>
+                      ) : null}
+                      <dl
+                        className="grid grid-cols-3 gap-4 font-mono text-sm"
+                        aria-label="Preview stats"
                       >
-                        <label className="flex min-w-56 flex-1 flex-col gap-1 text-sm">
-                          <span className="text-muted-foreground">
-                            Route name
-                          </span>
-                          <input
-                            aria-label="Route name"
-                            className="h-9 rounded-md border border-border bg-background px-3"
-                            value={routeName}
-                            onChange={(event) => {
-                              setRouteName(event.target.value);
+                        <div>
+                          <dt className="text-muted-foreground">Distance</dt>
+                          <dd className="mt-1 text-foreground">
+                            {formatKm(preview.distanceMeters)}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt className="text-muted-foreground">Climb</dt>
+                          <dd className="mt-1 text-foreground">
+                            {formatClimb(preview.climbMeters)}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt className="text-muted-foreground">Time</dt>
+                          <dd className="mt-1 text-foreground">
+                            {formatDuration(preview.durationSeconds)}
+                          </dd>
+                        </div>
+                      </dl>
+                      {canUseLibrary ? (
+                        <section
+                          className="flex flex-wrap items-end gap-3"
+                          aria-label="Save Preview as Route"
+                        >
+                          <label className="flex min-w-56 flex-1 flex-col gap-1 text-sm">
+                            <span className="text-muted-foreground">
+                              Route name
+                            </span>
+                            <input
+                              aria-label="Route name"
+                              className="h-9 rounded-md border border-border bg-background px-3"
+                              value={routeName}
+                              onChange={(event) => {
+                                setRouteName(event.target.value);
+                              }}
+                            />
+                          </label>
+                          <Button
+                            type="button"
+                            disabled={libraryBusy || exportBusy}
+                            onClick={() => {
+                              void onSavePreview();
                             }}
-                          />
-                        </label>
-                        <Button
-                          type="button"
-                          disabled={libraryBusy || exportBusy}
-                          onClick={() => {
-                            void onSavePreview();
-                          }}
-                        >
-                          Save Route
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="secondary"
-                          disabled={libraryBusy || exportBusy}
-                          onClick={openExportFromPreview}
-                        >
-                          Export
-                        </Button>
-                      </section>
-                    ) : null}
-                    {saveMessage ? (
-                      <p className="text-sm text-foreground" role="status">
-                        {saveMessage}
-                      </p>
-                    ) : null}
-                    {libraryError ? (
-                      <p className="text-sm text-destructive" role="alert">
-                        {libraryError}
-                      </p>
-                    ) : null}
-                  </div>
-                ) : null}
-                <div className="p-4">
+                          >
+                            Save Route
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            disabled={libraryBusy || exportBusy}
+                            onClick={openExportFromPreview}
+                          >
+                            Export
+                          </Button>
+                        </section>
+                      ) : null}
+                      {saveMessage ? (
+                        <p className="text-sm text-foreground" role="status">
+                          {saveMessage}
+                        </p>
+                      ) : null}
+                      {libraryError ? (
+                        <p className="text-sm text-destructive" role="alert">
+                          {libraryError}
+                        </p>
+                      ) : null}
+                    </div>
+                  ) : null}
+                </div>
+                <div className="preview-plane-about">
                   <MapAbout />
                 </div>
               </>

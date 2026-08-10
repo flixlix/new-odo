@@ -69,6 +69,11 @@
     background: var(--background);
   }
 
+  .preview-plane-stage {
+    position: relative;
+    min-height: min(70vh, 520px);
+  }
+
   .preview-plane-map {
     height: min(70vh, 520px);
     width: 100%;
@@ -76,10 +81,20 @@
   }
 
   .preview-plane-overlays {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 3;
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
     padding: 1rem 1.25rem 1.5rem;
+    background: linear-gradient(
+      180deg,
+      transparent,
+      color-mix(in oklab, var(--background) 92%, transparent) 28%
+    );
   }
 
   .place-waiting-cue {
@@ -96,6 +111,10 @@
     color: var(--foreground);
     background: color-mix(in oklab, var(--background) 88%, transparent);
     border: 1px solid var(--border);
+  }
+
+  .preview-plane-about {
+    padding: 1rem 1.25rem 1.5rem;
   }
 
   @media (min-width: 860px) {
@@ -121,6 +140,13 @@
       overflow-y: auto;
     }
 
+    .preview-plane-stage {
+      position: sticky;
+      top: 0;
+      min-height: 100%;
+      height: 100%;
+    }
+
     .preview-plane-map {
       position: absolute;
       inset: 0;
@@ -131,21 +157,7 @@
     }
 
     .preview-plane-overlays {
-      position: sticky;
-      top: auto;
-      bottom: 0;
-      z-index: 3;
-      margin-top: auto;
       padding: 1.25rem 1.5rem 1.5rem;
-      background: linear-gradient(
-        180deg,
-        transparent,
-        color-mix(in oklab, var(--background) 92%, transparent) 28%
-      );
-    }
-
-    .preview-plane--secondary .preview-plane-overlays {
-      display: none;
     }
 
     .place-waiting-cue {

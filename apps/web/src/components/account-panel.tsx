@@ -18,13 +18,7 @@ export function AccountPanel({ email, onSignOut }: AccountPanelProps) {
             : "Signed in. Session identity for this Rider."}
         </p>
       </div>
-      <Button
-        type="button"
-        variant="outline"
-        onClick={() => {
-          onSignOut();
-        }}
-      >
+      <Button type="button" variant="outline" onClick={onSignOut}>
         Sign out
       </Button>
     </section>
