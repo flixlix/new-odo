@@ -9,18 +9,25 @@ struct YouView: View {
     @State private var speed: Double?
     @State private var problem: String?
     @State private var leaving = false
+    @State private var placesShowing: Int?
 
     var body: some View {
-        ScrollView {
-            if let rider = odo.rider {
-                VStack(alignment: .leading, spacing: 36) {
-                    Text(learned(from: rider)).foregroundStyle(Palette.textMuted)
-                    group("Your rides") { rides }
-                    group("Route profiles") { profiles }
-                    group("How you ride") { settings(rider) }
-                    group("Account") { account(rider) }
+        ScrollViewReader { page in
+            ScrollView {
+                if let rider = odo.rider {
+                    VStack(alignment: .leading, spacing: 36) {
+                        Text(learned(from: rider)).foregroundStyle(Palette.textMuted)
+                        group("Your rides") { rides }
+                        group("Route profiles") { profiles }
+                        group("How you ride") { settings(rider) }
+                        group("Account") { account(rider) }
+                    }
+                    .padding(20)
                 }
-                .padding(20)
+            }
+            .onChange(of: placesShowing) {
+                guard placesShowing != nil else { return }
+                withAnimation(.smooth(duration: 0.25)) { page.scrollTo(PlaceSearch.field, anchor: .top) }
             }
         }
         .scrollDismissesKeyboard(.interactively)
@@ -159,7 +166,9 @@ struct YouView: View {
             VStack(spacing: 12) {
                 FieldLabel(text: "Your usual start")
                 if let home = rider.home { PlaceTag(label: home.label) }
-                PlaceSearch(near: rider.home?.position, hereLabel: "Home") { send(RiderUpdate(home: $0)) }
+                PlaceSearch(near: rider.home?.position, hereLabel: "Home", showing: $placesShowing) {
+                    send(RiderUpdate(home: $0))
+                }
             }
             Choices("Rider type", options: Options.levels, selection: change(rider.level) { RiderUpdate(level: $0) })
             Choices("Bike", columns: 3, options: Options.bikes, selection: change(rider.bike) { RiderUpdate(bike: $0) })
