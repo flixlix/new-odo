@@ -137,12 +137,7 @@ public struct OdoClient: Sendable {
     // MARK: Places and community
 
     public func places(matching text: String, near: LatLon?) async throws -> [Place] {
-        var query = ["q": text]
-        if let near {
-            query["lat"] = String(format: "%.2f", near.lat)
-            query["lon"] = String(format: "%.2f", near.lon)
-        }
-        return try await get("places", query: query)
+        try await Photon(session: session).places(matching: text, near: near)
     }
 
     public func share(_ photo: PhotoInput) async throws {

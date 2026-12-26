@@ -41,8 +41,8 @@ targets:
         Debug:
           ODO_API_URL: "http://localhost:8787"
         Release:
-          # Set this to the address of the deployed web app, which serves the API as well.
-          ODO_API_URL: "https://odo-web-flixlixs-projects.vercel.app"
+          # The deployed web app, which serves the API as well.
+          ODO_API_URL: "https://app.odo.bike"
     info:
       path: Odo/Info.plist
       properties:

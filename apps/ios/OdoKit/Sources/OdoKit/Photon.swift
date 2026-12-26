@@ -1,0 +1,81 @@
+import Foundation
+
+/// The place search service. The phone asks it directly, as it does not always answer cloud servers.
+/// Its requests carry no token, because it is not part of odo.
+struct Photon: Sendable {
+    private struct Answer: Decodable {
+        var features: [Feature]
+    }
+
+    private struct Feature: Decodable {
+        struct Geometry: Decodable { var coordinates: [Double] }
+        struct Properties: Decodable {
+            var name: String?
+            var street: String?
+            var housenumber: String?
+            var city: String?
+            var county: String?
+            var country: String?
+        }
+        var geometry: Geometry
+        var properties: Properties
+    }
+
+    private static let failure = OdoError(
+        code: .upstream, message: "Place search is not answering. Try again in a moment."
+    )
+
+    var session: URLSession
+
+    func places(matching text: String, near: LatLon?) async throws -> [Place] {
+        let data: Data
+        let response: URLResponse
+        do {
+            (data, response) = try await session.data(for: Self.request(text, near: near))
+        } catch let error as URLError where error.code == .cancelled {
+            throw CancellationError()
+        } catch is URLError {
+            throw Self.failure
+        }
+        guard (response as? HTTPURLResponse)?.statusCode == 200, let places = try? Self.places(from: data) else {
+            throw Self.failure
+        }
+        return places
+    }
+
+    static func request(_ text: String, near: LatLon?) -> URLRequest {
+        var query = [URLQueryItem(name: "limit", value: "6"), URLQueryItem(name: "q", value: text)]
+        if let near {
+            // About a kilometre is enough to sort by, and does not give away where the rider lives.
+            query.append(URLQueryItem(name: "lat", value: Self.coarse(near.lat)))
+            query.append(URLQueryItem(name: "lon", value: Self.coarse(near.lon)))
+        }
+        var request = URLRequest(url: URL(string: "https://photon.komoot.io/api")!.appending(queryItems: query))
+        request.timeoutInterval = 10
+        return request
+    }
+
+    static func places(from data: Data) throws -> [Place] {
+        try JSONDecoder().decode(Answer.self, from: data).features.compactMap(place)
+    }
+
+    private static func coarse(_ degrees: Double) -> String {
+        String(format: "%.2f", locale: Locale(identifier: "en_US_POSIX"), degrees)
+    }
+
+    private static func place(_ feature: Feature) -> Place? {
+        guard feature.geometry.coordinates.count >= 2 else { return nil }
+        let found = feature.properties
+        let address = found.street.map { [$0, found.housenumber].compactMap(\.self).joined(separator: " ") }
+        let parts = [found.name ?? address, found.name == nil ? nil : address, found.city ?? found.county, found.country]
+        var label: [String] = []
+        for part in parts.compactMap(\.self) where !part.isEmpty && !label.contains(part) {
+            label.append(part)
+        }
+        return Place(
+            lat: feature.geometry.coordinates[1],
+            lon: feature.geometry.coordinates[0],
+            label: label.isEmpty ? "Unnamed place" : String(label.joined(separator: ", ").prefix(200))
+        )
+    }
+}
