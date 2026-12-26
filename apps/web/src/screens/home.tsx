@@ -80,6 +80,7 @@ export const Home = (): JSX.Element => {
         frame={route?.track ?? null}
         center={start ?? LAKE_CONSTANCE}
         padding={padding}
+        creditsLift={desk ? 0 : 265}
       />
       <Link
         to="/you"

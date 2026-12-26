@@ -1,6 +1,6 @@
 import { Conditions, Route } from '@odo/contract';
 import type { HazardKind, LatLon, RerouteReason } from '@odo/contract';
-import { guide, sliceTrack } from '@odo/engine';
+import { guide, pointAt, sliceTrack, toLatLon } from '@odo/engine';
 import type { Guidance } from '@odo/engine';
 import { colors } from '@odo/map-style';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -284,7 +284,8 @@ const RideMap = ({
   );
   const markers = useMemo<MapMarker[]>(
     () => [
-      { ...route.start, key: 'home', kind: 'home', label: 'Start' },
+      // Home is where the ride ends. After a reroute it starts wherever the rider was.
+      { ...toLatLon(pointAt(route.track, route.distance)), key: 'home', kind: 'home', label: 'Home' },
       ...route.stops.map((stop) => ({ ...stop, key: stop.label, kind: 'stop' as const })),
       ...(fix === null ? [] : [{ key: 'rider', kind: 'rider' as const, lat: fix.lat, lon: fix.lon }]),
     ],
@@ -299,6 +300,7 @@ const RideMap = ({
       frame={route.track}
       center={route.start}
       follow={fix}
+      creditsLift={165}
     />
   );
 };

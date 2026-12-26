@@ -4,7 +4,7 @@ import { colors } from '@odo/map-style';
 import { useMemo } from 'react';
 import type { JSX, PointerEvent } from 'react';
 
-import { formatKilometres, formatMetres } from '#web/lib/format.ts';
+import { formatMetres } from '#web/lib/format.ts';
 
 const STEEPNESS_COLOR: Readonly<Record<Steepness, string>> = {
   extreme: colors.climbExtreme,
@@ -192,7 +192,8 @@ export const ElevationChart = ({
               className="numbers absolute -translate-x-1/2 text-[11px] text-muted first:translate-x-0"
               style={{ left: `${scale.x(tick)}%` }}
             >
-              {formatKilometres(tick)}
+              {/* Marks can be 200 m apart, so they are not rounded like distances. */}
+              {tick / 1000}
             </span>
           ))}
         </div>

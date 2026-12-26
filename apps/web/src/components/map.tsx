@@ -3,7 +3,7 @@ import type { LatLon, TrackPoint } from '@odo/contract';
 import { bounds } from '@odo/engine';
 import { colors, mapStyle } from '@odo/map-style';
 import type { Feature, FeatureCollection } from 'geojson';
-import { GeoJSONSource, Map as MapLibre, Marker, setWorkerUrl } from 'maplibre-gl';
+import { AttributionControl, GeoJSONSource, Map as MapLibre, Marker, setWorkerUrl } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { useEffect, useRef, useState } from 'react';
 import type { JSX } from 'react';
@@ -40,10 +40,13 @@ type RouteMapProps = {
   readonly padding?: Padding;
   readonly interactive?: boolean;
   readonly follow?: LatLon | null;
+  /** Pixels to lift the map credits by, where something covers the bottom of the map. */
+  readonly creditsLift?: number;
   readonly className?: string;
 };
 
 const SOURCE = 'odo-routes';
+const CREDITS_SHOWN = 5000;
 const NO_PADDING: Padding = { bottom: 32, left: 32, right: 32, top: 32 };
 
 const HOUSE =
@@ -115,6 +118,7 @@ const calm = (): boolean => globalThis.matchMedia('(prefers-reduced-motion: redu
 const useMap = (
   center: LatLon,
   interactive: boolean,
+  creditsLift: number,
 ): { readonly container: React.RefObject<HTMLElement | null>; readonly map: MapLibre | null } => {
   const container = useRef<HTMLElement>(null);
   const first = useRef(center);
@@ -124,7 +128,7 @@ const useMap = (
       return;
     }
     const created = new MapLibre({
-      attributionControl: { compact: true },
+      attributionControl: false,
       center: first.current,
       container: container.current,
       dragRotate: false,
@@ -134,16 +138,31 @@ const useMap = (
       zoom: 12,
     });
     created.touchZoomRotate.disableRotation();
+    created.addControl(
+      new AttributionControl({ compact: true }),
+      creditsLift > 0 ? 'bottom-left' : 'bottom-right',
+    );
+    created
+      .getContainer()
+      .querySelector<HTMLElement>('.maplibregl-ctrl-bottom-left')
+      ?.style.setProperty('bottom', `${creditsLift}px`);
+    // Everyone gets to read the credits, then they fold into their button and free the map.
+    const fold = setTimeout(() => {
+      const credits = created.getContainer().querySelector('.maplibregl-compact-show');
+      credits?.classList.remove('maplibregl-compact-show');
+      credits?.removeAttribute('open');
+    }, CREDITS_SHOWN);
     // Does not wait for tiles, so routes also show on a slow connection.
     created.once('styledata', () => {
       addRouteLayers(created);
       setMap(created);
     });
     return () => {
+      clearTimeout(fold);
       setMap(null);
       created.remove();
     };
-  }, [interactive]);
+  }, [interactive, creditsLift]);
   return { container, map };
 };
 
@@ -156,9 +175,10 @@ export const RouteMap = ({
   padding = NO_PADDING,
   interactive = true,
   follow = null,
+  creditsLift = 0,
   className = '',
 }: RouteMapProps): JSX.Element => {
-  const { container, map } = useMap(center, interactive);
+  const { container, map } = useMap(center, interactive, creditsLift);
   const { top, bottom, left, right } = padding;
 
   useEffect(() => {
