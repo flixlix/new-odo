@@ -2,16 +2,14 @@
 
 :root {
   --primary: #088559;
-  --tint: #ddf1e9;
   --canvas: #f9fffe;
   --ink: #1a1a1a;
-  --muted: #4c5a56;
+  --muted: #56615d;
   --line: #e3eae7;
-  --swift: cubic-bezier(0.23, 1, 0.32, 1);
-  --gutter: max(clamp(20px, 5vw, 80px), env(safe-area-inset-left, 0px));
+  --settle: cubic-bezier(0.19, 1, 0.22, 1);
+  --travel: cubic-bezier(0.645, 0.045, 0.355, 1);
+  --gutter: clamp(20px, 4.2vw, 88px);
   --mono: 'Fira Code Variable', ui-monospace, monospace;
-  /* One stop of the tour. */
-  --stop: 115svh;
   color-scheme: light;
 }
 
@@ -27,16 +25,10 @@ html {
   -webkit-tap-highlight-color: transparent;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  html {
-    scroll-behavior: smooth;
-  }
-}
-
 body {
   overflow-x: clip;
   font:
-    500 18px/1.45 'Satoshi',
+    500 clamp(18px, 1.35vw, 22px) / 1.45 'Satoshi',
     ui-sans-serif,
     system-ui,
     sans-serif;
@@ -47,25 +39,25 @@ h1,
 h2,
 h3 {
   font-weight: 700;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.045em;
+  line-height: 0.94;
   text-wrap: balance;
 }
 
 h1 {
-  font-size: clamp(42px, 6.4vw, 92px);
-  line-height: 1;
+  font-size: clamp(54px, 7.6vw, 148px);
 }
 
 h2 {
-  font-size: clamp(34px, 4.2vw, 60px);
-  line-height: 1.04;
+  font-size: clamp(46px, 7vw, 136px);
 }
 
 p {
   text-wrap: pretty;
 }
 
-ul {
+ul,
+ol {
   padding: 0;
   list-style: none;
 }
@@ -74,1006 +66,893 @@ a {
   color: inherit;
 }
 
+img {
+  display: block;
+}
+
 :focus-visible {
-  outline: 2px solid var(--primary);
+  outline: 3px solid var(--primary);
   outline-offset: 3px;
 }
 
-.defs {
-  position: absolute;
-}
-
 .skip {
-  position: fixed;
-  z-index: 20;
-  top: 8px;
-  left: 8px;
-  padding: 12px 18px;
-  border-radius: 99px;
-  background: #fff;
+  position: absolute;
+  z-index: 9;
+  translate: 0 -200%;
+  padding: 12px 16px;
+  background: var(--canvas);
+
+  &:focus {
+    translate: 0;
+  }
 }
 
-.skip:not(:focus) {
-  clip-path: inset(50%);
+.brand {
+  display: block;
+  padding: 8px 8px 8px 0;
+
+  svg {
+    display: block;
+    width: 74px;
+  }
 }
 
 .button {
   display: inline-flex;
-  min-height: 54px;
   align-items: center;
-  padding: 0 28px;
-  border-radius: 99px;
+  min-height: 60px;
+  padding: 0 32px;
+  border-radius: 30px;
   background: var(--primary);
   color: #fff;
   font-weight: 700;
+  font-size: 20px;
   text-decoration: none;
-  touch-action: manipulation;
   transition:
-    transform 140ms var(--swift),
-    background-color 150ms ease;
-}
+    background-color 150ms ease,
+    transform 150ms var(--settle);
 
-.button.pale {
-  background: rgb(255 255 255 / 0.85);
-  color: var(--primary);
-}
-
-.button.small {
-  min-height: 44px;
-  padding: 0 20px;
-  font-size: 16px;
-}
-
-@media (hover: hover) {
-  .button:hover {
-    background: #06704b;
+  &.small {
+    min-height: 46px;
+    padding: 0 22px;
+    font-size: 17px;
   }
 
-  .button.pale:hover {
-    background: #fff;
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .button:active,
-  .play:active {
+  &:active {
     transform: scale(0.97);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      background: #06704b;
+    }
+  }
+}
+
+/* The first screen is the app's home screen: the whole map, and one tile for each kind of ride. */
+
+.hero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100svh;
+  min-height: 660px;
+  overflow: clip;
+  background: #d0e4b4;
+}
+
+.world {
+  /* The loops sit at 62 % and 41 % of the map. They go to the right of the words, above the tiles. */
+  --wide: max(128vw, 196svh, 1300px);
+  --high: calc(var(--wide) * 0.625);
+  position: absolute;
+  top: min(0px, max(100svh, 660px) * 0.41 - var(--high) * 0.41);
+  left: min(0px, 71vw - var(--wide) * 0.62);
+  width: var(--wide);
+  aspect-ratio: 8 / 5;
+  transform-origin: 62% 41%;
+
+  img,
+  svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+}
+
+/* Thins the map out behind the words. Drawn once, never animated. */
+.hero::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background: linear-gradient(
+    96deg,
+    var(--canvas) 18%,
+    rgb(249 255 254 / 88%) 34%,
+    rgb(249 255 254 / 45%) 47%,
+    rgb(249 255 254 / 0%) 60%
+  );
+}
+
+.loops {
+  z-index: 0;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+
+  g {
+    opacity: 0;
+    transition: opacity 260ms ease;
+  }
+
+  path {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    /* Goes back to the start once it has faded. */
+    transition: stroke-dashoffset 0s 260ms;
+  }
+
+  .casing {
+    stroke: #fff;
+    stroke-width: 13;
+  }
+
+  .line {
+    stroke: var(--mood);
+    stroke-width: 7;
+  }
+
+  .home {
+    fill: var(--ink);
+    stroke: #fff;
+    stroke-width: 6;
+  }
+}
+
+[data-loop='swim'] {
+  --mood: #5aa9dc;
+}
+[data-loop='fast'] {
+  --mood: #fe7e3d;
+}
+[data-loop='chill'] {
+  --mood: #2b9671;
+}
+[data-loop='climb'] {
+  --mood: #5f5b6d;
+}
+
+.hero[data-loop='swim'] g[data-loop='swim'],
+.hero[data-loop='fast'] g[data-loop='fast'],
+.hero[data-loop='chill'] g[data-loop='chill'],
+.hero[data-loop='climb'] g[data-loop='climb'] {
+  opacity: 1;
+  transition-duration: 80ms;
+
+  path {
+    stroke-dashoffset: 0;
+    transition: stroke-dashoffset 1500ms var(--travel);
   }
 }
 
 .top {
-  position: absolute;
-  z-index: 10;
-  inset: 0 0 auto;
+  position: relative;
+  z-index: 2;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 18px var(--gutter);
+  padding: 22px var(--gutter);
 }
 
-.top nav {
-  display: flex;
-  align-items: center;
-  gap: clamp(16px, 2.4vw, 32px);
-}
-
-.brand {
-  display: flex;
-  min-height: 44px;
-  align-items: center;
-  color: var(--primary);
-}
-
-.brand svg {
-  height: 34px;
-}
-
-.quiet {
-  font-size: 16px;
-  text-decoration: none;
-}
-
-/* The tour: a stage that stays while the page scrolls past the stops. */
-.tour {
+.say {
   position: relative;
-  height: calc(100svh + 4 * var(--stop) + 40svh);
-}
-
-.stage {
-  position: sticky;
-  top: 0;
-  height: 100svh;
-  min-height: 560px;
-  overflow: hidden;
-  background: linear-gradient(#bfe0f3, #e4f3fa 46%, var(--canvas) 92%);
-}
-
-.mark {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-}
-
-#loop {
-  top: var(--stop);
-}
-
-#climbs {
-  top: calc(2 * var(--stop));
-}
-
-#surface {
-  top: calc(3 * var(--stop));
-}
-
-#wind {
-  top: calc(4 * var(--stop));
-}
-
-.world,
-.sky,
-.over {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-
-.sky,
-.over {
-  pointer-events: none;
-}
-
-.ground {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 1000px;
-  height: 1000px;
-  margin: -500px 0 0 -500px;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, rgb(50 95 115 / 0.3), rgb(50 95 115 / 0.16) 55%, transparent);
-}
-
-.plane {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: var(--size, 1160px);
-  height: var(--size, 1160px);
-  margin: calc(var(--size, 1160px) / -2) 0 0 calc(var(--size, 1160px) / -2);
-  transform: translate(50vw, 86svh) rotateX(60deg) scale(0.8);
-  transform-style: preserve-3d;
-  will-change: transform;
-}
-
-/* The edge of the map, as thin slices below it. */
-.plane > i {
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  background: #7fae72;
-  transform: translateZ(calc(var(--size, 1160px) * -0.009 * var(--n)));
-}
-
-.plane > i:nth-child(1) {
-  --n: 5;
-  background: #8a7a5c;
-}
-
-.plane > i:nth-child(2) {
-  --n: 4;
-  background: #97866a;
-}
-
-.plane > i:nth-child(3) {
-  --n: 3;
-  background: #a39277;
-}
-
-.plane > i:nth-child(4) {
-  --n: 2;
-}
-
-.plane > i:nth-child(5) {
-  --n: 1;
-}
-
-.map {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  border-radius: 50%;
-}
-
-.map img {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-.shade {
-  position: absolute;
-  width: 46%;
-  height: 26%;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, rgb(40 80 70 / 0.2), transparent);
-}
-
-.shade.one {
-  top: 16%;
-  left: 0;
-}
-
-.shade.two {
-  top: 58%;
-  left: 40%;
-}
-
-.cloud {
-  position: absolute;
-  overflow: visible;
-}
-
-.cloud.one {
-  top: 13%;
-  left: 6%;
-  width: 150px;
-  opacity: 0.75;
-}
-
-.cloud.two {
-  top: 24%;
-  right: 9%;
-  width: 190px;
-  opacity: 0.8;
-}
-
-.cloud.three {
-  top: 55%;
-  left: -3%;
-  width: clamp(190px, 24vw, 360px);
-}
-
-.cloud.four {
-  top: 63%;
-  right: -4%;
-  width: clamp(170px, 20vw, 310px);
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .cloud {
-    animation: drift 19s ease-in-out infinite alternate;
-  }
-
-  .cloud.two,
-  .cloud.four {
-    --by: -60px;
-    animation-duration: 25s;
-  }
-
-  .shade {
-    animation: pass 46s linear infinite;
-  }
-
-  .shade.two {
-    animation-duration: 61s;
-    animation-delay: -30s;
-  }
-}
-
-@keyframes drift {
-  to {
-    transform: translateX(var(--by, 70px));
-  }
-}
-
-@keyframes pass {
-  from {
-    transform: translate(-160%, 60%);
-  }
-
-  to {
-    transform: translate(230%, -90%);
-  }
-}
-
-.paused .cloud,
-.paused .shade,
-.paused .mover,
-.paused .wave {
-  animation-play-state: paused;
-}
-
-/* The words of each stop share one place, and give way to each other. */
-.chapter {
-  position: absolute;
-  top: 46%;
-  left: var(--gutter);
-  width: min(35vw, 500px);
-  transform: translateY(-50%);
-}
-
-.chapter p,
-.intro p {
-  max-width: 34em;
-  margin-top: 18px;
-  color: var(--muted);
-  font-size: clamp(18px, 1.5vw, 21px);
-}
-
-.chapter.hero {
-  top: clamp(92px, 13svh, 140px);
-  right: var(--gutter);
-  width: auto;
-  text-align: center;
-  transform: none;
-}
-
-.hero h1 {
-  max-width: 12em;
-  margin-inline: auto;
-}
-
-.hero p {
-  margin-inline: auto;
-  max-width: 27em;
-}
-
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 12px;
-  margin-top: 28px;
-}
-
-.chapter > * {
-  transition:
-    opacity 220ms ease,
-    transform 220ms var(--swift),
-    visibility 0s 220ms;
-}
-
-.chapter:not(.on) > * {
-  opacity: 0;
-  visibility: hidden;
-}
-
-.chapter.on > * {
-  transition:
-    opacity 520ms ease var(--wait, 120ms),
-    transform 620ms var(--swift) var(--wait, 120ms),
-    visibility 0s;
-}
-
-.chapter > :nth-child(2) {
-  --wait: 180ms;
-  --far: 14px;
-}
-
-.chapter > :nth-child(3) {
-  --wait: 270ms;
-  --far: 0px;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .chapter.after > * {
-    transform: translateY(var(--far, 26px));
-  }
-
-  .chapter.past > * {
-    transform: translateY(-16px);
-  }
-
-  .hero > * {
-    animation: arrive 800ms var(--swift) backwards;
-  }
-
-  .hero > :nth-child(2) {
-    --from: 14px;
-    animation-delay: 110ms;
-  }
-
-  .hero > :nth-child(3) {
-    --from: 0px;
-    animation-delay: 200ms;
-  }
-}
-
-@keyframes arrive {
-  from {
-    opacity: 0;
-    transform: translateY(var(--from, 26px));
-  }
-}
-
-.figures {
-  display: flex;
-  gap: clamp(20px, 2.6vw, 40px);
-  margin-top: 30px;
-}
-
-.figures > div {
+  z-index: 2;
+  flex: 1;
   display: flex;
   flex-direction: column;
-}
+  align-items: flex-start;
+  justify-content: center;
+  padding: 0 var(--gutter) 2svh;
 
-.figures dd,
-.key b,
-.bar b,
-.reading {
-  font-family: var(--mono);
-  font-variant-ligatures: none;
-  letter-spacing: -0.03em;
-}
-
-.figures dd {
-  font-size: clamp(22px, 2vw, 28px);
-  white-space: nowrap;
-}
-
-.figures dt {
-  color: var(--muted);
-  font-size: 15px;
-}
-
-.key {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px 22px;
-  margin-top: 26px;
-  font-size: 16px;
-}
-
-.key li {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-}
-
-.key li::before {
-  width: 16px;
-  height: 16px;
-  border-radius: 5px;
-  background: var(--c);
-  content: '';
-}
-
-.key b {
-  font-weight: 450;
-}
-
-.dash {
-  position: absolute;
-  right: var(--gutter);
-  bottom: max(24px, env(safe-area-inset-bottom, 0px));
-  left: var(--gutter);
-  display: flex;
-  align-items: end;
-  gap: 20px;
-}
-
-.play {
-  display: grid;
-  width: 56px;
-  height: 56px;
-  flex: none;
-  place-items: center;
-  border: 0;
-  border-radius: 50%;
-  background: var(--primary);
-  color: #fff;
-  cursor: pointer;
-  touch-action: manipulation;
-  transition: transform 140ms var(--swift);
-}
-
-.play svg {
-  width: 26px;
-}
-
-:root:not(.paused) .if-paused,
-.paused .if-playing {
-  display: none;
-}
-
-.graph {
-  position: relative;
-  flex: 1;
-  min-width: 0;
-  padding: 12px 14px 12px;
-  border-radius: 26px;
-  background: rgb(255 255 255 / 0.92);
-  box-shadow: 0 10px 34px rgb(40 80 90 / 0.12);
-  transition:
-    opacity 400ms ease,
-    transform 520ms var(--swift),
-    visibility 0s;
-}
-
-.graph.off {
-  opacity: 0;
-  visibility: hidden;
-  transition:
-    opacity 200ms ease,
-    transform 200ms var(--swift),
-    visibility 0s 200ms;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .graph.off {
-    transform: translateY(24px);
+  h1 span {
+    display: block;
+    white-space: nowrap;
   }
-}
 
-.lenses {
-  position: relative;
-  display: inline-flex;
-  border-radius: 99px;
-  background: #eef2f0;
-}
-
-.lenses a {
-  display: flex;
-  min-height: 44px;
-  align-items: center;
-  padding: 0 17px;
-  border-radius: 99px;
-  font-size: 16px;
-  text-decoration: none;
-  transition: background-color 200ms ease;
-}
-
-.lenses a[aria-current] {
-  background: #fff;
-  box-shadow: 0 1px 4px rgb(26 26 26 / 0.18);
-}
-
-.reading {
-  position: absolute;
-  top: 24px;
-  right: 24px;
-  font-size: 15px;
-  white-space: nowrap;
-}
-
-.reading span {
-  color: var(--muted);
-}
-
-.profile {
-  position: relative;
-  height: clamp(74px, 13svh, 124px);
-  margin-top: 6px;
-}
-
-.profile canvas {
-  width: 100%;
-  height: 100%;
-}
-
-.profile input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  cursor: ew-resize;
-  opacity: 0;
-  touch-action: pan-y;
-}
-
-.profile:focus-within {
-  border-radius: 12px;
-  outline: 2px solid var(--primary);
-}
-
-.profile:has(input:not(:focus-visible)) {
-  outline: none;
-}
-
-.credit {
-  position: absolute;
-  right: var(--gutter);
-  bottom: 4px;
-  color: var(--muted);
-  font-size: 13px;
-  line-height: 1.3;
-}
-
-.credit a,
-footer a {
-  text-decoration-color: rgb(76 90 86 / 0.4);
-  text-underline-offset: 3px;
-}
-
-/* Moods */
-.intro {
-  padding-inline: var(--gutter);
-}
-
-.moods {
-  padding-block: clamp(72px, 11vw, 160px) 0;
-  scroll-margin-top: -40px;
+  p {
+    max-width: 25em;
+    margin: 1.5em 0 1.7em;
+  }
 }
 
 .tiles {
+  position: relative;
+  z-index: 2;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  margin-top: clamp(36px, 5vw, 72px);
+  gap: 14px;
+  padding: 0 var(--gutter) 26px;
 }
 
+/* A tile as in the app: white, framed in the colour of its ride, with the name on the frame. */
 .tile {
-  position: relative;
+  --name: #1a1a1a;
+  appearance: none;
   display: flex;
-  height: clamp(480px, 72svh, 680px);
-  overflow: hidden;
   flex-direction: column;
-  background: var(--sky);
-}
-
-.words {
-  position: relative;
-  z-index: 1;
-  padding: clamp(24px, 2.4vw, 40px);
-}
-
-.tile h3 {
-  font-size: clamp(25px, 2.1vw, 34px);
-  line-height: 1.1;
-}
-
-.tile p {
-  max-width: 17em;
-  margin-top: 8px;
-  color: #37413e;
-}
-
-.tile .now {
-  display: inline-block;
-  margin-top: 14px;
-  padding: 5px 13px;
-  border-radius: 99px;
-  background: #fff;
-  font-size: 15px;
-  font-weight: 700;
-}
-
-.tile svg {
-  overflow: visible;
-  position: absolute;
-  inset: auto 0 0;
-  width: 100%;
-  height: 64%;
-}
-
-/* A line, and a rider made of a dash without length, as in the app. */
-.way {
-  stroke: rgb(255 255 255 / 0.65);
-  stroke-width: 4;
-}
-
-.mover {
-  stroke: var(--ink);
-  stroke-dasharray: 0.01 99.99;
-  stroke-dashoffset: -38;
-  stroke-linecap: round;
-  stroke-width: 15;
-}
-
-.mover.rim {
-  stroke: #fff;
-  stroke-width: 23;
-}
-
-.wave {
-  transform: translateX(0);
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .mover {
-    animation: ride 13s linear infinite;
-  }
-
-  .tile:nth-child(2) .mover {
-    animation-delay: -5s;
-  }
-
-  .tile:nth-child(4) .mover {
-    animation-delay: -9s;
-  }
-
-  .mover.quick {
-    animation-duration: 6s;
-  }
-
-  .mover.slow {
-    animation-duration: 24s;
-  }
-
-  .wave {
-    animation: swell 5s linear infinite;
-  }
-
-  .wave.slow {
-    animation-duration: 9s;
-  }
-}
-
-@keyframes ride {
-  from {
-    stroke-dashoffset: 0;
-  }
-
-  to {
-    stroke-dashoffset: -100;
-  }
-}
-
-@keyframes swell {
-  to {
-    transform: translateX(100px);
-  }
-}
-
-/* Learning */
-.pace {
-  display: grid;
-  align-items: center;
-  padding-block: clamp(88px, 13vw, 200px);
-  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
-}
-
-.trial {
-  padding-inline: 0 var(--gutter);
-}
-
-.bar {
-  display: grid;
-  align-items: center;
-  gap: 16px;
-  grid-template-columns: 92px minmax(0, 1fr) 118px;
-}
-
-.bar + .bar {
-  margin-top: 14px;
-}
-
-.bar b {
-  font-size: clamp(18px, 1.5vw, 22px);
-  font-weight: 500;
-  white-space: nowrap;
-}
-
-.bar i {
-  height: 60px;
-  border-radius: 18px;
-  background: var(--c);
-  transform-origin: left;
-  /* Ends where the middle of the slider would be, so the three bars compare. */
-  clip-path: inset(0 calc((1 - var(--w)) * (100% - 44px) + 22px) 0 0 round 18px);
-}
-
-.guess {
-  --c: #d5dfdb;
-  --w: 0.6632;
-}
-
-.next {
-  --c: var(--primary);
-  --w: 0.72;
-}
-
-.next i {
-  transition: clip-path 420ms var(--swift);
-}
-
-.track input {
-  width: 100%;
-  height: 60px;
-  margin: 0;
-  border-radius: 18px;
-  appearance: none;
-  background: linear-gradient(to right, #9dcae8 calc(var(--w, 0.79) * (100% - 44px) + 22px), #eaf4fb 0);
-  cursor: ew-resize;
-  touch-action: pan-y;
-}
-
-.track input::-webkit-slider-thumb {
-  width: 44px;
-  height: 60px;
-  border: 14px solid transparent;
-  border-width: 12px 18px;
-  border-radius: 18px;
-  appearance: none;
-  background: #fff padding-box;
-  box-shadow: none;
-}
-
-.track input::-moz-range-thumb {
-  width: 8px;
-  height: 36px;
+  padding: 5px;
   border: 0;
-  border-radius: 6px;
+  border-radius: 28px;
+  background: var(--frame);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transform: translateY(18px);
+  transition: transform 420ms var(--settle);
+
+  &[data-loop='swim'] {
+    --frame: #9dcae8;
+  }
+  &[data-loop='fast'] {
+    --frame: #fe7e3d;
+  }
+  &[data-loop='chill'] {
+    --frame: #2b9671;
+    --name: #fff;
+  }
+  &[data-loop='climb'] {
+    --frame: #5f5b6d;
+    --name: #fff;
+  }
+
+  &[aria-pressed='true'] {
+    transform: none;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover:not([aria-pressed='true']) {
+      transform: translateY(12px);
+    }
+  }
+
+  .inside {
+    display: grid;
+    padding: 16px 18px 0;
+    border-radius: 23px;
+    background: #fff;
+    overflow: clip;
+  }
+
+  .title {
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .facts {
+    font: 400 15px/1.7 var(--mono);
+    letter-spacing: -0.03em;
+  }
+
+  .spark {
+    width: calc(100% + 36px);
+    height: 58px;
+    margin: 10px -18px 0;
+  }
+
+  .under {
+    fill: var(--frame);
+    opacity: 0.22;
+  }
+
+  .over {
+    fill: none;
+    stroke: var(--frame);
+    stroke-width: 2.5;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .mood {
+    padding: 9px 0 8px;
+    color: var(--name);
+    font-weight: 700;
+    font-size: 19px;
+    line-height: 1.3;
+    text-align: center;
+  }
+}
+
+/* One ride, opened. */
+
+.read {
+  padding: clamp(110px, 17vw, 260px) var(--gutter) 0;
+
+  > h2 {
+    max-width: 10em;
+  }
+}
+
+.open {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
+  gap: clamp(32px, 6vw, 120px);
+}
+
+.card {
+  --width: min(100%, (100svh - 260px) * 4 / 3);
+  position: sticky;
+  top: max(24px, calc(50svh - (min(58vw, 100svh * 4 / 3 - 347px) * 0.75 + 190px) / 2));
+  align-self: start;
+  width: var(--width);
+  margin-top: 14svh;
+  margin-bottom: 14svh;
+  border-radius: 34px;
   background: #fff;
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 30px 60px -30px rgb(26 60 40 / 22%);
+  overflow: clip;
 }
 
-/* The end */
-.end {
+.map {
   position: relative;
-  overflow: hidden;
-  padding-top: clamp(80px, 11vw, 170px);
-  background: linear-gradient(var(--canvas), #d9eef9 34%, #c3e2f4);
-  text-align: center;
+  aspect-ratio: 4 / 3;
+
+  img,
+  svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
 }
 
-.end .intro {
+.route {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 9;
+
+  .edge {
+    stroke: var(--ink);
+    stroke-width: 15;
+  }
+
+  .core {
+    stroke: #fff;
+  }
+
+  .topic {
+    stroke-linecap: butt;
+
+    circle {
+      fill: var(--ink);
+      stroke: none;
+    }
+
+    text {
+      fill: #fff;
+      stroke: none;
+      font:
+        700 16px 'Satoshi',
+        sans-serif;
+      text-anchor: middle;
+    }
+  }
+}
+
+.graphs {
   position: relative;
+  height: 180px;
+  margin: 0 26px;
+  border-bottom: 26px solid #fff;
+}
+
+.graph {
+  position: absolute;
+  inset: 22px 0 0;
+
+  svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+}
+
+.ridge {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 3;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.topic,
+.graph {
+  opacity: 0;
+  transition: opacity 200ms ease 500ms;
+}
+
+.graph {
+  clip-path: inset(-10px 100% -10px -2px);
+  transition:
+    clip-path 0s 700ms,
+    opacity 0s 700ms;
+}
+
+.card[data-topic='climbs'] [data-topic='climbs'],
+.card[data-topic='surface'] [data-topic='surface'],
+.card[data-topic='roads'] [data-topic='roads'],
+.card[data-topic='wind'] [data-topic='wind'] {
   z-index: 1;
+  opacity: 1;
+  transition: opacity 350ms ease;
+
+  &.graph {
+    clip-path: inset(-10px -2px -10px -2px);
+    background: #fff;
+    transition: clip-path 700ms var(--travel);
+  }
 }
 
-.end .intro p {
-  margin-inline: auto;
+.chapters {
+  padding: 14svh 0 22svh;
 }
 
-.end .button {
-  margin-top: 30px;
+.chapter {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 72svh;
+
+  h3 {
+    margin-bottom: 0.32em;
+    font-size: clamp(44px, 5.4vw, 104px);
+  }
+
+  p {
+    max-width: 22em;
+  }
+
+  ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 20px;
+    margin-top: 22px;
+    font-size: 16px;
+  }
+
+  li::before {
+    content: '';
+    display: inline-block;
+    width: 13px;
+    height: 13px;
+    margin-right: 8px;
+    border-radius: 4px;
+    background: var(--c);
+  }
 }
 
-.end .land {
-  display: block;
-  width: 100%;
-  height: clamp(300px, 34vw, 520px);
-  margin-top: clamp(10px, 3vw, 40px);
+/* Out of the app. */
+
+.outside {
+  position: relative;
+  height: 112svh;
+  overflow: clip;
+  color: #fff;
+  background: #2f3b22;
+
+  img {
+    position: absolute;
+    top: -9%;
+    width: 100%;
+    height: 118%;
+    object-fit: cover;
+  }
+
+  h2 {
+    position: absolute;
+    right: var(--gutter);
+    bottom: clamp(28px, 4.4vw, 84px);
+    left: var(--gutter);
+    font-size: clamp(60px, 12.4vw, 260px);
+    text-shadow: 0 0 60px rgb(20 28 12 / 45%);
+  }
 }
 
-.cloud.five {
-  top: 56%;
-  left: 5%;
-  width: clamp(110px, 15vw, 230px);
+/* The ride from start to end, as wide as it is long. */
+
+.pinned {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 100svh;
+  min-height: 620px;
+  padding-top: clamp(80px, 12svh, 150px);
+  overflow: clip;
+
+  > h2 {
+    max-width: 9em;
+    padding: 0 var(--gutter);
+  }
 }
 
-.cloud.six {
-  top: 44%;
-  right: 6%;
-  width: clamp(100px, 12vw, 190px);
+.scroller {
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 
-.end .cloud.six {
-  --by: -50px;
+.long {
+  --side: 12vw;
+  position: relative;
+  container-type: size;
+  width: 380vw;
+  height: 34svh;
+  margin: 170px var(--side) 0;
+
+  > svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  /* Room to scroll past the end of the ride. */
+  &::after {
+    content: '';
+    position: absolute;
+    left: 100%;
+    width: var(--side);
+    height: 1px;
+  }
+
+  li {
+    position: absolute;
+    bottom: calc(100% + 34px);
+    left: var(--at);
+    width: 15em;
+    font-size: 18px;
+    line-height: 1.35;
+  }
+
+  /* From the words down to the line. */
+  li::before {
+    content: '';
+    position: absolute;
+    top: calc(100% + 12px);
+    left: 0;
+    width: 1.5px;
+    height: calc((1 - var(--level)) * 100cqh + 14px);
+    background: var(--ink);
+  }
+
+  li span {
+    display: block;
+    font: 400 16px/1.6 var(--mono);
+  }
+
+  strong {
+    display: block;
+    font-size: clamp(26px, 2.6vw, 46px);
+    font-weight: 700;
+    letter-spacing: -0.035em;
+    line-height: 1.1;
+  }
+}
+
+.rider {
+  display: none;
+}
+
+/* What the ride teaches. */
+
+.felt {
+  display: grid;
+  grid-template-columns: 5fr 6fr;
+  align-items: center;
+  gap: clamp(32px, 7vw, 140px);
+  padding-top: clamp(120px, 17vw, 260px);
+
+  img {
+    width: 100%;
+    height: auto;
+  }
+
+  div {
+    padding-right: var(--gutter);
+  }
+
+  p {
+    max-width: 24em;
+    margin-top: 1.6em;
+  }
+}
+
+.end {
+  padding-top: clamp(120px, 17vw, 260px);
+
+  > :not(img) {
+    margin-left: var(--gutter);
+  }
+
+  h2 {
+    max-width: 8em;
+    margin-bottom: 0.5em;
+  }
+
+  p {
+    margin-top: 18px;
+    color: var(--muted);
+  }
+
+  img {
+    width: 100%;
+    height: auto;
+    margin-top: clamp(64px, 8vw, 130px);
+  }
 }
 
 footer {
   display: flex;
   flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 8px 24px;
-  padding: 26px var(--gutter) max(26px, env(safe-area-inset-bottom, 0px));
-  background: var(--primary);
-  color: #fff;
+  align-items: center;
+  gap: 12px 36px;
+  padding: 34px var(--gutter) max(34px, env(safe-area-inset-bottom));
   font-size: 16px;
+
+  .brand {
+    margin-right: auto;
+  }
+
+  a:not(.brand) {
+    text-underline-offset: 3px;
+  }
 }
 
-footer a {
-  text-decoration-color: rgb(255 255 255 / 0.5);
-}
+@media (max-width: 760px) {
+  .hero {
+    height: auto;
+    min-height: 100svh;
+  }
 
-@media (width < 1000px) {
+  .world {
+    --wide: 1060px;
+    top: auto;
+    bottom: -16px;
+    left: calc(50vw - var(--wide) * 0.63);
+  }
+
+  .hero::before {
+    background: linear-gradient(var(--canvas) calc(100% - 540px), rgb(249 255 254 / 0%) calc(100% - 420px));
+  }
+
+  .top {
+    padding-block: 14px;
+  }
+
+  .say {
+    justify-content: flex-start;
+    padding-top: 18px;
+
+    p {
+      margin: 1.1em 0 1.2em;
+    }
+  }
+
   .tiles {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    display: flex;
+    gap: 10px;
+    margin-top: 300px;
+    padding-bottom: 22px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding: 0 var(--gutter);
+    scrollbar-width: none;
   }
 
   .tile {
-    height: clamp(380px, 56svh, 520px);
-  }
-
-  .pace {
-    gap: 48px;
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .trial {
-    padding-inline: var(--gutter);
-  }
-}
-
-/* On a phone the map is above the words. */
-@media (width < 800px) {
-  .quiet {
-    display: none;
-  }
-
-  .cloud.one {
-    top: 10%;
-    left: -22%;
-  }
-
-  .cloud.two {
-    top: 40%;
-    right: -26%;
-  }
-
-  h1 {
-    font-size: clamp(40px, 11.6vw, 60px);
-  }
-
-  .chapter:not(.hero) {
-    top: auto;
-    right: var(--gutter);
-    bottom: calc(clamp(74px, 13svh, 124px) + 126px);
-    width: auto;
+    flex: 0 0 80%;
     transform: none;
+    scroll-snap-align: center;
   }
 
-  .chapter:not(.hero) h2 {
-    font-size: clamp(27px, 7.8vw, 40px);
+  .open {
+    display: block;
   }
 
-  .chapter p {
-    margin-top: 10px;
-    font-size: 17px;
+  .card {
+    top: 12px;
+    z-index: 1;
+    width: 100%;
+    margin: 48px 0 0;
+    border-radius: 28px;
   }
 
-  .figures,
-  .key {
-    margin-top: 16px;
-  }
-
-  .key {
-    gap: 6px 16px;
-    font-size: 15px;
-  }
-
-  .dash {
-    right: 12px;
-    left: 12px;
+  .graphs {
+    height: 112px;
+    margin: 0 16px;
+    border-bottom-width: 14px;
   }
 
   .graph {
-    padding: 10px;
+    inset-block-start: 14px;
   }
 
-  .play {
-    position: absolute;
-    z-index: 1;
-    right: 10px;
-    top: 10px;
-    width: 44px;
-    height: 44px;
+  .chapters {
+    padding: 0 0 12svh;
   }
 
-  .dash:has(.off) .play {
-    top: auto;
-    bottom: 10px;
+  .chapter {
+    justify-content: flex-start;
+    min-height: 62svh;
+    padding-top: 34px;
   }
 
-  .reading {
-    display: none;
+  .outside {
+    height: 100svh;
+
+    img {
+      object-position: 42% 50%;
+    }
   }
 
-  .lenses a {
-    padding: 0 clamp(9px, 3.1vw, 15px);
-    font-size: 15px;
+  .long {
+    --side: 20px;
+    width: 1500px;
+
+    li {
+      width: 11em;
+    }
   }
 
-  .bar {
-    gap: 6px 12px;
-    grid-template-columns: minmax(0, 1fr) auto;
+  .felt {
+    display: block;
+
+    div {
+      padding: 48px var(--gutter) 0;
+    }
   }
 
-  .bar > :nth-child(2) {
-    grid-row: 2;
-    grid-column: 1 / -1;
+  footer .brand {
+    width: 100%;
   }
 }
 
-@media (width < 560px) {
-  .tiles {
-    grid-template-columns: minmax(0, 1fr);
+/* Everything below moves on its own thread: only transforms and opacity. */
+
+@media (prefers-reduced-motion: no-preference) {
+  .world {
+    animation: arrive 1800ms var(--settle) backwards;
   }
 
-  .tile {
-    height: 340px;
+  .say h1 span,
+  .say > :not(h1) {
+    animation: rise 900ms var(--settle) backwards;
+  }
+
+  .say h1 span + span {
+    animation-delay: 90ms;
+  }
+
+  .say p {
+    animation-delay: 200ms;
+    animation-duration: 700ms;
+  }
+
+  .say .button {
+    animation-delay: 260ms;
+    animation-duration: 700ms;
+  }
+
+  .tiles {
+    animation: rise 1000ms var(--settle) 320ms backwards;
+  }
+
+  @supports (animation-timeline: view()) {
+    .outside img {
+      animation: drift linear both;
+      animation-timeline: view();
+    }
+
+    .along {
+      height: 480svh;
+      view-timeline: --along;
+    }
+
+    .pinned {
+      position: sticky;
+      top: 0;
+    }
+
+    .scroller {
+      overflow: visible;
+    }
+
+    .long {
+      animation: pass linear both;
+      animation-timeline: --along;
+      animation-range: contain 0% contain 100%;
+      will-change: transform;
+    }
+
+    .rider {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      display: block;
+      animation: rider linear both;
+      animation-timeline: --along;
+      animation-range: contain 0% contain 100%;
+      will-change: transform;
+
+      i {
+        position: absolute;
+        width: 26px;
+        height: 26px;
+        margin: -13px;
+        border: 5px solid #fff;
+        border-radius: 50%;
+        background: var(--primary);
+        box-shadow: 0 2px 10px rgb(26 26 26 / 35%);
+      }
+
+      output {
+        position: absolute;
+        bottom: 22px;
+        left: -45px;
+        width: 90px;
+        padding: 3px 0;
+        border-radius: 8px;
+        background: var(--ink);
+        color: #fff;
+        font: 400 15px/1.5 var(--mono);
+        text-align: center;
+      }
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tile,
+  .loops path,
+  .hero g[data-loop] path,
+  .graph,
+  .card .graph[data-topic] {
+    transition: none !important;
+  }
+}
+
+@keyframes arrive {
+  from {
+    transform: scale(1.12);
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(34px);
+  }
+}
+
+@keyframes drift {
+  from {
+    transform: translateY(-7%);
+  }
+  to {
+    transform: translateY(7%);
+  }
+}
+
+@keyframes pass {
+  to {
+    transform: translateX(calc(-380vw + 100vw - 2 * var(--side)));
   }
 }

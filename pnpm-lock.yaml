@@ -99,9 +99,6 @@ importers:
       '@fontsource-variable/fira-code':
         specifier: ^6.0.0
         version: 6.0.0
-      '@odo/engine':
-        specifier: workspace:*
-        version: link:../../packages/engine
       '@odo/map-style':
         specifier: workspace:*
         version: link:../../packages/map-style

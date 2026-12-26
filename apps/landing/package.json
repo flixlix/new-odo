@@ -10,7 +10,6 @@
   },
   "dependencies": {
     "@fontsource-variable/fira-code": "^6.0.0",
-    "@odo/engine": "workspace:*",
     "@odo/map-style": "workspace:*"
   },
   "devDependencies": {

@@ -66,7 +66,7 @@ own sign-ins.
 
 `apps/landing` is a Vercel project of its own, for odo.bike, so the app and its landing page deploy and fail
 separately. An address the landing page does not know leads to the same one on app.odo.bike. Work on it with
-`pnpm --filter @odo/landing dev`. Its ride and map (`src/ride.json`, `public/map.svg`) were made once from a real
+`pnpm --filter @odo/landing dev`. Its ride and map (`src/ride.json`, `src/loops.json`, `src/images`) were made once from a real
 odo ride and OpenStreetMap data.
 
 Migrations are not applied by a deployment. Run `pnpm db:migrate` first.

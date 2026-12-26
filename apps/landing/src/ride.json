@@ -576,8 +576,7 @@
     { "from": 11.23, "to": 20.09, "kind": "side" },
     { "from": 20.09, "to": 23.05, "kind": "tail" },
     { "from": 23.05, "to": 25.41, "kind": "side" },
-    { "from": 25.41, "to": 28.37, "kind": "head" },
-    { "from": 28.37, "to": 28.37, "kind": "side" }
+    { "from": 25.41, "to": 28.37, "kind": "head" }
   ],
   "swimAt": 14.28,
   "places": [
@@ -588,5 +587,43 @@
     { "name": "Bonndorf", "at": [4.21, -0.54] },
     { "name": "Ludwigshafen", "at": [1.26, 0.79] },
     { "name": "Sipplingen", "at": [4.27, 3.14] }
-  ]
+  ],
+  "roads": [
+    { "from": 0, "to": 0.48, "kind": "street" },
+    { "from": 0.48, "to": 0.62, "kind": "country_road" },
+    { "from": 0.62, "to": 0.76, "kind": "cycleway" },
+    { "from": 0.76, "to": 1.03, "kind": "street" },
+    { "from": 1.03, "to": 1.08, "kind": "cycleway" },
+    { "from": 1.08, "to": 1.16, "kind": "street" },
+    { "from": 1.16, "to": 2.75, "kind": "backroad" },
+    { "from": 2.75, "to": 3.35, "kind": "cycleway" },
+    { "from": 3.35, "to": 3.48, "kind": "backroad" },
+    { "from": 3.48, "to": 4.48, "kind": "cycleway" },
+    { "from": 4.48, "to": 5.36, "kind": "backroad" },
+    { "from": 5.36, "to": 6.62, "kind": "street" },
+    { "from": 6.62, "to": 9.32, "kind": "cycleway" },
+    { "from": 9.32, "to": 9.85, "kind": "street" },
+    { "from": 9.85, "to": 10.35, "kind": "cycleway" },
+    { "from": 10.35, "to": 10.44, "kind": "path" },
+    { "from": 10.44, "to": 10.59, "kind": "street" },
+    { "from": 10.59, "to": 11.52, "kind": "backroad" },
+    { "from": 11.52, "to": 11.95, "kind": "cycleway" },
+    { "from": 11.95, "to": 13.95, "kind": "backroad" },
+    { "from": 13.95, "to": 14.18, "kind": "cycleway" },
+    { "from": 14.18, "to": 14.4, "kind": "path" },
+    { "from": 14.4, "to": 14.62, "kind": "cycleway" },
+    { "from": 14.62, "to": 16.62, "kind": "backroad" },
+    { "from": 16.62, "to": 17.05, "kind": "cycleway" },
+    { "from": 17.05, "to": 17.98, "kind": "backroad" },
+    { "from": 17.98, "to": 18.75, "kind": "street" },
+    { "from": 18.75, "to": 18.8, "kind": "path" },
+    { "from": 18.8, "to": 18.84, "kind": "street" },
+    { "from": 18.84, "to": 25.69, "kind": "backroad" },
+    { "from": 25.69, "to": 25.94, "kind": "street" },
+    { "from": 25.94, "to": 27.34, "kind": "backroad" },
+    { "from": 27.34, "to": 27.9, "kind": "street" },
+    { "from": 27.9, "to": 28.01, "kind": "path" },
+    { "from": 28.01, "to": 28.37, "kind": "street" }
+  ],
+  "minutes": 125.78333333333333
 }
