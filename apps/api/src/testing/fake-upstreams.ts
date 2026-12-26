@@ -60,6 +60,13 @@ const micro = (degrees: number): string => String(Math.round(degrees * 1e6));
 const brouter = (lonlats: string): object => {
   const places = winding(lonlats.split('|').map(parsePlace));
   const [start = { lat: 0, lon: 0 }] = places;
+  const hints = Array.from({ length: Math.floor(places.length / 12) }, (_, index) => [
+    index * 12 + 6,
+    2,
+    0,
+    0,
+    0,
+  ]);
   const rows = places
     .slice(1)
     .map((place) => [micro(place.lon), micro(place.lat), '0', '90', tagsAt(place, start)]);
@@ -76,6 +83,7 @@ const brouter = (lonlats: string): object => {
         },
         properties: {
           creator: 'fake',
+          voicehints: hints,
           messages: [['Longitude', 'Latitude', 'Elevation', 'Distance', 'WayTags'], ...rows],
         },
         type: 'Feature',

@@ -146,13 +146,13 @@ describe('rejoining a ride', () => {
   });
 });
 
-describe('turns', () => {
-  const corner = (turnLat: number): Line => {
-    const points = [place(47, 9), place(47, 9.002), place(turnLat, 9.002)];
-    const way = { highway: 'residential' };
-    return toLine({ junctions: [{ exit: null, lat: 47, lon: 9.002 }], points, ways: [way, way] });
-  };
+const corner = (turnLat: number): Line => {
+  const points = [place(47, 9), place(47, 9.002), place(turnLat, 9.002)];
+  const way = { highway: 'residential' };
+  return toLine({ junctions: [{ exit: null, lat: 47, lon: 9.002 }], points, ways: [way, way] });
+};
 
+describe('turns', () => {
   it('tells left from right, at the junction', () => {
     const [left] = findTurns(corner(47.002));
     const [right] = findTurns(corner(46.998));

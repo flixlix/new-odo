@@ -11,7 +11,11 @@ const Answer = z.object({
     .array(
       z.object({
         geometry: z.object({ coordinates: z.array(z.array(z.number()).min(2)).min(2) }),
-        properties: z.object({ messages: z.array(z.array(z.string())).default([]) }),
+        properties: z.object({
+          messages: z.array(z.array(z.string())).default([]),
+          /** Index into the coordinates, command, exit number, distance and angle. */
+          voicehints: z.array(z.array(z.number())).default([]),
+        }),
       }),
     )
     .min(1),
@@ -84,7 +88,14 @@ const toRawRoute = (answer: z.infer<typeof Answer>): RawRoute => {
     elevation = height ?? elevation;
     return { elevation, lat, lon };
   });
-  return { points, ways: waysOf(coordinates, feature.properties.messages) };
+  const { messages, voicehints } = feature.properties;
+  const junctions = voicehints.flatMap(([index = 0, , exit = 0]) => {
+    const point = points[index];
+    return point === undefined
+      ? []
+      : [{ exit: exit === 0 ? null : Math.abs(exit), lat: point.lat, lon: point.lon }];
+  });
+  return { junctions, points, ways: waysOf(coordinates, messages) };
 };
 
 const place = ({ lat, lon }: LatLon): string => `${lon.toFixed(6)},${lat.toFixed(6)}`;
@@ -121,6 +132,8 @@ export const createBrouter = (base: string, fetch: Fetch): RouteEngineFor => {
         target.searchParams.set('profile', profile);
         target.searchParams.set('alternativeidx', '0');
         target.searchParams.set('format', 'geojson');
+        // Any turn instruction mode adds the junctions to the answer.
+        target.searchParams.set('timode', '2');
         if (avoid !== null) {
           target.searchParams.set('nogos', `${place(avoid)},40`);
         }
