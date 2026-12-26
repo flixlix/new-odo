@@ -127,7 +127,7 @@ export const createScene = (host: HTMLElement, onLabels: (labels: Label[]) => vo
 
   const ground3 = (s: Sample): THREE.Vector3 => {
     const [x, z] = toWorld(s.lon, s.lat);
-    return new THREE.Vector3(x, up(heightAt(s.lon, s.lat)) + 0.035, z);
+    return new THREE.Vector3(x, up(heightAt(s.lon, s.lat)) + 0.06, z);
   };
   const strip = (quads: [THREE.Vector3, THREE.Vector3, THREE.Vector3, THREE.Vector3, string][]): THREE.BufferGeometry => {
     const position: number[] = []; const colors: number[] = []; const color = new THREE.Color();
@@ -203,7 +203,7 @@ export const createScene = (host: HTMLElement, onLabels: (labels: Label[]) => vo
           for (const [v, lift] of quad) { position.push(v.x, v.y, v.z); base.push(lift); colors.push(color.r, color.g, color.b); }
         }
       }
-      const path = new THREE.Mesh(strip(flatQuads), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, vertexColors: true }));
+      const path = new THREE.Mesh(strip(flatQuads), new THREE.MeshBasicMaterial({ polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -60, side: THREE.DoubleSide, vertexColors: true }));
       const ghost = new THREE.Mesh(path.geometry, new THREE.MeshBasicMaterial({ color: '#f4fbf7', depthTest: false, opacity: 0.22, side: THREE.DoubleSide, transparent: true }));
       const geometry = new THREE.BufferGeometry();
       geometry.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
@@ -224,7 +224,7 @@ export const createScene = (host: HTMLElement, onLabels: (labels: Label[]) => vo
         const w = Math.max(1, host.clientWidth - inset[0]); const h = Math.max(1, host.clientHeight - inset[1]);
         const reach = Math.hypot(size.x, size.z) * 1.02;
         const view = 2 * Math.tan((camera.fov * Math.PI) / 360);
-        goal.distance = Math.min(37, Math.max((reach / view) * (host.clientHeight / w), (reach / view) * 0.78 * (host.clientHeight / h)));
+        goal.distance = Math.min(37, Math.max((reach / view) * (host.clientHeight / w), (reach / view) * 0.92 * (host.clientHeight / h)));
         if (ride === null) {
           controls.target.copy(goal.target);
           camera.position.copy(goal.target).add(new THREE.Vector3(0.32, 0.86, 0.92).setLength(goal.distance));
