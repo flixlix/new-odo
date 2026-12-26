@@ -1,6 +1,7 @@
+import type { TrackPoint } from '@odo/contract';
 import { describe, expect, it } from 'vite-plus/test';
 
-import { clip, elevationAt, gradeAt, spanAt, ticksBetween, windAt } from './along.ts';
+import { clip, elevationAt, gradeAt, outsideOf, spanAt, ticksBetween, windAt } from './along.ts';
 
 const spans = [
   { from: 0, kind: 'asphalt', to: 1000 },
@@ -42,5 +43,21 @@ describe('along the ride', () => {
   it('puts kilometre marks at round distances', () => {
     expect(ticksBetween({ from: 0, to: 28_000 })).toStrictEqual([0, 10_000, 20_000]);
     expect(ticksBetween({ from: 17_061, to: 20_463 })).toStrictEqual([18_000, 19_000, 20_000]);
+  });
+
+  it('finds the way out of a loop', () => {
+    // One corner after the other: east along the north, down, west along the south, and up again.
+    const loop: TrackPoint[] = [
+      [9, 48, 400, 0],
+      [9.1, 48, 400, 1000],
+      [9.1, 47.9, 400, 2000],
+      [9, 47.9, 400, 3000],
+      [9, 48, 400, 4000],
+    ];
+    const sides = [0, 1000, 2000, 3000].map((from) => outsideOf(loop, { from, to: from + 1000 }));
+
+    expect(sides.map(({ x }) => Math.round(x) + 0)).toStrictEqual([0, 1, 0, -1]);
+    expect(sides.map(({ y }) => Math.round(y) + 0)).toStrictEqual([-1, 0, 1, 0]);
+    expect(outsideOf(loop, { from: 500, to: 2500 }).position.lon).toBe(9.1);
   });
 });

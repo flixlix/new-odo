@@ -7,6 +7,7 @@ import type { JSX, ReactNode } from 'react';
 
 import { RouteMap } from '#web/components/map.tsx';
 import type { MapMarker } from '#web/components/map.tsx';
+import { outsideOf } from '#web/lib/along.ts';
 import { highlighted, painted } from '#web/lib/route-lines.ts';
 
 import { topicsOf } from './lens.ts';
@@ -18,6 +19,8 @@ import type { Focus } from './use-focus.ts';
 
 /** Metres of ascent from which a climb gets its number on the map without being asked for. */
 const NOTABLE = 40;
+/** Pixels between the route and the middle of a climb's number, which must not hide how steep it is. */
+const BESIDE = 20;
 const QUIET = '#E8EEEC';
 const GROUND = '#E6F3EE';
 /** The green of the current section, light enough to read the line above it. */
@@ -43,16 +46,19 @@ const useMarkers = (route: Route, focus: Focus, preview: boolean): MapMarker[] =
       ...route.stops.map((stop) => ({ ...stop, key: stop.label, kind: 'stop' as const })),
       ...route.climbs.flatMap((climb, index) => {
         const shown = chosen === null ? climb.ascent >= NOTABLE : chosen === index;
-        return shown && lens === 'climbs' && !preview
-          ? [
-              {
-                ...toLatLon(pointAt(route.track, (climb.from + climb.to) / 2)),
-                key: `climb-${index}`,
-                kind: 'climb' as const,
-                label: String(index + 1),
-              },
-            ]
-          : [];
+        if (!shown || lens !== 'climbs' || preview) {
+          return [];
+        }
+        const { position, x, y } = outsideOf(route.track, climb);
+        return [
+          {
+            ...position,
+            key: `climb-${index}`,
+            kind: 'climb' as const,
+            label: String(index + 1),
+            offset: [x * BESIDE, y * BESIDE] satisfies [number, number],
+          },
+        ];
       }),
     ],
     [route, lens, chosen, preview],

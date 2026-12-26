@@ -247,9 +247,9 @@ const describeWeather = (tiles: readonly WeatherTile[]): string => {
 const third = (at: number, distance: number): string => {
   const share = at / distance;
   if (share < 1 / 3) {
-    return 'at the start';
+    return 'at the start of';
   }
-  return share < 2 / 3 ? 'halfway through' : 'at the end';
+  return share < 2 / 3 ? 'halfway through' : 'at the end of';
 };
 
 const describeWind = (effects: readonly WindEffect[], distance: number): string => {
@@ -265,12 +265,12 @@ const describeWind = (effects: readonly WindEffect[], distance: number): string 
     return 'Barely any wind to speak of.';
   }
   if (cross.cross > 25 && cross.cross > -head.effect) {
-    return `Expect some heavy crosswinds ${third(cross.at, distance)} of your ride.`;
+    return `Expect some heavy crosswinds ${third(cross.at, distance)} your ride.`;
   }
   if (-head.effect > tail.effect) {
-    return `Expect ${-head.effect > 22 ? 'a strong' : 'some'} headwind ${third(head.at, distance)} of your ride.`;
+    return `Expect ${-head.effect > 22 ? 'a strong' : 'some'} headwind ${third(head.at, distance)} your ride.`;
   }
-  return `Enjoy a tailwind ${third(tail.at, distance)} of your ride.`;
+  return `Enjoy a tailwind ${third(tail.at, distance)} your ride.`;
 };
 
 export const buildForecast = (

@@ -15,18 +15,18 @@ export const outlined = (track: readonly TrackPoint[], color: string): MapLine[]
   { color, track, width: CORE },
 ];
 
-/** The same route, white where there is nothing to say and coloured where there is. */
+/**
+ * The same route, white where there is nothing to say and coloured where there is. Every colour lies there twice:
+ * its round ends close the gaps where two colours meet in a bend, and its flat ends show exactly where it stops.
+ */
 export const painted = (
   track: readonly TrackPoint[],
   paints: readonly (Stretch & { readonly color: string })[],
 ): MapLine[] => [
   ...outlined(track, colors.surface),
-  ...paints.map(({ color, from, to }) => ({
-    color,
-    flat: true,
-    track: sliceTrack(track, from, to),
-    width: CORE,
-  })),
+  ...[false, true].flatMap((flat) =>
+    paints.map(({ color, from, to }) => ({ color, flat, track: sliceTrack(track, from, to), width: CORE })),
+  ),
 ];
 
 /** One part of the way in green, and the rest just visible enough to see where it leads. */

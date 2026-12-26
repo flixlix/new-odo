@@ -16,10 +16,12 @@ extension [MapLine] {
         [MapLine(track: track, color: Palette.text, width: edge), MapLine(track: track, color: color, width: core)]
     }
 
-    /// The same route, white where there is nothing to say and coloured where there is.
+    /// The same route, white where there is nothing to say and coloured where there is. Every colour lies there twice:
+    /// its round ends close the gaps where two colours meet in a bend, and its flat ends show exactly where it stops.
     static func painted(_ track: [TrackPoint], _ paints: [Paint]) -> [MapLine] {
-        outlined(track, color: Palette.surface)
-            + paints.map { MapLine(track: track.slice($0.stretch), color: $0.color, width: core, flat: true) }
+        let round = paints.map { MapLine(track: track.slice($0.stretch), color: $0.color, width: core) }
+        let flat = round.map { MapLine(track: $0.track, color: $0.color, width: $0.width, flat: true) }
+        return outlined(track, color: Palette.surface) + round + flat
     }
 
     /// One part of the way in green, and the rest just visible enough to see where it leads.

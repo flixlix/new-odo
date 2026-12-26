@@ -1,4 +1,5 @@
-import type { WindEffect } from '@odo/contract';
+import type { LatLon, TrackPoint, WindEffect } from '@odo/contract';
+import { bounds, pointAt, sliceTrack, toLatLon } from '@odo/engine';
 import type { ElevationSample } from '@odo/engine';
 
 /** A part of a route, in metres from its start. */
@@ -59,4 +60,40 @@ export const ticksBetween = ({ from, to }: Stretch, count = 4): number[] => {
     [100, 200, 500, 1000, 2000, 5000, 10_000, 20_000, 50_000].find((size) => size >= rough) ?? 100_000;
   const first = Math.ceil(from / step) * step;
   return Array.from({ length: Math.floor((to - first) / step) + 1 }, (_, index) => first + index * step);
+};
+
+type Outside = {
+  readonly position: LatLon;
+  /** East, and down the screen for south. Together they are one long. */
+  readonly x: number;
+  readonly y: number;
+};
+
+/**
+ * The direction that leads away from a stretch on a map, square to it and out of the loop, and the place that lies
+ * furthest that way, which a hairpin bend cannot get in front of. The same as `outside(of:)` in the iPhone app.
+ */
+export const outsideOf = (track: readonly TrackPoint[], { from, to }: Stretch): Outside => {
+  const start = toLatLon(pointAt(track, from));
+  const end = toLatLon(pointAt(track, to));
+  // A degree of longitude is shorter than one of latitude.
+  const narrow = Math.cos((start.lat * Math.PI) / 180);
+  const along = { x: (end.lon - start.lon) * narrow, y: start.lat - end.lat };
+  const length = Math.hypot(along.x, along.y);
+  if (length === 0) {
+    return { position: start, x: 0, y: -1 };
+  }
+  const [west, south, east, north] = bounds(track);
+  const outward = {
+    x: ((start.lon + end.lon) / 2 - (west + east) / 2) * narrow,
+    y: (south + north) / 2 - (start.lat + end.lat) / 2,
+  };
+  const turn = along.y * outward.x - along.x * outward.y < 0 ? -1 : 1;
+  const x = (turn * along.y) / length;
+  const y = (-turn * along.x) / length;
+  const reach = ({ lat, lon }: LatLon): number => lon * narrow * x - lat * y;
+  const position = sliceTrack(track, from, to)
+    .map(toLatLon)
+    .reduce((furthest, point) => (reach(point) > reach(furthest) ? point : furthest), start);
+  return { position, x, y };
 };

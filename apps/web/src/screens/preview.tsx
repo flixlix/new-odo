@@ -133,7 +133,8 @@ const SectionCard = ({
   const stop = route.stops.find(({ at }) => at >= from && at <= to);
   return (
     <>
-      <div className="flex items-center gap-3">
+      {/* As tall as a photo, so that nothing moves when the photos arrive. */}
+      <div className="flex min-h-11 items-center gap-3">
         {photo === undefined ? null : <PhotoButton photo={photo} />}
         <h3 className="min-w-0 flex-1 truncate text-[17px] font-bold">
           <button type="button" className="outline-none after:absolute after:inset-0" onClick={onShow}>

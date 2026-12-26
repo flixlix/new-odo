@@ -24,6 +24,8 @@ export type MapMarker = LatLon & {
   readonly key: string;
   readonly kind: 'climb' | 'home' | 'rider' | 'start' | 'stop';
   readonly label?: string;
+  /** Pixels to the right and down from its place. */
+  readonly offset?: [number, number];
 };
 
 type Padding = {
@@ -121,7 +123,7 @@ const addRouteLayers = (map: MapLibre): void => {
   });
 };
 
-const createMarker = ({ kind, label }: MapMarker): Marker => {
+const createMarker = ({ kind, label, offset = [0, 0] }: MapMarker): Marker => {
   const element = document.createElement('div');
   element.className = MARKER_CLASS[kind];
   if (kind === 'home') {
@@ -129,8 +131,7 @@ const createMarker = ({ kind, label }: MapMarker): Marker => {
   }
   if (kind === 'climb') {
     element.textContent = label ?? '';
-    // Next to the route, so that it does not hide how steep it is.
-    return new Marker({ element, offset: [15, -13] });
+    return new Marker({ element, offset });
   }
   if (label !== undefined) {
     element.title = label;

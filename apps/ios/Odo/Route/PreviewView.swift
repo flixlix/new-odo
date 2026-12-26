@@ -89,7 +89,8 @@ private struct SectionCard: View {
                     .foregroundStyle(Palette.textMuted)
                     .fixedSize()
             }
-            .frame(minHeight: 24)
+            // As tall as a photo, so that nothing moves when the photos arrive.
+            .frame(minHeight: 44)
             Grid(alignment: .topLeading, horizontalSpacing: 16, verticalSpacing: 8) {
                 GridRow {
                     fact(climbing)
