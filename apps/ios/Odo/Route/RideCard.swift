@@ -5,6 +5,8 @@ import SwiftUI
 struct RideCard: View {
     /// Metres of ascent from which a climb gets its number on the map without being asked for.
     private static let notable = 40.0
+    /// Points between the route and the middle of a climb's number, which must not hide how steep it is.
+    private static let beside = 20.0
 
     @Environment(RouteFocus.self) private var focus
     let route: Route
@@ -73,8 +75,13 @@ struct RideCard: View {
         guard focus.lens == .climbs, !preview else { return markers }
         for (index, climb) in route.climbs.enumerated()
         where focus.climb.map({ $0 == index }) ?? (climb.ascent >= Self.notable) {
-            let middle = route.track.point(at: (climb.from + climb.to) / 2).position
-            markers.append(MapMarker(id: "climb-\(index)", kind: .climb, position: middle, label: "\(index + 1)"))
+            let side = route.track.outside(of: climb.stretch)
+            markers.append(
+                MapMarker(
+                    id: "climb-\(index)", kind: .climb, position: side.position, label: "\(index + 1)",
+                    offset: CGVector(dx: side.x * Self.beside, dy: side.y * Self.beside)
+                )
+            )
         }
         return markers
     }

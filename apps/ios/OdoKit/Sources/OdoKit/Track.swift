@@ -55,6 +55,27 @@ extension [TrackPoint] {
         [point(at: stretch.from)] + filter { $0.at > stretch.from && $0.at < stretch.to } + [point(at: stretch.to)]
     }
 
+    /// The direction that leads away from a stretch on a map, square to it and out of the loop, and the place
+    /// that lies furthest that way, which a hairpin bend cannot get in front of.
+    /// `x` points east and `y` south, as on a screen, and together they are one long.
+    public func outside(of stretch: Stretch) -> (position: LatLon, x: Double, y: Double) {
+        let (a, b) = (point(at: stretch.from), point(at: stretch.to))
+        // A degree of longitude is shorter than one of latitude.
+        let narrow = cos(radians(a.lat))
+        let along = (x: (b.lon - a.lon) * narrow, y: a.lat - b.lat)
+        let length = hypot(along.x, along.y)
+        guard length > 0 else { return (a.position, 0, -1) }
+        var side = (x: along.y / length, y: -along.x / length)
+        let lats = map(\.lat)
+        let lons = map(\.lon)
+        let middle = (lat: ((lats.min() ?? 0) + (lats.max() ?? 0)) / 2, lon: ((lons.min() ?? 0) + (lons.max() ?? 0)) / 2)
+        let outward = (x: ((a.lon + b.lon) / 2 - middle.lon) * narrow, y: middle.lat - (a.lat + b.lat) / 2)
+        if side.x * outward.x + side.y * outward.y < 0 { side = (-side.x, -side.y) }
+        func reach(_ point: TrackPoint) -> Double { point.lon * narrow * side.x - point.lat * side.y }
+        let furthest = slice(stretch).max { reach($0) < reach($1) } ?? a
+        return (furthest.position, side.x, side.y)
+    }
+
     /// Evenly spaced, smoothed elevations.
     public func elevations(step: Double = 50) -> [ElevationSample] {
         let samples = Swift.max(2, Int((length / step).rounded()) + 1)

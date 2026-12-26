@@ -100,7 +100,8 @@ private struct SectionCard: View {
                     fact(stop)
                 }
             }
-            Spacer(minLength: 0)
+            // Next to a photo, the words would rather shrink than take the height they need.
+            .fixedSize(horizontal: false, vertical: true)
         }
         .padding(16)
         .frame(maxHeight: .infinity, alignment: .top)

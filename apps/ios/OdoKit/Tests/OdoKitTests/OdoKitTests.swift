@@ -197,6 +197,18 @@ struct AlongTests {
         #expect(abs(samples.ascent() - 100) < 5)
     }
 
+    @Test func findsTheWayOutOfALoop() {
+        // One corner after the other: east along the north, down, west along the south, and up again.
+        let loop = [(9.0, 48.0), (9.1, 48.0), (9.1, 47.9), (9.0, 47.9), (9.0, 48.0)].enumerated().map { index, corner in
+            TrackPoint(lon: corner.0, lat: corner.1, elevation: 400, at: Double(index) * 1000)
+        }
+        let sides = (0..<4).map { loop.outside(of: Stretch(from: Double($0) * 1000, to: Double($0 + 1) * 1000)) }
+        #expect(sides.map { Int($0.x.rounded()) } == [0, 1, 0, -1])
+        #expect(sides.map { Int($0.y.rounded()) } == [-1, 0, 1, 0])
+        let bend = loop.outside(of: Stretch(from: 500, to: 2500))
+        #expect(bend.position.lon == 9.1)
+    }
+
     @Test func placesRoundMarks() {
         #expect(ticks(in: Stretch(from: 0, to: 32_000)) == [0, 10_000, 20_000, 30_000])
         #expect(ticks(in: Stretch(from: 1250, to: 3100)) == [1500, 2000, 2500, 3000])

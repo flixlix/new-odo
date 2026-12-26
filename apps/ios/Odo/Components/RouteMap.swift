@@ -19,6 +19,8 @@ nonisolated struct MapMarker: Equatable, Identifiable {
     var kind: Kind
     var position: LatLon
     var label = ""
+    /// How far it sits from its position, in points.
+    var offset = CGVector.zero
 }
 
 /// The odo map with routes and markers on it.
@@ -262,8 +264,7 @@ private final class MarkerView: MLNAnnotationView {
             addSubview(icon)
         }
         if marker.kind == .climb {
-            // Next to the route, so that it does not hide how steep it is.
-            centerOffset = CGVector(dx: 15, dy: -13)
+            centerOffset = marker.offset
             let number = UILabel(frame: bounds)
             number.text = marker.label
             number.textColor = .white

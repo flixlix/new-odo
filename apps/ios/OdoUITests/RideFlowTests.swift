@@ -25,7 +25,7 @@ nonisolated final class RideFlowTests: XCTestCase {
     func signUp() {
         shoot("01-welcome")
         type("Test Rider", into: app.textFields["Name"])
-        type("ios-\(Int(Date.now.timeIntervalSince1970))@example.com", into: app.textFields["Email"])
+        type("ios-\(UUID().uuidString.prefix(8).lowercased())@example.com", into: app.textFields["Email"])
         let password = app.secureTextFields["Password"]
         password.tap()
         // iOS offers a password of its own first.
@@ -83,7 +83,7 @@ nonisolated final class RideFlowTests: XCTestCase {
         shoot("05-details")
         let details = app.scrollViews["details"]
         let climb = app.buttons["climb-1"]
-        for _ in 0..<3 where !climb.isHittable { details.swipeUp(velocity: .slow) }
+        for _ in 0..<3 where !climb.isHittable { scroll(details) }
         if climb.exists {
             climb.tap()
             wait(2)
@@ -91,11 +91,27 @@ nonisolated final class RideFlowTests: XCTestCase {
             press("Whole ride")
         }
         for page in 7...10 {
-            details.swipeUp(velocity: .slow)
+            scroll(details)
             wait(1)
             shoot("\(page < 10 ? "0" : "")\(page)-details")
         }
+        pickSurface(in: details)
         preview()
+    }
+
+    /// Starts above the floating bar, which would take the finger on a small screen.
+    func scroll(_ page: XCUIElement) {
+        let start = page.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
+        start.press(forDuration: 0.05, thenDragTo: page.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: -0.4)))
+    }
+
+    /// Points out one kind of surface, which leaves the rest of the route white.
+    func pickSurface(in details: XCUIElement) {
+        let asphalt = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Asphalt'")).firstMatch
+        for _ in 0..<6 where !asphalt.isHittable { details.swipeDown(velocity: .slow) }
+        asphalt.tap()
+        wait(2)
+        shoot("10-surface-kind")
     }
 
     func preview() {
@@ -124,6 +140,7 @@ nonisolated final class RideFlowTests: XCTestCase {
         XCTAssert(app.buttons["Finish"].waitForExistence(timeout: 10) || app.buttons["Just right"].exists)
         shoot("15-feedback")
         app.swipeUp()
+        shoot("15-feedback-photo")
         press("Finish")
         XCTAssert(app.buttons["Plan a custom ride"].waitForExistence(timeout: 20))
         press("Your profile")
@@ -140,6 +157,8 @@ nonisolated final class RideFlowTests: XCTestCase {
         app.swipeUp()
         shoot("18-you")
         for _ in 0..<3 { app.swipeDown() }
+        // A tap on a page that still moves only stops it.
+        wait(1)
         press("Add a profile")
         XCTAssert(app.buttons["Save profile"].waitForExistence(timeout: 10) || app.staticTexts["Colour"].exists)
         wait(1)
