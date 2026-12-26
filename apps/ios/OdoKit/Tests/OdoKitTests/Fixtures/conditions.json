@@ -1,0 +1,415 @@
+{
+ "forecast": {
+  "tiles": [
+   {
+    "night": false,
+    "rainChance": 20,
+    "sky": "partly_cloudy",
+    "temperature": 16,
+    "time": "2026-12-26T17:00:00.000Z",
+    "type": "hour"
+   },
+   {
+    "night": false,
+    "rainChance": 20,
+    "sky": "partly_cloudy",
+    "temperature": 14,
+    "time": "2026-12-26T18:00:00.000Z",
+    "type": "hour"
+   },
+   {
+    "time": "2026-12-26T18:42:00.000Z",
+    "type": "sunset"
+   },
+   {
+    "night": true,
+    "rainChance": 20,
+    "sky": "partly_cloudy",
+    "temperature": 12,
+    "time": "2026-12-26T19:00:00.000Z",
+    "type": "hour"
+   },
+   {
+    "night": true,
+    "rainChance": 20,
+    "sky": "partly_cloudy",
+    "temperature": 10,
+    "time": "2026-12-26T20:00:00.000Z",
+    "type": "hour"
+   }
+  ],
+  "weatherText": "Expect cool weather with some light clouds.",
+  "wind": [
+   {
+    "compass": "W",
+    "from": 267,
+    "speed": 18,
+    "time": "2026-12-26T17:00:00.000Z"
+   },
+   {
+    "compass": "W",
+    "from": 268,
+    "speed": 18,
+    "time": "2026-12-26T18:00:00.000Z"
+   },
+   {
+    "compass": "W",
+    "from": 269,
+    "speed": 19,
+    "time": "2026-12-26T19:00:00.000Z"
+   },
+   {
+    "compass": "W",
+    "from": 270,
+    "speed": 19,
+    "time": "2026-12-26T20:00:00.000Z"
+   }
+  ],
+  "windEffect": [
+   {
+    "at": 0,
+    "cross": 17.5,
+    "effect": 0.5
+   },
+   {
+    "at": 701.5791666666668,
+    "cross": 16.9,
+    "effect": 3
+   },
+   {
+    "at": 1403.1583333333335,
+    "cross": 16.2,
+    "effect": 5.5
+   },
+   {
+    "at": 2104.7375,
+    "cross": 16.2,
+    "effect": 4.7
+   },
+   {
+    "at": 2806.316666666667,
+    "cross": 16.6,
+    "effect": 0.6
+   },
+   {
+    "at": 3507.8958333333335,
+    "cross": 17,
+    "effect": -0.2
+   },
+   {
+    "at": 4209.475,
+    "cross": 16.3,
+    "effect": 3.2
+   },
+   {
+    "at": 4911.054166666668,
+    "cross": 16.6,
+    "effect": 5.7
+   },
+   {
+    "at": 5612.633333333334,
+    "cross": 17,
+    "effect": 3.2
+   },
+   {
+    "at": 6314.212500000001,
+    "cross": 17.9,
+    "effect": 0.6
+   },
+   {
+    "at": 7015.791666666667,
+    "cross": 17.4,
+    "effect": 2
+   },
+   {
+    "at": 7717.370833333334,
+    "cross": 14.8,
+    "effect": 7.6
+   },
+   {
+    "at": 8418.95,
+    "cross": 8.9,
+    "effect": 13.5
+   },
+   {
+    "at": 9120.529166666667,
+    "cross": 4.9,
+    "effect": 16.8
+   },
+   {
+    "at": 9822.108333333335,
+    "cross": 4,
+    "effect": 17.3
+   },
+   {
+    "at": 10523.687500000002,
+    "cross": 5.9,
+    "effect": 17
+   },
+   {
+    "at": 11225.266666666668,
+    "cross": 7.1,
+    "effect": 16.5
+   },
+   {
+    "at": 11926.845833333335,
+    "cross": 5.4,
+    "effect": 16.9
+   },
+   {
+    "at": 12628.425000000001,
+    "cross": 6.4,
+    "effect": 16.5
+   },
+   {
+    "at": 13330.004166666668,
+    "cross": 4.9,
+    "effect": 17.1
+   },
+   {
+    "at": 14031.583333333334,
+    "cross": 5.9,
+    "effect": 16.9
+   },
+   {
+    "at": 14733.1625,
+    "cross": 3.9,
+    "effect": 17.5
+   },
+   {
+    "at": 15434.741666666669,
+    "cross": 3.5,
+    "effect": 17.6
+   },
+   {
+    "at": 16136.320833333333,
+    "cross": 6.6,
+    "effect": 15.6
+   },
+   {
+    "at": 16837.9,
+    "cross": 11.8,
+    "effect": 9.4
+   },
+   {
+    "at": 17539.479166666668,
+    "cross": 17,
+    "effect": 2.8
+   },
+   {
+    "at": 18241.058333333334,
+    "cross": 17.2,
+    "effect": -4.7
+   },
+   {
+    "at": 18942.6375,
+    "cross": 16.5,
+    "effect": -7.2
+   },
+   {
+    "at": 19644.21666666667,
+    "cross": 16.5,
+    "effect": -5.9
+   },
+   {
+    "at": 20345.795833333334,
+    "cross": 17.7,
+    "effect": -1.2
+   },
+   {
+    "at": 21047.375000000004,
+    "cross": 18,
+    "effect": -0.3
+   },
+   {
+    "at": 21748.954166666666,
+    "cross": 17.6,
+    "effect": -3.4
+   },
+   {
+    "at": 22450.533333333336,
+    "cross": 17.7,
+    "effect": -5
+   },
+   {
+    "at": 23152.112500000003,
+    "cross": 18,
+    "effect": -3
+   },
+   {
+    "at": 23853.69166666667,
+    "cross": 18.1,
+    "effect": -2.8
+   },
+   {
+    "at": 24555.270833333332,
+    "cross": 15.2,
+    "effect": -7.5
+   },
+   {
+    "at": 25256.850000000002,
+    "cross": 9.9,
+    "effect": -13.5
+   },
+   {
+    "at": 25958.42916666667,
+    "cross": 5.5,
+    "effect": -17.3
+   },
+   {
+    "at": 26660.008333333335,
+    "cross": 3.4,
+    "effect": -18.2
+   },
+   {
+    "at": 27361.587500000005,
+    "cross": 5.9,
+    "effect": -17.2
+   },
+   {
+    "at": 28063.166666666668,
+    "cross": 4.8,
+    "effect": -17.4
+   },
+   {
+    "at": 28764.745833333334,
+    "cross": 6.9,
+    "effect": -16.7
+   },
+   {
+    "at": 29466.325,
+    "cross": 4.3,
+    "effect": -17.9
+   },
+   {
+    "at": 30167.90416666667,
+    "cross": 7.2,
+    "effect": -17.2
+   },
+   {
+    "at": 30869.483333333337,
+    "cross": 4.4,
+    "effect": -18.1
+   },
+   {
+    "at": 31571.062500000004,
+    "cross": 5.1,
+    "effect": -18
+   },
+   {
+    "at": 32272.641666666666,
+    "cross": 2.9,
+    "effect": -18.7
+   },
+   {
+    "at": 32974.22083333333,
+    "cross": 2.6,
+    "effect": -18.8
+   },
+   {
+    "at": 33675.8,
+    "cross": 1.7,
+    "effect": -18.9
+   }
+  ],
+  "windText": "Expect some headwind at the end of your ride."
+ },
+ "prepare": [
+  {
+   "count": 2,
+   "kind": "water",
+   "text": "Based on an average of 13° along your route.",
+   "title": "1.5 L of water"
+  },
+  {
+   "count": 1,
+   "kind": "food",
+   "text": "Take about 550 kcal of food with you to avoid bonking.",
+   "title": "550 kcal"
+  },
+  {
+   "count": 1,
+   "kind": "no_rain_jacket",
+   "text": "No rain is expected along your route. You don't need any rain equipment.",
+   "title": "No rain jacket"
+  },
+  {
+   "count": 1,
+   "kind": "warm_layer",
+   "text": "It gets down to 10°. Bring gloves and a warmer jacket.",
+   "title": "Warm layer"
+  },
+  {
+   "count": 1,
+   "kind": "lights",
+   "text": "Part of this ride is in the dark.",
+   "title": "Lights"
+  }
+ ],
+ "sections": [
+  {
+   "traffic": "medium",
+   "trafficText": "Some stops",
+   "trafficTitle": "Medium traffic",
+   "weather": {
+    "sky": "partly_cloudy",
+    "night": false,
+    "temperature": 14,
+    "title": "Partly cloudy & cool"
+   }
+  },
+  {
+   "traffic": "low",
+   "trafficText": "Good flow",
+   "trafficTitle": "Low traffic",
+   "weather": {
+    "sky": "partly_cloudy",
+    "night": true,
+    "temperature": 12,
+    "title": "Partly cloudy & cool"
+   }
+  },
+  {
+   "traffic": "low",
+   "trafficText": "Good flow",
+   "trafficTitle": "Low traffic",
+   "weather": {
+    "sky": "partly_cloudy",
+    "night": true,
+    "temperature": 10,
+    "title": "Partly cloudy & cold"
+   }
+  }
+ ],
+ "startTime": "2026-12-26T18:05:00+01:00",
+ "warnings": [
+  {
+   "from": 1112.7532507107994,
+   "kind": "cobblestones",
+   "text": "This section contains rough cobblestones that may be dangerous with your bike.",
+   "title": "Cobblestones",
+   "to": 4201.4857584311985
+  },
+  {
+   "from": 10787.454303519207,
+   "kind": "cobblestones",
+   "text": "This section contains rough cobblestones that may be dangerous with your bike.",
+   "title": "Cobblestones",
+   "to": 12668.219617115343
+  },
+  {
+   "from": 16940.66303921206,
+   "kind": "construction",
+   "text": "Pay attention to road signs, there is road work in this section.",
+   "title": "Construction",
+   "to": 17140.66303921206
+  },
+  {
+   "kind": "dark",
+   "text": "The sun will be down here. Use lights and wear something bright.",
+   "title": "Riding in the dark",
+   "from": 18521.698649337715,
+   "to": 33675.81572606858
+  }
+ ]
+}

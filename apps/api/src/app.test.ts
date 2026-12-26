@@ -33,6 +33,7 @@ const buildApp = async (routingWorks: { current: boolean }): Promise<Hono> => {
   return createApp({
     auth: createAuth(database, {
       baseUrl: null,
+      behindProxy: false,
       limitAttempts: false,
       secret: 'only-for-this-test-run-0123456789',
     }),
@@ -279,5 +280,39 @@ describe('the API', { timeout: 30_000 }, () => {
 
     expect(atSea.error.code).toBe('no_route');
     expect(offline.error.code).toBe('upstream');
+  });
+});
+
+describe('behind a proxy', () => {
+  it('signs riders up at the address they see', async () => {
+    const auth = createAuth(await connectLocal(null), {
+      baseUrl: null,
+      behindProxy: true,
+      limitAttempts: false,
+      secret: 'only-for-this-test-run-0123456789',
+    });
+    const signUpFrom = async (origin: string): Promise<Response> =>
+      auth.handle(
+        new Request('http://127.0.0.1/api/auth/sign-up/email', {
+          body: JSON.stringify({ email: 'proxy@example.com', name: 'Rider', password: 'a-long-password' }),
+          headers: {
+            'content-type': 'application/json',
+            cookie: 'theme=light',
+            origin,
+            'x-forwarded-host': 'odo.example',
+            'x-forwarded-proto': 'https',
+          },
+          method: 'POST',
+        }),
+      );
+
+    const foreign = await signUpFrom('https://elsewhere.example');
+
+    expect(foreign.status).toBe(403);
+
+    const own = await signUpFrom('https://odo.example');
+
+    expect(own.status).toBe(200);
+    expect(own.headers.get('set-cookie')).toContain('Secure');
   });
 });

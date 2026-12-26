@@ -10,5 +10,6 @@ export { schema };
 /** Neon in production, PGlite on a laptop and in tests. Queries are the same for both. */
 export type Database = PgDatabase<PgQueryResultHKT, typeof schema>;
 
+// Connections close quickly, because functions can be frozen while they hold one.
 export const connect = (url: string): Database =>
-  drizzle({ client: new Pool({ connectionString: url, max: 5 }), schema });
+  drizzle({ client: new Pool({ connectionString: url, idleTimeoutMillis: 5000, max: 5 }), schema });

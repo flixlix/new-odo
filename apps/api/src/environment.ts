@@ -66,6 +66,7 @@ export const appFromEnvironment = async (): Promise<Hono> => {
   const { database, secret } = await storage(environment);
   return createApp({
     auth: createAuth(database, {
+      behindProxy: process.env['VERCEL'] !== undefined,
       baseUrl: environment.BETTER_AUTH_URL,
       limitAttempts: environment.DATABASE_URL !== null,
       secret,

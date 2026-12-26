@@ -1,0 +1,84 @@
+# odo
+
+odo plans a bike ride that fits the moment, shows you the way, and learns from how the ride went. It
+runs as a native iOS app and as a web app, on one API.
+
+| Folder               | What it is                                                                   |
+| -------------------- | ---------------------------------------------------------------------------- |
+| `apps/ios`           | The iPhone app: Swift 6, SwiftUI, MapLibre Native. `OdoKit` holds its logic. |
+| `apps/web`           | The web app: React, TanStack Router and Query, Tailwind, MapLibre GL.        |
+| `apps/api`           | The API: Hono, Better Auth, Drizzle.                                         |
+| `packages/engine`    | Finds loops, matches weather and wind to them, and turns them into sections. |
+| `packages/contract`  | The Zod schemas every client and the API agree on.                           |
+| `packages/db`        | The Postgres schema and migrations. Neon in production, PGlite on a laptop.  |
+| `packages/map-style` | Colours and the map style, shared by both apps.                              |
+
+## Run it
+
+You need Node 22.18 or newer and pnpm.
+
+```sh
+pnpm install
+pnpm dev
+```
+
+Open http://localhost:5173. Nothing has to be configured: without `DATABASE_URL` the API keeps its own
+Postgres in `apps/api/.data`.
+
+| Command            | What it does                                                                      |
+| ------------------ | --------------------------------------------------------------------------------- |
+| `pnpm check`       | Formatting, lint and types, all with Vite+                                        |
+| `pnpm test`        | Unit and API tests                                                                |
+| `pnpm build`       | Builds the web app and the API                                                    |
+| `pnpm e2e`         | Rides through the built web app in a browser, with stand-ins for the map services |
+| `pnpm e2e --live`  | The same with the public services                                                 |
+| `pnpm db:generate` | Writes a migration after a change to the schema                                   |
+| `pnpm db:migrate`  | Applies migrations to `DATABASE_URL`                                              |
+
+The browser for `pnpm e2e` comes from `pnpm exec playwright install chromium`.
+
+## The iPhone app
+
+You need Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen).
+
+```sh
+pnpm ios:fonts            # Satoshi and Fira Code; without them the app uses the system font
+cd apps/ios && xcodegen
+open Odo.xcodeproj
+```
+
+Debug builds talk to `http://localhost:8787`, so keep `pnpm dev` running. Release builds use
+`ODO_API_URL` from `apps/ios/project.yml`. After changing `packages/map-style`, run `pnpm ios:sync`.
+
+## Deploy
+
+`apps/web` is the root directory of the Vercel project. `pnpm build:vercel` puts the web app and the API,
+as one function, into the same deployment. It needs two environment variables:
+
+| Variable             | Value                                                  |
+| -------------------- | ------------------------------------------------------ |
+| `DATABASE_URL`       | The pooled connection string of the Neon project       |
+| `BETTER_AUTH_SECRET` | A random secret, for example `openssl rand -base64 32` |
+
+Migrations are not applied by a deployment. Run `pnpm db:migrate` first.
+
+These have defaults and can point to your own instances: `BROUTER_URL`, `OPEN_METEO_URL`, `OVERPASS_URL`,
+`PHOTON_URL`, `WIKIMEDIA_URL`. `BETTER_AUTH_URL` pins the address of the API; without it the API
+trusts the address it was asked at.
+
+## Where the data comes from
+
+- **Routes, surfaces and elevation**: [BRouter](https://brouter.de) on OpenStreetMap
+- **Weather and wind**: [Open-Meteo](https://open-meteo.com)
+- **Drinking water and other stops**: [Overpass](https://overpass-api.de)
+- **Places**: [Photon](https://photon.komoot.io)
+- **Photos**: riders, and [Wikimedia Commons](https://commons.wikimedia.org) where there are none
+- **Map**: [OpenFreeMap](https://openfreemap.org)
+
+These are free public services with fair-use limits. Host BRouter yourself before many people use odo.
+
+## Known limits
+
+- Traffic is an estimate from the kind of road and the time of day, not a measurement.
+- Garmin only opens its Courses API to approved partners. Until then odo hands Garmin a GPX file.
+- No mail provider is connected, so a forgotten password cannot be reset yet.

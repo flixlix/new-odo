@@ -9,6 +9,8 @@ export type AuthOptions = {
   /** The public address, or `null` to take it from each request. */
   readonly baseUrl: string | null;
   readonly limitAttempts: boolean;
+  /** Whether a proxy in front of the API says which address was asked for, as Vercel does. */
+  readonly behindProxy: boolean;
 };
 
 export type Session = { readonly userId: string; readonly name: string; readonly email: string };
@@ -19,8 +21,13 @@ export type Auth = {
 };
 
 /** Email and password. The web app keeps a cookie, the iOS app sends the token from its keychain. */
-export const createAuth = (database: Database, { secret, baseUrl, limitAttempts }: AuthOptions): Auth => {
+export const createAuth = (
+  database: Database,
+  { secret, baseUrl, limitAttempts, behindProxy }: AuthOptions,
+): Auth => {
   const auth = betterAuth({
+    // The origin check is on by default, except in tests, which should see what riders see.
+    advanced: { disableOriginCheck: false, trustedProxyHeaders: behindProxy, useSecureCookies: behindProxy },
     basePath: '/api/auth',
     ...(baseUrl === null ? {} : { baseURL: baseUrl }),
     database: drizzleAdapter(database, { provider: 'pg', schema }),
