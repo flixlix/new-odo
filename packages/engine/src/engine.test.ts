@@ -1,0 +1,414 @@
+import type { Onboarding, RideWishes, RouteProfile, TrackPoint } from '@odo/contract';
+import { describe, expect, it } from 'vite-plus/test';
+
+import type { RoutingRequest, RiderModel, WeatherHour, WeatherStation } from './index.ts';
+import {
+  UNCALIBRATED,
+  ascentAndDescent,
+  buildForecast,
+  buildSections,
+  defaultProfiles,
+  describeClimbs,
+  difficultyFor,
+  distanceBetween,
+  estimateDuration,
+  findClimbs,
+  generateLoop,
+  generateRejoin,
+  generateReturn,
+  learnFrom,
+  nameRoute,
+  nearestOnTrack,
+  orderForMoment,
+  overlapShare,
+  prepareFor,
+  removeSpurs,
+  roadSpans,
+  roadTypeOf,
+  sampleElevation,
+  sharesOf,
+  simplifyLine,
+  terrainOf,
+  terrainSpans,
+  toGpx,
+  toLine,
+  trackLength,
+  warningsFor,
+  windEffects,
+} from './index.ts';
+import { START, worldEngine } from './world.fixture.ts';
+
+const rider: RiderModel = { bike: 'gravel', calibration: UNCALIBRATED, level: 'intermediate' };
+const wishes: RideWishes = {
+  bike: null,
+  direction: 'any',
+  elevation: 'rolling',
+  length: { by: 'distance', km: 40 },
+  quiet: true,
+  stop: 'none',
+  surface: 'mixed',
+};
+
+const profile = (heights: readonly (readonly [number, number])[]): TrackPoint[] =>
+  heights.map(([at, elevation]) => [9 + at / 75_000, 47.85, elevation, at]);
+
+const makeLoop = async (seed: number): Promise<number> => {
+  const loop = await generateLoop({ rider, seed, start: START, wishes }, worldEngine, async () => []);
+  return loop.track[40]?.[1] ?? 0;
+};
+
+const place = (lat: number, lon: number): { lat: number; lon: number; elevation: number } => ({
+  elevation: 0,
+  lat,
+  lon,
+});
+
+describe('loop generation', () => {
+  it('starts and ends at the rider and lands close to the distance they asked for', async () => {
+    const loop = await generateLoop({ rider, seed: 4, start: START, wishes }, worldEngine, async () => []);
+    const [first] = loop.track;
+    const last = loop.track.at(-1);
+
+    expect(trackLength(loop.track)).toBeGreaterThan(40_000 * 0.88);
+    expect(trackLength(loop.track)).toBeLessThan(40_000 * 1.12);
+    expect(first?.[0]).toBeCloseTo(START.lon, 4);
+    expect(last?.[1]).toBeCloseTo(START.lat, 4);
+    expect(overlapShare(loop.track)).toBeLessThan(0.1);
+  });
+
+  it('rides towards the direction in the profile', async () => {
+    const loop = await generateLoop(
+      { rider, seed: 1, start: START, wishes: { ...wishes, direction: 'n' } },
+      worldEngine,
+      async () => [],
+    );
+    const meanLat = loop.track.reduce((sum, point) => sum + point[1], 0) / loop.track.length;
+
+    expect(meanLat).toBeGreaterThan(START.lat + 0.02);
+  });
+
+  it('passes the stop it promises', async () => {
+    const lake = { label: 'Strandbad', lat: 47.77, lon: 9.06 };
+    const loop = await generateLoop(
+      { rider, seed: 2, start: START, wishes: { ...wishes, stop: 'swim' } },
+      worldEngine,
+      async () => [lake],
+    );
+
+    expect(loop.stop?.label).toBe('Strandbad');
+    expect(nearestOnTrack(loop.track, lake).offset).toBeLessThan(50);
+  });
+
+  it('gives the same loop for the same seed and another one for the next', async () => {
+    await expect(makeLoop(9)).resolves.toBe(await makeLoop(9));
+    await expect(makeLoop(9)).resolves.not.toBe(await makeLoop(10));
+  });
+
+  it('says so when no road can be reached', async () => {
+    const nowhere = generateLoop(
+      { rider, seed: 1, start: START, wishes },
+      async () => {
+        throw new Error('position not mapped');
+      },
+      async () => [],
+    );
+
+    await expect(nowhere).rejects.toThrow('position not mapped');
+  });
+
+  it('finds the way home from the middle of a ride', async () => {
+    const line = await generateReturn({ lat: 47.8, lon: 9.1 }, START, wishes, worldEngine);
+    const last = line.track.at(-1);
+
+    expect(distanceBetween({ lat: last?.[1] ?? 0, lon: last?.[0] ?? 0 }, START)).toBeLessThan(20);
+  });
+});
+
+describe('rejoining a ride', () => {
+  it('leads back to the plan and on to its end, away from the closed road', async () => {
+    const loop = await generateLoop({ rider, seed: 4, start: START, wishes }, worldEngine, async () => []);
+    const position = { lat: loop.track[60]?.[1] ?? 0, lon: loop.track[60]?.[0] ?? 0 };
+    const requests: RoutingRequest[] = [];
+    const line = await generateRejoin(
+      position,
+      { at: loop.track[60]?.[3] ?? 0, blocked: true, track: loop.track },
+      wishes,
+      async (request) => {
+        requests.push(request);
+        return worldEngine(request);
+      },
+    );
+    const last = line.track.at(-1);
+
+    expect(requests[0]?.avoid).not.toBeNull();
+    expect(distanceBetween({ lat: last?.[1] ?? 0, lon: last?.[0] ?? 0 }, START)).toBeLessThan(20);
+    expect(trackLength(line.track)).toBeLessThan(trackLength(loop.track));
+  });
+});
+
+describe('spurs', () => {
+  const road = { highway: 'residential' };
+  const route = {
+    points: [place(47, 9), place(47, 9.01), place(47.01, 9.01), place(47, 9.01), place(47, 9.02)],
+    ways: [road, road, road, road],
+  };
+
+  it('removes a ride up to a waypoint and back', () => {
+    const clean = removeSpurs(route, null);
+
+    expect(clean.points).toHaveLength(3);
+    expect(clean.ways).toHaveLength(2);
+  });
+
+  it('keeps the one that leads to a wanted stop', () => {
+    expect(removeSpurs(route, { lat: 47.01, lon: 9.01 }).points).toHaveLength(5);
+  });
+});
+
+describe('elevation', () => {
+  const track = profile([
+    [0, 300],
+    [2000, 300],
+    [4000, 420],
+    [6000, 300],
+    [9000, 300],
+    [10_000, 340],
+    [12_000, 300],
+  ]);
+
+  it('finds each climb with its length, ascent and grade', () => {
+    const climbs = findClimbs(sampleElevation(track));
+
+    expect(climbs).toHaveLength(2);
+    expect(climbs[0]?.ascent).toBeGreaterThan(105);
+    expect(climbs[0]?.averageGrade).toBeCloseTo(6, 0);
+    expect(climbs[0]?.pieces.at(0)?.from).toBeCloseTo(climbs[0]?.from ?? 0, 5);
+    expect(describeClimbs(climbs, 160, 12_000)).toBe('Two climbs, all of them gentle.');
+  });
+
+  it('does not count noise as ascent', () => {
+    const noisy = profile(Array.from({ length: 200 }, (_, index) => [index * 50, 300 + (index % 2)]));
+
+    expect(ascentAndDescent(sampleElevation(noisy)).ascent).toBe(0);
+  });
+});
+
+describe('ways', () => {
+  it('reads surfaces and road types from OpenStreetMap tags', () => {
+    expect(terrainOf({ highway: 'track', tracktype: 'grade2' })).toBe('gravel');
+    expect(terrainOf({ highway: 'residential', surface: 'sett' })).toBe('cobblestones');
+    expect(terrainOf({ highway: 'secondary' })).toBe('asphalt');
+    expect(roadTypeOf({ 'cycleway:right': 'track', highway: 'secondary' })).toBe('cycleway');
+    expect(roadTypeOf({ highway: 'tertiary_link' })).toBe('country_road');
+    expect(roadTypeOf({ highway: 'track' })).toBe('backroad');
+  });
+
+  it('adds up to the whole route', async () => {
+    const line = toLine(
+      await worldEngine({ avoid: null, waypoints: [START, { lat: 47.9, lon: 8.95 }, START], wishes }),
+    );
+    const total = sharesOf(terrainSpans(line)).reduce((sum, share) => sum + share.distance, 0);
+
+    expect(total).toBeCloseTo(trackLength(line.track), 3);
+  });
+});
+
+describe('sections', () => {
+  it('covers the route from start to end without gaps', async () => {
+    const line = toLine(
+      await worldEngine({
+        avoid: null,
+        waypoints: [START, { lat: 47.95, lon: 8.85 }, { lat: 47.9, lon: 9.2 }, START],
+        wishes,
+      }),
+    );
+    const sections = buildSections(line, sampleElevation(line.track), roadSpans(line));
+
+    expect(sections.length).toBeGreaterThanOrEqual(3);
+    expect(sections.length).toBeLessThanOrEqual(8);
+    expect(sections[0]?.from).toBe(0);
+    expect(sections.at(-1)?.to).toBeCloseTo(trackLength(line.track), 3);
+
+    for (const [index, section] of sections.entries()) {
+      expect(sections[index + 1]?.from ?? section.to).toBeCloseTo(section.to, 5);
+    }
+
+    expect(new Set(sections.map((section) => section.name)).size).toBe(sections.length);
+  });
+});
+
+describe('effort', () => {
+  it('matches the example ride in the design: 41 km and 228 m in about 2 h 15', () => {
+    const duration = estimateDuration(
+      rider,
+      [
+        { from: 0, kind: 'gravel', to: 25_000 },
+        { from: 25_000, kind: 'asphalt', to: 41_000 },
+      ],
+      228,
+    );
+
+    expect(duration / 60).toBeGreaterThan(120);
+    expect(duration / 60).toBeLessThan(155);
+  });
+
+  it('judges one route differently for different riders', () => {
+    expect(difficultyFor({ ...rider, level: 'expert' }, 60_000, 900, 0)).toBe('moderate');
+    expect(difficultyFor({ ...rider, level: 'beginner' }, 60_000, 900, 0)).toBe('extreme');
+  });
+});
+
+describe('conditions', () => {
+  const start = Date.UTC(2026, 5, 25, 13);
+  const track = profile([
+    [0, 300],
+    [20_000, 300],
+  ]);
+  const hour = (offset: number, change: Partial<WeatherHour> = {}): WeatherHour => ({
+    cloudCover: 10,
+    code: 0,
+    gusts: 25,
+    night: false,
+    rain: 0,
+    rainChance: 5,
+    temperature: 24,
+    time: start + offset * 3_600_000,
+    windFrom: 270,
+    windSpeed: 20,
+    ...change,
+  });
+  const stationWith = (change: Partial<WeatherHour>): WeatherStation => ({
+    at: 0,
+    hours: [0, 1, 2, 3].map((offset) => hour(offset, change)),
+    sunrises: [],
+    sunsets: [start + 1.5 * 3_600_000],
+  });
+  const moving = { distance: 20_000, duration: 7200, start };
+
+  it('calls a west wind a tailwind when riding east', () => {
+    const effects = windEffects(track, [stationWith({})], moving);
+
+    expect(effects[20]?.effect).toBeCloseTo(20, 0);
+    expect(windEffects(track, [stationWith({ windFrom: 90 })], moving)[20]?.effect).toBeCloseTo(-20, 0);
+    expect(windEffects(track, [stationWith({ windFrom: 0 })], moving)[20]?.cross).toBeCloseTo(20, 0);
+  });
+
+  it('puts the sunset between the hours', () => {
+    const tiles = buildForecast(track, [stationWith({})], moving)?.tiles.map((tile) => tile.type);
+
+    expect(tiles).toStrictEqual(['hour', 'hour', 'sunset', 'hour']);
+  });
+
+  it('has no forecast outside the forecast range', () => {
+    expect(buildForecast(track, [stationWith({})], { ...moving, start: start + 1e10 })).toBeNull();
+  });
+
+  it('packs for the weather', () => {
+    const dry = prepareFor(rider, [stationWith({})], moving, 100).map((item) => item.kind);
+    const wet = prepareFor(
+      rider,
+      [stationWith({ rain: 1, rainChance: 80, temperature: 6 })],
+      moving,
+      100,
+    ).map((item) => item.kind);
+
+    expect(dry).toStrictEqual(['water', 'food', 'no_rain_jacket']);
+    expect(wet).toStrictEqual(['water', 'food', 'rain_jacket', 'warm_layer']);
+  });
+
+  it('warns about sun, cobblestones and reported hazards, in riding order', () => {
+    const warnings = warningsFor({
+      hazards: [{ kind: 'construction', from: 3000, to: 6000, note: '' }],
+      moving,
+      shade: 0,
+      stations: [stationWith({})],
+      terrain: [{ from: 9500, to: 10_200, kind: 'cobblestones' }],
+    });
+
+    expect(warnings.map((warning) => warning.kind)).toStrictEqual(['sun', 'construction', 'cobblestones']);
+  });
+});
+
+describe('learning from feedback', () => {
+  const ride = { duration: 7200, unpavedShare: 0.6 };
+  const neutral = { disliked: [], effort: 0, enjoyment: 4, liked: [], minutes: null };
+
+  it('slows predictions down for a rider who took longer', () => {
+    expect(learnFrom(UNCALIBRATED, { ...neutral, minutes: 150 }, ride).speed).toBeLessThan(1);
+  });
+
+  it('makes routes count as harder after one that felt too hard', () => {
+    expect(learnFrom(UNCALIBRATED, { ...neutral, effort: 2 }, ride).capacity).toBeLessThan(1);
+  });
+
+  it('learns a taste for gravel', () => {
+    expect(learnFrom(UNCALIBRATED, { ...neutral, liked: ['surface'] }, ride).unpavedTaste).toBeGreaterThan(0);
+  });
+
+  it('changes nothing but the count when a ride went as predicted', () => {
+    expect(learnFrom(UNCALIBRATED, neutral, ride)).toStrictEqual({ ...UNCALIBRATED, rides: 1 });
+  });
+});
+
+describe('profiles', () => {
+  const answers: Onboarding = {
+    avoid: [],
+    bike: 'gravel',
+    home: null,
+    level: 'intermediate',
+    priorities: ['nature'],
+    usualMinutes: 120,
+  };
+  const profiles: RouteProfile[] = defaultProfiles(answers).map((input, position) => ({
+    ...input,
+    id: String(position),
+    position,
+  }));
+
+  it('opens with the profile that fits the moment', () => {
+    expect(orderForMoment(profiles, 6, 9)[0]?.name).toBe('Most elevation');
+    expect(orderForMoment(profiles, 3, 13)[0]?.name).toBe('Go for a swim');
+    expect(orderForMoment(profiles, 3, 18)[0]?.name).toBe('Chill Ride');
+  });
+});
+
+describe('output', () => {
+  it('writes a GPX file with escaped names', () => {
+    const gpx = toGpx(
+      'Gravel & "Lake"',
+      profile([
+        [0, 300],
+        [100, 301],
+      ]),
+      [],
+    );
+
+    expect(gpx).toContain('<name>Gravel &amp; &quot;Lake&quot;</name>');
+    expect(gpx.match(/<trkpt/gu)).toHaveLength(2);
+  });
+
+  it('names rides after their stop', () => {
+    const name = nameRoute({
+      ascent: 280,
+      distance: 35_000,
+      mainKind: 'flat',
+      seed: 1,
+      startHour: 13,
+      stopName: 'the Lake',
+      unpavedShare: 0.6,
+      wishes,
+    });
+
+    expect(name).toBe('Gravel to the Lake');
+  });
+
+  it('keeps the shape and length of a simplified track', async () => {
+    const line = toLine(
+      await worldEngine({ avoid: null, waypoints: [START, { lat: 47.95, lon: 8.85 }, START], wishes }),
+    );
+    const simple = simplifyLine(line);
+
+    expect(simple.length).toBeLessThanOrEqual(line.track.length);
+    expect(trackLength(simple)).toBeCloseTo(trackLength(line.track), 0);
+  });
+});

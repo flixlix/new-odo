@@ -1,0 +1,168 @@
+import type { LatLon } from '@odo/contract';
+import { destination, distanceBetween } from '@odo/engine';
+import { Hono } from 'hono';
+
+/**
+ * A stand-in for BRouter, Open-Meteo, Overpass, Photon and Wikimedia that
+ * answers in their formats from a made-up landscape. Tests and offline checks
+ * use it; odo itself never does.
+ */
+
+const elevationAt = ({ lat, lon }: LatLon): number =>
+  430 +
+  70 * Math.sin(lat * 95) * Math.cos(lon * 70) +
+  28 * Math.sin(lat * 310 + lon * 120) +
+  6 * Math.cos(lon * 900);
+
+const TAGS: readonly string[] = [
+  'highway=cycleway surface=asphalt bicycle=designated estimated_river_class=5',
+  'highway=track surface=gravel tracktype=grade2 estimated_forest_class=6',
+  'highway=secondary surface=asphalt name=Lange Gasse',
+  'highway=unclassified surface=asphalt',
+  'highway=track surface=ground estimated_forest_class=5',
+  'highway=residential surface=sett estimated_town_class=5',
+];
+
+const tagsAt = (place: LatLon, start: LatLon): string => {
+  if (distanceBetween(place, start) < 1200) {
+    return 'highway=residential surface=asphalt estimated_town_class=5';
+  }
+  const pick = Math.floor(Math.abs(Math.sin(place.lat * 60) + Math.cos(place.lon * 45)) * 3);
+  return TAGS[pick] ?? 'highway=cycleway surface=asphalt';
+};
+
+const parsePlace = (text: string): LatLon => {
+  const [lon = '0', lat = '0'] = text.split(',');
+  return { lat: Number(lat), lon: Number(lon) };
+};
+
+const winding = (waypoints: readonly LatLon[]): LatLon[] => {
+  const places: LatLon[] = [];
+  for (const [index, to] of waypoints.entries()) {
+    const from = waypoints[index - 1];
+    if (from !== undefined) {
+      const steps = Math.max(1, Math.round(distanceBetween(from, to) / 90));
+      for (let step = index === 1 ? 0 : 1; step <= steps; step += 1) {
+        const share = step / steps;
+        const sway = Math.sin(share * Math.PI);
+        places.push({
+          lat: from.lat + (to.lat - from.lat) * share + sway * Math.sin(share * 23 + index) * 0.0035,
+          lon: from.lon + (to.lon - from.lon) * share + sway * Math.cos(share * 17 + index) * 0.0045,
+        });
+      }
+    }
+  }
+  return places;
+};
+
+const micro = (degrees: number): string => String(Math.round(degrees * 1e6));
+
+const brouter = (lonlats: string): object => {
+  const places = winding(lonlats.split('|').map(parsePlace));
+  const [start = { lat: 0, lon: 0 }] = places;
+  const rows = places
+    .slice(1)
+    .map((place) => [micro(place.lon), micro(place.lat), '0', '90', tagsAt(place, start)]);
+  return {
+    features: [
+      {
+        geometry: {
+          coordinates: places.map((place) => [
+            Number(place.lon.toFixed(6)),
+            Number(place.lat.toFixed(6)),
+            Number(elevationAt(place).toFixed(2)),
+          ]),
+          type: 'LineString',
+        },
+        properties: {
+          creator: 'fake',
+          messages: [['Longitude', 'Latitude', 'Elevation', 'Distance', 'WayTags'], ...rows],
+        },
+        type: 'Feature',
+      },
+    ],
+    type: 'FeatureCollection',
+  };
+};
+
+const HOUR = 3600;
+
+/** A mild day that clouds over in the late afternoon, with wind from the west. */
+const forecast = (from: string, to: string): object => {
+  const start = Date.parse(`${from}T00:00:00Z`) / 1000;
+  const end = Date.parse(`${to}T23:00:00Z`) / 1000;
+  const time = Array.from({ length: (end - start) / HOUR + 1 }, (_, index) => start + index * HOUR);
+  const each = (value: (hour: number) => number): number[] =>
+    time.map((at) => value(new Date(at * 1000).getUTCHours()));
+  const days = time.filter((at) => at % (24 * HOUR) === 0);
+  return {
+    daily: { sunrise: days.map((day) => day + 5.5 * HOUR), sunset: days.map((day) => day + 18.7 * HOUR) },
+    hourly: {
+      cloud_cover: each((hour) => (hour > 14 ? 60 : 15)),
+      is_day: each((hour) => (hour > 5 && hour < 19 ? 1 : 0)),
+      precipitation: each(() => 0),
+      precipitation_probability: each((hour) => (hour > 16 ? 20 : 5)),
+      temperature_2m: each((hour) => 14 + 9 * Math.sin(((hour - 6) / 24) * 2 * Math.PI)),
+      time,
+      weather_code: each((hour) => (hour > 14 ? 2 : 0)),
+      wind_direction_10m: each((hour) => 250 + hour),
+      wind_gusts_10m: each((hour) => 18 + hour),
+      wind_speed_10m: each((hour) => 9 + hour / 2),
+    },
+    utc_offset_seconds: 3600,
+  };
+};
+
+const PLACES = [
+  { city: 'Überlingen', name: 'Strandbad Ost', position: { lat: 47.764, lon: 9.171 } },
+  { city: 'Stockach', name: 'Bahnhof Stockach', position: { lat: 47.8528, lon: 9.0116 } },
+];
+
+const photon = (): object => ({
+  features: PLACES.map(({ city, name, position }) => ({
+    geometry: { coordinates: [position.lon, position.lat], type: 'Point' },
+    properties: { city, country: 'Germany', name },
+  })),
+});
+
+const overpass = (query: string): object => {
+  if (query.includes('construction')) {
+    const line = /around:20,(?<line>[\d.,-]+)/u.exec(query)?.groups?.['line'] ?? '';
+    const numbers = line.split(',').map(Number);
+    const middle = Math.floor(numbers.length / 4) * 2;
+    const [lat = 0, lon = 0] = numbers.slice(middle, middle + 2);
+    return { elements: [{ center: { lat, lon }, tags: { highway: 'construction' }, type: 'way' }] };
+  }
+  const area = /around:(?<radius>\d+),(?<lat>[\d.-]+),(?<lon>[\d.-]+)/u.exec(query)?.groups ?? {};
+  const around = { lat: Number(area['lat']), lon: Number(area['lon']) };
+  const spots = [130, 200, 310].map((bearing) => destination(around, bearing, Number(area['radius']) * 0.8));
+  return {
+    elements: spots.map((spot, index) => ({
+      ...spot,
+      tags: index === 0 ? { name: 'Strandbad Ost' } : {},
+      type: 'node',
+    })),
+  };
+};
+
+export const createFakeUpstreams = (): Hono =>
+  new Hono()
+    .get('/brouter', (context) => {
+      const lonlats = context.req.query('lonlats') ?? '';
+      // The Atlantic has no roads.
+      return parsePlace(lonlats).lon < -20
+        ? context.text('from-position not mapped in existing datafile', 400)
+        : context.json(brouter(lonlats));
+    })
+    .get('/v1/forecast', (context) => {
+      const { latitude = '', start_date: from = '', end_date: to = '' } = context.req.query();
+      const answer = latitude.split(',').map(() => forecast(from, to));
+      return context.json(answer.length === 1 ? answer[0] : answer);
+    })
+    .post('/api/interpreter', async (context) => {
+      const { data } = await context.req.parseBody();
+      return context.json(overpass(typeof data === 'string' ? data : ''));
+    })
+    .get('/api', (context) => context.json(photon()))
+    .get('/reverse', (context) => context.json(photon()))
+    .get('/w/api.php', (context) => context.json({}));

@@ -1,0 +1,106 @@
+import type { LatLon, TrackPoint } from '@odo/contract';
+
+import { distanceBetween } from './geo.ts';
+
+export type WayTags = Readonly<Record<string, string>>;
+
+/** What a routing engine returns: a line, and the OpenStreetMap tags of the way under each piece of it. */
+export type RawRoute = {
+  readonly points: readonly { readonly lat: number; readonly lon: number; readonly elevation: number }[];
+  /** `ways[i]` is the way between `points[i]` and `points[i + 1]`. */
+  readonly ways: readonly WayTags[];
+};
+
+export type Line = {
+  readonly track: readonly TrackPoint[];
+  readonly ways: readonly WayTags[];
+};
+
+const samePlace = (a: LatLon, b: LatLon): boolean =>
+  Math.abs(a.lat - b.lat) < 0.000002 && Math.abs(a.lon - b.lon) < 0.000002;
+
+/**
+ * Generated waypoints rarely sit on a through road, so engines ride up to them
+ * and straight back. This removes those spurs. `keep` protects one that leads
+ * to a stop the rider asked for.
+ */
+export const removeSpurs = (route: RawRoute, keep: LatLon | null): RawRoute => {
+  type Point = RawRoute['points'][number];
+  const points: Point[] = [];
+  const ways: WayTags[] = [];
+  let protectedLength = 0;
+  let closestToStop = Number.POSITIVE_INFINITY;
+  let stopIndex = -1;
+  if (keep !== null) {
+    for (const [index, point] of route.points.entries()) {
+      const distance = distanceBetween(point, keep);
+      if (distance < closestToStop) {
+        closestToStop = distance;
+        stopIndex = index;
+      }
+    }
+  }
+  for (const [index, point] of route.points.entries()) {
+    const beforeLast = points.at(-2);
+    const turnsBack =
+      beforeLast !== undefined && samePlace(beforeLast, point) && points.length > protectedLength;
+    if (turnsBack) {
+      points.pop();
+      ways.pop();
+    } else {
+      const way = route.ways[index - 1];
+      if (way !== undefined) {
+        ways.push(way);
+      }
+      points.push(point);
+    }
+    if (index === stopIndex) {
+      // Popping back past the stop would remove it, so freeze everything up to here.
+      protectedLength = points.length + 1;
+    }
+  }
+  return { points, ways };
+};
+
+export const toLine = (route: RawRoute): Line => {
+  const track: TrackPoint[] = [];
+  const ways: WayTags[] = [];
+  let distance = 0;
+  let previous: RawRoute['points'][number] | undefined;
+  for (const [index, point] of route.points.entries()) {
+    const step = previous === undefined ? 0 : distanceBetween(previous, point);
+    if (previous === undefined || step > 0) {
+      distance += step;
+      track.push([point.lon, point.lat, point.elevation, distance]);
+      const way = route.ways[index - 1];
+      if (way !== undefined) {
+        ways.push(way);
+      }
+    }
+    previous = point;
+  }
+  return { track, ways };
+};
+
+const cell = (point: TrackPoint): string => `${point[0].toFixed(5)},${point[1].toFixed(5)}`;
+
+/** Share of the line, 0 to 1, that rides a stretch the line already used. */
+export const overlapShare = (track: readonly TrackPoint[]): number => {
+  const used = new Set<string>();
+  let repeated = 0;
+  let total = 0;
+  let previous: TrackPoint | undefined;
+  for (const point of track) {
+    if (previous !== undefined) {
+      const length = point[3] - previous[3];
+      const key = [cell(previous), cell(point)].toSorted().join('|');
+      total += length;
+      if (used.has(key)) {
+        repeated += length;
+      }
+      used.add(key);
+    }
+    previous = point;
+  }
+  return total > 0 ? repeated / total : 0;
+};

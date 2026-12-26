@@ -1,0 +1,283 @@
+import { ApiError, Conditions, Photo, Rider, Route, RouteProfile, RouteSummary } from '@odo/contract';
+import type { Onboarding } from '@odo/contract';
+import { connectLocal } from '@odo/db/local';
+import type { Hono } from 'hono';
+import { beforeAll, describe, expect, it } from 'vite-plus/test';
+import { z } from 'zod';
+
+import { createApp } from './app.ts';
+import { createAuth } from './auth.ts';
+import { createServices } from './services.ts';
+import { createFakeUpstreams } from './testing/fake-upstreams.ts';
+
+const START = { lat: 47.8528, lon: 9.0116 };
+const NOW = Date.parse('2026-06-24T08:00:00Z');
+const RIDE = '2026-06-24T15:05:00+02:00';
+const HOST = 'http://localhost:8787';
+
+const answers: Onboarding = {
+  avoid: ['traffic'],
+  bike: 'gravel',
+  home: { ...START, label: 'Home' },
+  level: 'intermediate',
+  priorities: ['nature'],
+  usualMinutes: 120,
+};
+
+const now = (): number => NOW;
+
+const buildApp = async (routingWorks: { current: boolean }): Promise<Hono> => {
+  const database = await connectLocal(null);
+  const fake = createFakeUpstreams();
+  const base = 'http://fake';
+  return createApp({
+    auth: createAuth(database, {
+      baseUrl: null,
+      limitAttempts: false,
+      secret: 'only-for-this-test-run-0123456789',
+    }),
+    database,
+    now,
+    services: createServices(
+      { brouter: base, openMeteo: base, overpass: base, photon: base, wikimedia: base },
+      async (url, init) => {
+        if (!routingWorks.current && url.includes('/brouter')) {
+          throw new TypeError('connection refused');
+        }
+        return fake.request(url, init);
+      },
+      now,
+    ),
+  });
+};
+
+type Send = <Schema extends z.ZodType>(
+  method: string,
+  path: string,
+  schema: Schema,
+  body?: unknown,
+) => Promise<z.output<Schema>>;
+
+const sender =
+  (app: Hono, token: string): Send =>
+  async (method, path, schema, body) => {
+    const response = await app.request(`${HOST}/api${path}`, {
+      headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+      method,
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    });
+    const text = await response.text();
+    return schema.parse(text === '' ? null : JSON.parse(text));
+  };
+
+const signUp = async (app: Hono, email: string): Promise<Send> => {
+  const response = await app.request(`${HOST}/api/auth/sign-up/email`, {
+    body: JSON.stringify({ email, name: 'Test rider', password: 'a-long-test-password' }),
+    headers: { 'content-type': 'application/json' },
+    method: 'POST',
+  });
+  const { token } = z.object({ token: z.string() }).parse(await response.json());
+  return sender(app, token);
+};
+
+const Profiles = z.array(RouteProfile);
+
+describe('the API', { timeout: 30_000 }, () => {
+  const routingWorks = { current: true };
+  let app: Hono;
+  let send: Send;
+  let profiles: RouteProfile[];
+
+  const firstProfile = (): RouteProfile => {
+    const [profile] = profiles;
+    if (profile === undefined) {
+      throw new Error('Onboarding made no profiles');
+    }
+    return profile;
+  };
+  const suggest = async (refresh: boolean): Promise<Route> =>
+    send('POST', `/profiles/${firstProfile().id}/suggestion`, Route, {
+      refresh,
+      start: START,
+      startTime: RIDE,
+    });
+
+  beforeAll(async () => {
+    app = await buildApp(routingWorks);
+    send = await signUp(app, 'rider@example.com');
+    await send('POST', '/rider/onboarding', Rider, answers);
+    profiles = await send('GET', '/profiles', Profiles);
+  });
+
+  it('keeps everything but shared routes and photos behind a session', async () => {
+    const response = await app.request(`${HOST}/api/routes`);
+
+    expect(response.status).toBe(401);
+    expect(ApiError.parse(await response.json()).error.code).toBe('unauthorized');
+  });
+
+  it('onboards a rider with the four profiles of the design', async () => {
+    const rider = await send('GET', '/rider', Rider);
+
+    expect(rider.onboarded).toBe(true);
+    expect(rider.home?.label).toBe('Home');
+    expect(profiles.map((profile) => profile.name).toSorted()).toStrictEqual([
+      'Chill Ride',
+      'Fast & Flat',
+      'Go for a swim',
+      'Most elevation',
+    ]);
+  });
+
+  it('suggests one ride a day per profile, and another one on request', async () => {
+    const first = await suggest(false);
+    const again = await suggest(false);
+    const other = await suggest(true);
+
+    expect(first.distance).toBeGreaterThan(5000);
+    expect(first.sections[0]?.from).toBe(0);
+    expect(again.id).toBe(first.id);
+    expect(other.id).not.toBe(first.id);
+    expect(other.track).not.toStrictEqual(first.track);
+  });
+
+  it('knows the weather, wind, packing list and warnings for a ride', async () => {
+    const route = await suggest(false);
+    const conditions = await send('GET', `/routes/${route.id}/conditions`, Conditions);
+
+    expect(conditions.forecast?.tiles.length).toBeGreaterThan(0);
+    expect(conditions.forecast?.windEffect.length).toBeGreaterThan(0);
+    expect(conditions.sections).toHaveLength(route.sections.length);
+    expect(conditions.prepare.map((item) => item.kind)).toContain('water');
+    expect(conditions.warnings.map((warning) => warning.kind)).toContain('construction');
+  });
+
+  it('has no forecast for a ride next spring, but still an answer', async () => {
+    const route = await suggest(false);
+    const conditions = await send(
+      'GET',
+      `/routes/${route.id}/conditions?startTime=2027-04-01T10:00:00Z`,
+      Conditions,
+    );
+
+    expect(conditions.forecast).toBeNull();
+    expect(conditions.prepare.length).toBeGreaterThan(0);
+  });
+
+  it('saves, renames, lists and deletes a route', async () => {
+    const route = await send('POST', '/routes', Route, {
+      profileId: null,
+      start: START,
+      startTime: RIDE,
+      wishes: firstProfile().wishes,
+    });
+    await send('PATCH', `/routes/${route.id}`, Route, { name: 'Sunday spin', saved: true });
+    const listed = await send('GET', '/routes', z.array(RouteSummary));
+
+    expect(route.profileName).toBe('Custom ride');
+    expect(listed.find((entry) => entry.id === route.id)?.name).toBe('Sunday spin');
+
+    await send('DELETE', `/routes/${route.id}`, z.null());
+    const gone = await send('GET', `/routes/${route.id}`, ApiError);
+
+    expect(gone.error.code).toBe('not_found');
+  });
+
+  it('keeps riders out of each other’s routes unless they share them', async () => {
+    const route = await suggest(false);
+    const other = await signUp(app, 'someone-else@example.com');
+    const refused = await other('GET', `/routes/${route.id}`, ApiError);
+    const { shareId } = await send('POST', `/routes/${route.id}/share`, z.object({ shareId: z.string() }));
+    const response = await app.request(`${HOST}/api/shared/${shareId}`);
+    const shared = Route.parse(await response.json());
+
+    expect(refused.error.code).toBe('not_found');
+    expect(shared.name).toBe(route.name);
+    expect(shared.profileId).toBeNull();
+  });
+
+  it('exports a GPX track that bike computers can read', async () => {
+    const route = await suggest(false);
+    const { shareId } = await send('POST', `/routes/${route.id}/share`, z.object({ shareId: z.string() }));
+    const response = await app.request(`${HOST}/api/shared/${shareId}/gpx`);
+    const text = await response.text();
+
+    expect(response.headers.get('content-type')).toContain('application/gpx+xml');
+    expect(text.match(/<trkpt /gu)).toHaveLength(route.track.length);
+  });
+
+  it('finds the way home in the rain and around a closed road', async () => {
+    const route = await suggest(false);
+    const middle = route.track[Math.floor(route.track.length / 2)];
+    const position = { lat: middle?.[1] ?? 0, lon: middle?.[0] ?? 0 };
+    const input = { position, ridden: route.distance / 2, time: RIDE };
+    const home = await send('POST', `/routes/${route.id}/reroute`, Route, { ...input, reason: 'rain' });
+    const around = await send('POST', `/routes/${route.id}/reroute`, Route, { ...input, reason: 'blocked' });
+
+    expect(home.distance).toBeLessThan(route.distance);
+    expect(home.name).toBe('The way home');
+    expect(around.name).toBe(route.name);
+    expect(home.track.at(-1)?.[1]).toBeCloseTo(START.lat, 3);
+  });
+
+  it('learns from feedback, once per ride', async () => {
+    const route = await suggest(false);
+    const feedback = {
+      disliked: [],
+      effort: 2,
+      enjoyment: 4,
+      liked: ['scenery'],
+      minutes: 300,
+      note: '',
+      routeId: route.id,
+    };
+    const learned = await send('POST', '/feedback', Rider, feedback);
+    const repeated = await send('POST', '/feedback', Rider, feedback);
+
+    expect(learned.calibration.rides).toBe(1);
+    expect(learned.calibration.capacity).toBeLessThan(1);
+    expect(repeated.calibration).toStrictEqual(learned.calibration);
+  });
+
+  it('shows a rider’s photo and hazard to everyone on that road', async () => {
+    const route = await suggest(false);
+    const spot = route.track.at(40);
+    const position = { lat: spot?.[1] ?? 0, lon: spot?.[0] ?? 0 };
+    const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
+    const Added = z.object({ id: z.string(), url: z.string() });
+    const added = await send('POST', '/photos', Added, {
+      ...position,
+      data: jpeg.toString('base64'),
+      mime: 'image/jpeg',
+    });
+    await send('POST', '/hazards', z.null(), { ...position, kind: 'blocked', note: 'Fallen tree' });
+    const photos = await send('GET', `/routes/${route.id}/photos`, z.array(Photo));
+    const conditions = await send('GET', `/routes/${route.id}/conditions`, Conditions);
+    const image = await app.request(`${HOST}${added.url}`);
+
+    expect(photos.map((photo) => photo.id)).toContain(added.id);
+    expect(conditions.warnings.map((warning) => warning.kind)).toContain('blocked');
+    expect(Buffer.from(await image.arrayBuffer())).toStrictEqual(jpeg);
+  });
+
+  it('refuses a file that only claims to be a photo', async () => {
+    const refused = await send('POST', '/photos', ApiError, {
+      ...START,
+      data: Buffer.from('<script>').toString('base64'),
+      mime: 'image/jpeg',
+    });
+
+    expect(refused.error.code).toBe('invalid');
+  });
+
+  it('says what went wrong when there is no road, or no routing service', async () => {
+    const order = { profileId: null, startTime: RIDE, wishes: firstProfile().wishes };
+    const atSea = await send('POST', '/routes', ApiError, { ...order, start: { lat: 45, lon: -30 } });
+    routingWorks.current = false;
+    const offline = await send('POST', '/routes', ApiError, { ...order, start: START });
+    routingWorks.current = true;
+
+    expect(atSea.error.code).toBe('no_route');
+    expect(offline.error.code).toBe('upstream');
+  });
+});

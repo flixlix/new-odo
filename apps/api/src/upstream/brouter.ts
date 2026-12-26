@@ -1,0 +1,138 @@
+import type { Bike, LatLon, RideWishes } from '@odo/contract';
+import { NoRouteError } from '@odo/engine';
+import type { RawRoute, RouteEngine, WayTags } from '@odo/engine';
+import { z } from 'zod';
+
+import { UpstreamError, createClient } from './http.ts';
+import type { Client, Fetch } from './http.ts';
+
+const Answer = z.object({
+  features: z
+    .array(
+      z.object({
+        geometry: z.object({ coordinates: z.array(z.array(z.number()).min(2)).min(2) }),
+        properties: z.object({ messages: z.array(z.array(z.string())).default([]) }),
+      }),
+    )
+    .min(1),
+});
+
+const FALLBACK = 'trekking';
+
+/** BRouter's own profiles, matched to the bike and what the rider wants under the wheels. */
+const profileFor = (bike: Bike, wishes: RideWishes): string => {
+  if (bike === 'mountain') {
+    return wishes.surface === 'paved' ? FALLBACK : 'mtb';
+  }
+  if (wishes.surface === 'unpaved' || (bike === 'gravel' && wishes.surface === 'mixed')) {
+    return 'gravel';
+  }
+  if (bike === 'road' || wishes.surface === 'paved') {
+    return wishes.quiet ? 'fastbike-lowtraffic' : 'fastbike';
+  }
+  return wishes.quiet ? 'safety' : FALLBACK;
+};
+
+/** Reads `highway=track surface=gravel name=Am See`, where a value may contain spaces. */
+const parseTags = (text: string): WayTags => {
+  const tags: Record<string, string> = {};
+  let key: string | null = null;
+  for (const word of text.split(' ')) {
+    const split = word.indexOf('=');
+    if (split > 0) {
+      key = word.slice(0, split);
+      tags[key] = word.slice(split + 1);
+    } else if (key !== null) {
+      tags[key] = `${tags[key] ?? ''} ${word}`;
+    }
+  }
+  return tags;
+};
+
+const near = (degrees: number, micro: string | undefined): boolean =>
+  Math.abs(degrees * 1e6 - Number(micro)) <= 2;
+
+/** Each message row describes the piece of road that ends at its coordinate. */
+const waysOf = (coordinates: readonly (readonly number[])[], messages: readonly string[][]): WayTags[] => {
+  const [header = [], ...rows] = messages;
+  const column = (name: string): number => header.indexOf(name);
+  const [lon, lat, tags] = [column('Longitude'), column('Latitude'), column('WayTags')];
+  const ways: WayTags[] = [];
+  for (const row of rows) {
+    const end = coordinates.findIndex(
+      (point, index) => index > ways.length && near(point[0] ?? 0, row[lon]) && near(point[1] ?? 0, row[lat]),
+    );
+    const parsed = parseTags(row[tags] ?? '');
+    while (ways.length < end) {
+      ways.push(parsed);
+    }
+  }
+  while (ways.length < coordinates.length - 1) {
+    ways.push(ways.at(-1) ?? {});
+  }
+  return ways;
+};
+
+const toRawRoute = (answer: z.infer<typeof Answer>): RawRoute => {
+  const [feature] = answer.features;
+  if (feature === undefined) {
+    throw new NoRouteError('BRouter returned no track');
+  }
+  const { coordinates } = feature.geometry;
+  let elevation = coordinates.find((point) => point[2] !== undefined)?.[2] ?? 0;
+  const points = coordinates.map(([lon = 0, lat = 0, height]) => {
+    elevation = height ?? elevation;
+    return { elevation, lat, lon };
+  });
+  return { points, ways: waysOf(coordinates, feature.properties.messages) };
+};
+
+const place = ({ lat, lon }: LatLon): string => `${lon.toFixed(6)},${lat.toFixed(6)}`;
+
+const isUnroutable = (error: unknown): boolean =>
+  error instanceof UpstreamError &&
+  /not mapped|no track found|not found in|target island/iu.test(error.message);
+
+/** Asks one profile, and the all-round one when a server does not have it. */
+const askWithFallback = async (
+  client: Client,
+  url: (profile: string) => URL,
+  profile: string,
+): Promise<z.infer<typeof Answer>> => {
+  try {
+    return await client.get(url(profile), Answer);
+  } catch (error) {
+    if (isUnroutable(error) || profile === FALLBACK) {
+      throw error;
+    }
+    return client.get(url(FALLBACK), Answer);
+  }
+};
+
+export type RouteEngineFor = (bike: Bike) => RouteEngine;
+
+export const createBrouter = (base: string, fetch: Fetch): RouteEngineFor => {
+  const client = createClient({ fetch, parallel: 3, service: 'BRouter', timeout: 25_000 });
+  return (bike) =>
+    async ({ waypoints, wishes, avoid }) => {
+      const url = (profile: string): URL => {
+        const target = new URL('/brouter', base);
+        target.searchParams.set('lonlats', waypoints.map(place).join('|'));
+        target.searchParams.set('profile', profile);
+        target.searchParams.set('alternativeidx', '0');
+        target.searchParams.set('format', 'geojson');
+        if (avoid !== null) {
+          target.searchParams.set('nogos', `${place(avoid)},40`);
+        }
+        return target;
+      };
+      try {
+        return toRawRoute(await askWithFallback(client, url, profileFor(bike, wishes)));
+      } catch (error) {
+        if (isUnroutable(error)) {
+          throw new NoRouteError('There is no road odo knows here', { cause: error });
+        }
+        throw error;
+      }
+    };
+};

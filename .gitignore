@@ -1,21 +1,19 @@
 node_modules
-.pnpm-store
-.turbo
 dist
-build
-coverage
-*.tsbuildinfo
-.DS_Store
+.vercel
 .env
 .env.*
 !.env.example
-apps/web/dist
-apps/generation-service/dist
-*.xcodeproj/xcuserdata
-*.xcworkspace/xcuserdata
-DerivedData
-.vercel
+.data
 *.log
-pnpm-debug.log*
-.pnpm-store
-supabase/.temp/
+.DS_Store
+.vite
+# Xcode
+xcuserdata
+DerivedData
+.build
+.swiftpm
+*.xcresult
+# Satoshi's licence forbids redistribution, so scripts/fetch-ios-fonts.sh downloads it.
+apps/ios/Odo/Resources/Fonts/*.ttf
+apps/ios/Odo/Resources/Fonts/*.otf

@@ -1,0 +1,190 @@
+import type {
+  GenerateInput,
+  LatLon,
+  RerouteInput,
+  RideWishes,
+  Rider,
+  RouteProfile,
+  SuggestInput,
+} from '@odo/contract';
+import {
+  NoRouteError,
+  describeRoute,
+  generateLoop,
+  generateRejoin,
+  generateReturn,
+  nameRoute,
+  nearestOnTrack,
+  riderModel,
+  unpavedShare,
+} from '@odo/engine';
+import type { RouteEngine, RouteFacts, StopFinder } from '@odo/engine';
+
+import type { Session } from './auth.ts';
+import type { Dependencies } from './context.ts';
+import { orElse } from './or-else.ts';
+import { RequestError } from './request-error.ts';
+import { findRider } from './riders.ts';
+import { checkAllowance, findSuggested, storeRoute, updateRoute } from './route-store.ts';
+import type { StoredRoute } from './route-store.ts';
+
+const CUSTOM = { color: '#088559', name: 'Custom ride' } as const;
+
+type Look = { readonly color: string; readonly name: string };
+type Order = {
+  readonly start: LatLon;
+  readonly startTime: string;
+  readonly wishes: RideWishes;
+  readonly seed: number;
+};
+
+/** The hour on the rider's clock, which the client sends as part of the offset time. */
+const localHour = (time: string): number => Number(time.slice(11, 13));
+
+const explain = (error: unknown): never => {
+  if (error instanceof NoRouteError) {
+    throw error.message.includes('UpstreamError')
+      ? new RequestError('upstream', 'The routing service is not answering. Try again in a moment.', {
+          cause: error,
+        })
+      : new RequestError('no_route', 'odo found no ride here. Try another start or a shorter distance.', {
+          cause: error,
+        });
+  }
+  if (error instanceof Error && error.name === 'UpstreamError') {
+    throw new RequestError('upstream', 'The routing service is not answering. Try again in a moment.', {
+      cause: error,
+    });
+  }
+  throw error;
+};
+
+/** Repeatable, so the same profile, place and day lead to the same ride. */
+const seedOf = (text: string): number => {
+  let seed = 7;
+  for (const letter of text) {
+    seed = (seed * 31 + (letter.codePointAt(0) ?? 0)) % 1_000_003;
+  }
+  return seed;
+};
+
+export type Planner = {
+  readonly generate: (session: Session, input: GenerateInput, look: Look | null) => Promise<StoredRoute>;
+  readonly suggest: (session: Session, profile: RouteProfile, input: SuggestInput) => Promise<StoredRoute>;
+  readonly reroute: (session: Session, planned: StoredRoute, input: RerouteInput) => Promise<StoredRoute>;
+};
+
+export const createPlanner = ({ database, services, now }: Dependencies): Planner => {
+  /** A ride without its stop beats no ride, so a silent map service is not fatal. */
+  const findStops: StopFinder = async (kind, around, radius) =>
+    orElse(services.map.findStops(kind, around, radius), []);
+  const engineOf = (rider: Rider, wishes: RideWishes): RouteEngine =>
+    services.engineFor(wishes.bike ?? rider.bike);
+
+  const plan = async (rider: Rider, order: Order): Promise<{ facts: RouteFacts; name: string }> => {
+    const { wishes, start, seed } = order;
+    const model = riderModel(rider, wishes.bike);
+    const loop = await generateLoop(
+      { rider: model, seed, start, wishes },
+      engineOf(rider, wishes),
+      findStops,
+    ).catch(explain);
+    const facts = describeRoute(loop, model, wishes, loop.stop);
+    const [longest] = facts.sections.toSorted((a, b) => b.to - b.from - (a.to - a.from));
+    const name = nameRoute({
+      ascent: facts.ascent,
+      distance: facts.distance,
+      mainKind: longest?.kind ?? 'flat',
+      seed,
+      startHour: localHour(order.startTime),
+      stopName: loop.stop?.label ?? null,
+      unpavedShare: unpavedShare(facts),
+      wishes,
+    });
+    return { facts, name };
+  };
+
+  return {
+    generate: async (session, input, look) => {
+      await checkAllowance(database, session.userId, now());
+      const rider = await findRider(database, session);
+      const { facts, name } = await plan(rider, { ...input, seed: Math.floor(Math.random() * 1_000_000) });
+      const { color, name: profileName } = look ?? CUSTOM;
+      return storeRoute(
+        database,
+        {
+          body: { ...facts, color, profileName },
+          name,
+          profileId: input.profileId,
+          startTime: input.startTime,
+          suggestedFor: null,
+          userId: session.userId,
+        },
+        now(),
+      );
+    },
+    reroute: async (session, planned, { position, reason, time }) => {
+      await checkAllowance(database, session.userId, now());
+      const rider = await findRider(database, session);
+      const { track, wishes, color, profileName, profileId, name, start } = planned.route;
+      const engine = engineOf(rider, wishes);
+      const goHome = reason === 'rain' || reason === 'tired';
+      const line = goHome
+        ? await generateReturn(position, start, { ...wishes, elevation: 'flat' }, engine).catch(explain)
+        : await generateRejoin(
+            position,
+            { at: nearestOnTrack(track, position).at, blocked: reason === 'blocked', track },
+            wishes,
+            engine,
+          ).catch(explain);
+      return storeRoute(
+        database,
+        {
+          body: { ...describeRoute(line, riderModel(rider, wishes.bike), wishes, null), color, profileName },
+          name: goHome ? 'The way home' : name,
+          profileId,
+          startTime: time,
+          suggestedFor: null,
+          userId: session.userId,
+        },
+        now(),
+      );
+    },
+    suggest: async (session, profile, { start, startTime, refresh }) => {
+      const rider = await findRider(database, session);
+      const key = [
+        profile.id,
+        start.lat.toFixed(2),
+        start.lon.toFixed(2),
+        startTime.slice(0, 10),
+        seedOf(JSON.stringify([profile.wishes, rider.bike, rider.level])),
+      ].join('|');
+      const { latest, made } = await findSuggested(database, session.userId, key);
+      if (latest !== null && !refresh) {
+        const planned = Date.parse(latest.route.startTime);
+        return planned > now() && latest.route.saved
+          ? latest
+          : updateRoute(database, session.userId, latest.route.id, { startTime });
+      }
+      await checkAllowance(database, session.userId, now());
+      const { facts, name } = await plan(rider, {
+        seed: seedOf(key) + made,
+        start,
+        startTime,
+        wishes: profile.wishes,
+      });
+      return storeRoute(
+        database,
+        {
+          body: { ...facts, color: profile.color, profileName: profile.name },
+          name,
+          profileId: profile.id,
+          startTime,
+          suggestedFor: key,
+          userId: session.userId,
+        },
+        now(),
+      );
+    },
+  };
+};

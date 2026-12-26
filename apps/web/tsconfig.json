@@ -1,7 +1,0 @@
-{
-  "extends": "@odo-bike/typescript-config/react.json",
-  "include": ["src", "vite.config.ts"],
-  "compilerOptions": {
-    "types": ["vite/client"]
-  }
-}

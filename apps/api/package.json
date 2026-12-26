@@ -1,0 +1,32 @@
+{
+  "name": "@odo/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#api/*": "./src/*"
+  },
+  "exports": {
+    "./app": "./src/app.ts"
+  },
+  "scripts": {
+    "dev": "node --watch src/main.ts",
+    "start": "node src/main.ts"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.2.0",
+    "@hono/zod-validator": "^0.9.2",
+    "@odo/contract": "workspace:*",
+    "@odo/db": "workspace:*",
+    "@odo/engine": "workspace:*",
+    "better-auth": "^1.7.32",
+    "drizzle-orm": "^0.45.4",
+    "hono": "^5.0.6",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
+    "@types/node": "catalog:",
+    "vite-plus": "catalog:"
+  }
+}
