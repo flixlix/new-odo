@@ -8,6 +8,7 @@ import { simplifyLine } from './generate.ts';
 import { distanceBetween, nearestOnTrack, toLatLon, trackLength } from './geo.ts';
 import type { Line } from './raw-route.ts';
 import { buildSections } from './sections.ts';
+import { findTurns } from './turns.ts';
 import { describeRoads, describeTerrain, roadSpans, sharesOf, terrainSpans } from './ways.ts';
 
 /** Everything about a route that follows from the line and who rides it. */
@@ -86,6 +87,7 @@ export const describeRoute = (
       terrain: describeTerrain(terrain),
     },
     track: simplifyLine(line),
+    turns: findTurns(line),
     wishes,
   };
 };

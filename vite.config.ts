@@ -79,6 +79,7 @@ export default defineConfig({
       'id-length': 'off',
       // Taste: Oxfmt owns the layout, and the remaining order carries meaning.
       'one-var': ['error', 'never'],
+      'unicorn/number-literal-case': 'off',
       'sort-vars': 'off',
       'sort-keys': 'off',
       'sort-imports': 'off',

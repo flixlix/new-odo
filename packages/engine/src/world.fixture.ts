@@ -36,6 +36,6 @@ export const worldEngine: RouteEngine = async ({ waypoints }) => {
       }
     }
   }
-  const route: RawRoute = { points, ways: points.slice(1).map(tagsAt) };
+  const route: RawRoute = { junctions: [], points, ways: points.slice(1).map(tagsAt) };
   return route;
 };

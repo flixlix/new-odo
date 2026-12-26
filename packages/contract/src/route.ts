@@ -52,6 +52,28 @@ export const StopPoint = Place.extend({
 });
 export type StopPoint = z.infer<typeof StopPoint>;
 
+export const TurnKind = z.enum([
+  'left',
+  'right',
+  'slight_left',
+  'slight_right',
+  'sharp_left',
+  'sharp_right',
+  'straight',
+  'u_turn',
+  'roundabout',
+]);
+export type TurnKind = z.infer<typeof TurnKind>;
+
+/** Something to say while navigating, `at` in metres from the start. */
+export const Turn = z.object({
+  at: z.number(),
+  /** Which exit of a roundabout to take. */
+  exit: z.number().int().nullable(),
+  kind: TurnKind,
+});
+export type Turn = z.infer<typeof Turn>;
+
 export const RouteSummary = z.object({
   ascent: z.number(),
   /** Kilometres per hour, for this rider. */
@@ -87,6 +109,7 @@ export const Route = RouteSummary.extend({
   terrain: z.array(TerrainSpan),
   texts: z.object({ elevation: z.string(), terrain: z.string(), roads: z.string() }),
   track: z.array(TrackPoint).min(2),
+  turns: z.array(Turn),
   wishes: RideWishes,
 });
 export type Route = z.infer<typeof Route>;

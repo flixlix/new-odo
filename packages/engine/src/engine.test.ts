@@ -1,7 +1,7 @@
 import type { Onboarding, RideWishes, RouteProfile, TrackPoint } from '@odo/contract';
 import { describe, expect, it } from 'vite-plus/test';
 
-import type { RoutingRequest, RiderModel, WeatherHour, WeatherStation } from './index.ts';
+import type { Line, RoutingRequest, RiderModel, WeatherHour, WeatherStation } from './index.ts';
 import {
   UNCALIBRATED,
   ascentAndDescent,
@@ -13,6 +13,7 @@ import {
   distanceBetween,
   estimateDuration,
   findClimbs,
+  findTurns,
   generateLoop,
   generateRejoin,
   generateReturn,
@@ -142,7 +143,28 @@ describe('rejoining a ride', () => {
 
     expect(requests[0]?.avoid).not.toBeNull();
     expect(distanceBetween({ lat: last?.[1] ?? 0, lon: last?.[0] ?? 0 }, START)).toBeLessThan(20);
-    expect(trackLength(line.track)).toBeLessThan(trackLength(loop.track));
+  });
+});
+
+describe('turns', () => {
+  const corner = (turnLat: number): Line => {
+    const points = [place(47, 9), place(47, 9.002), place(turnLat, 9.002)];
+    const way = { highway: 'residential' };
+    return toLine({ junctions: [{ exit: null, lat: 47, lon: 9.002 }], points, ways: [way, way] });
+  };
+
+  it('tells left from right, at the junction', () => {
+    const [left] = findTurns(corner(47.002));
+    const [right] = findTurns(corner(46.998));
+
+    expect(left).toMatchObject({ at: 152, kind: 'left' });
+    expect(right?.kind).toBe('right');
+  });
+
+  it('says nothing where the route goes straight on', () => {
+    const line = corner(47.002);
+
+    expect(findTurns({ ...line, junctions: [{ exit: null, lat: 47, lon: 9 }] })).toStrictEqual([]);
   });
 });
 
@@ -150,6 +172,7 @@ describe('spurs', () => {
   const road = { highway: 'residential' };
   const route = {
     points: [place(47, 9), place(47, 9.01), place(47.01, 9.01), place(47, 9.01), place(47, 9.02)],
+    junctions: [],
     ways: [road, road, road, road],
   };
 

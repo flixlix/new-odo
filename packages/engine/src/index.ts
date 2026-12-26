@@ -10,5 +10,6 @@ export * from './learn.ts';
 export * from './name.ts';
 export * from './raw-route.ts';
 export * from './sections.ts';
+export * from './turns.ts';
 export * from './ways.ts';
 export * from './weather.ts';

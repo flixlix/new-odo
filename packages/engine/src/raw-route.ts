@@ -4,16 +4,21 @@ import { distanceBetween } from './geo.ts';
 
 export type WayTags = Readonly<Record<string, string>>;
 
+/** A place where the rider has to decide which way to go, in riding order. */
+export type Junction = LatLon & { readonly exit: number | null };
+
 /** What a routing engine returns: a line, and the OpenStreetMap tags of the way under each piece of it. */
 export type RawRoute = {
   readonly points: readonly { readonly lat: number; readonly lon: number; readonly elevation: number }[];
   /** `ways[i]` is the way between `points[i]` and `points[i + 1]`. */
   readonly ways: readonly WayTags[];
+  readonly junctions: readonly Junction[];
 };
 
 export type Line = {
   readonly track: readonly TrackPoint[];
   readonly ways: readonly WayTags[];
+  readonly junctions: readonly Junction[];
 };
 
 const samePlace = (a: LatLon, b: LatLon): boolean =>
@@ -59,7 +64,7 @@ export const removeSpurs = (route: RawRoute, keep: LatLon | null): RawRoute => {
       protectedLength = points.length + 1;
     }
   }
-  return { points, ways };
+  return { junctions: route.junctions, points, ways };
 };
 
 export const toLine = (route: RawRoute): Line => {
@@ -79,7 +84,7 @@ export const toLine = (route: RawRoute): Line => {
     }
     previous = point;
   }
-  return { track, ways };
+  return { junctions: route.junctions, track, ways };
 };
 
 const cell = (point: TrackPoint): string => `${point[0].toFixed(5)},${point[1].toFixed(5)}`;
