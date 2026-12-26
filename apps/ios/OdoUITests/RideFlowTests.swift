@@ -40,7 +40,8 @@ nonisolated final class RideFlowTests: XCTestCase {
         for _ in 0..<5 {
             if let later = [app, springboard].map({ $0.buttons["Not Now"] }).first(where: { $0.waitForExistence(timeout: 1) }) {
                 later.tap()
-                break
+                // A tap while the sheet still moves in does nothing.
+                if later.waitForNonExistence(timeout: 2) { break }
             }
         }
         shoot("02-onboarding")
@@ -52,6 +53,7 @@ nonisolated final class RideFlowTests: XCTestCase {
             XCTAssert(app.staticTexts[question].waitForExistence(timeout: 5))
             if question == "How long are you usually out?" { setSpeed("02-onboarding-speed") }
         }
+        searchPlace()
         press("Use my location")
         let allow = springboard.buttons["Allow While Using App"]
         if allow.waitForExistence(timeout: 5) { allow.tap() }
@@ -61,6 +63,19 @@ nonisolated final class RideFlowTests: XCTestCase {
         XCTAssert(app.otherElements["Looking for a ride"].firstMatch.waitForExistence(timeout: 10))
         wait(1)
         shoot("04-searching")
+    }
+
+    /// The results have to show above the keyboard. The search service is the public one.
+    func searchPlace() {
+        type("Stockach", into: app.textFields["Search for a place or address"])
+        let result = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Stockach'")).firstMatch
+        XCTAssert(result.waitForExistence(timeout: 15))
+        wait(1)
+        shoot("03-places")
+        XCTAssert(result.isHittable)
+        XCTAssertLessThan(result.frame.maxY, app.keyboards.firstMatch.frame.minY)
+        result.tap()
+        XCTAssert(app.buttons["Find my first rides"].waitForExistence(timeout: 5))
     }
 
     func setSpeed(_ name: String) {

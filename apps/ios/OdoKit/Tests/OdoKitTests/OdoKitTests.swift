@@ -51,6 +51,34 @@ struct FixtureTests {
     }
 }
 
+@Suite("Place search")
+struct PhotonTests {
+    @Test func namesPlaces() throws {
+        let answer = #"""
+        {"features": [
+          {"geometry": {"coordinates": [9.0116, 47.8528]},
+           "properties": {"name": "Bahnhof Stockach", "city": "Stockach", "country": "Germany"}},
+          {"geometry": {"coordinates": [9.17, 47.66]},
+           "properties": {"street": "Seestraße", "housenumber": "3", "city": "Konstanz", "country": "Germany"}},
+          {"geometry": {"coordinates": [9.1, 47.7]}, "properties": {"name": "Konstanz", "city": "Konstanz"}}
+        ]}
+        """#
+        let places = try Photon.places(from: Data(answer.utf8))
+        #expect(places.map(\.label) == [
+            "Bahnhof Stockach, Stockach, Germany", "Seestraße 3, Konstanz, Germany", "Konstanz",
+        ])
+        #expect(places.first?.lat == 47.8528)
+    }
+
+    @Test func tellsNobodyWhoAsks() throws {
+        let request = Photon.request("Café & Bar", near: LatLon(lat: 47.85281, lon: 9.01159))
+        let address = try #require(request.url?.absoluteString)
+        #expect(address.contains("lat=47.85&lon=9.01"))
+        #expect(address.contains("%26"))
+        #expect(request.value(forHTTPHeaderField: "Authorization") == nil)
+    }
+}
+
 @Suite("Requests")
 struct RequestTests {
     private let client = OdoClient(baseURL: URL(string: "https://odo.example:8443")!) { "secret" }

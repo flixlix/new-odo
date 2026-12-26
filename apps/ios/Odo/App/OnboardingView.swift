@@ -32,25 +32,37 @@ struct OnboardingView: View {
     @State private var answers = Onboarding()
     @State private var step = Step.level
     @State private var problem: String?
+    @State private var placesShowing: Int?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             progress
-            ScrollView {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(step.title).font(.odo(30, bold: true, style: .largeTitle)).accessibilityAddTraits(.isHeader)
-                    Text(step.text).foregroundStyle(Palette.textMuted).padding(.bottom, 20)
-                    question
+            ScrollViewReader { page in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(step.title)
+                            .font(.odo(30, bold: true, style: .largeTitle))
+                            .accessibilityAddTraits(.isHeader)
+                        Text(step.text).foregroundStyle(Palette.textMuted).padding(.bottom, 20)
+                        question
+                    }
+                    .padding(.top, 28)
+                    .id(step)
+                    .transition(.opacity)
                 }
-                .padding(.top, 28)
-                .id(step)
-                .transition(.opacity)
+                .scrollBounceBehavior(.basedOnSize)
+                .scrollDismissesKeyboard(.interactively)
+                .onChange(of: placesShowing) {
+                    guard placesShowing != nil else { return }
+                    withAnimation(.smooth(duration: 0.25)) { page.scrollTo(PlaceSearch.field, anchor: .top) }
+                }
             }
-            .scrollBounceBehavior(.basedOnSize)
-            .scrollDismissesKeyboard(.interactively)
-            Problem(message: problem).padding(.bottom, 8)
-            WideButton(step == .summary ? "Find my first rides" : "Continue", action: next)
-                .padding(.bottom, 12)
+            // The keyboard leaves little room, and the results need it more than the button does.
+            if placesShowing == nil {
+                Problem(message: problem).padding(.bottom, 8)
+                WideButton(step == .summary ? "Find my first rides" : "Continue", action: next)
+                    .padding(.bottom, 12)
+            }
         }
         .padding(.horizontal, 24)
         .animation(.smooth(duration: 0.25), value: step)
@@ -113,7 +125,10 @@ struct OnboardingView: View {
             if let home = answers.home {
                 PlaceTag(label: home.label)
             }
-            PlaceSearch(near: answers.home?.position, hereLabel: "Home") { answers.home = $0 }
+            PlaceSearch(near: answers.home?.position, hereLabel: "Home", showing: $placesShowing) {
+                answers.home = $0
+                problem = nil
+            }
         }
     }
 

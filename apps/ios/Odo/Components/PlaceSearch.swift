@@ -3,9 +3,14 @@ import SwiftUI
 
 /// Finds a street, village or station, or uses where the rider is.
 struct PlaceSearch: View {
+    /// Identifies the text field, so that a page can scroll it to the top and leave room for the results.
+    static let field = "place-search"
+
     @Environment(OdoModel.self) private var odo
     let near: LatLon?
     var hereLabel = "Where you are"
+    /// How many results are showing while the rider types, or nil when they do not.
+    var showing: Binding<Int?> = .constant(nil)
     let onPick: (Place) -> Void
     @State private var text = ""
     @State private var found: [Place] = []
@@ -26,6 +31,7 @@ struct PlaceSearch: View {
             .padding(.horizontal, 16)
             .frame(minHeight: 52)
             .card(radius: 16)
+            .id(Self.field)
             Problem(message: problem)
             if !found.isEmpty {
                 VStack(spacing: 0) {
@@ -47,6 +53,7 @@ struct PlaceSearch: View {
             }
         }
         .task(id: text) { await search() }
+        .onChange(of: focused ? found.count : nil) { _, count in showing.wrappedValue = count }
     }
 
     private func pick(_ place: Place) {
