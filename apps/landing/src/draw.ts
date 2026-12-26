@@ -59,7 +59,15 @@ const isPoint = (values: readonly number[]): values is [number, number] => value
 const isPlace = (values: readonly number[]): values is [number, number, number] => values.length === 3;
 
 const LAST = ride.points.length - 1;
-const places = ride.points.filter(isPlace);
+const measured = ride.points.filter(isPlace);
+
+/** Heights come in whole metres, which draws stairs. The mean of the neighbours draws the hill again. */
+const places = measured.map(([x, y, height], index): readonly [number, number, number] => {
+  const near = measured.slice(Math.max(0, index - 2), index + 3);
+  return index === 0 || index === LAST
+    ? [x, y, height]
+    : [x, y, near.reduce((sum, place) => sum + place[2], 0) / near.length];
+});
 
 /** Where the ride is after some kilometres: kilometres east and south of the map's middle, and the height. */
 export const placeAt = (km: number): readonly [x: number, y: number, height: number] => {
@@ -124,14 +132,22 @@ const mapStretches = (topic: Topic): string => {
     .join('');
 };
 
-const climbNumbers = (): string =>
-  ride.climbs
-    .map(({ top }, index) => {
-      const [x, y] = onMap(top);
-      return `<g transform="translate(${round(x + 26)} ${round(y - 20)})"><circle r="15"/><text y="5.5">${index + 1}</text></g>`;
-    })
-    .slice(1, -1)
+const climbNumbers = (): string => {
+  const spots: Point[] = [];
+  for (const { top } of ride.climbs.slice(1, -1)) {
+    const [x, y] = onMap(top);
+    const last = spots.at(-1);
+    const spot: Point = [x + 26, y - 20];
+    const crowded = last !== undefined && Math.hypot(spot[0] - last[0], spot[1] - last[1]) < 36;
+    spots.push(crowded ? [last[0] + 36, last[1] + 6] : spot);
+  }
+  return spots
+    .map(
+      ([x, y], index) =>
+        `<g transform="translate(${round(x)} ${round(y)})"><circle r="15"/><text y="5.5">${index + 2}</text></g>`,
+    )
     .join('');
+};
 
 const pin = ([x, y]: Point, color: string): string =>
   `<circle cx="${round(x)}" cy="${round(y)}" r="14" fill="${color}" stroke="#fff" stroke-width="6"/>`;

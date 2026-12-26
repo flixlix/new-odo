@@ -54,6 +54,7 @@ for (const event of ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchsta
 
 for (const tile of tiles) {
   tile.addEventListener('click', () => {
+    taken.abort();
     show(tile);
     glide(tile);
   });
