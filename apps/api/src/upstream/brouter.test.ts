@@ -35,6 +35,61 @@ describe('the routing queue', () => {
 
     await Promise.all([...ideas, engineFor('gravel', true)(from(9))]);
 
-    expect(sent).toStrictEqual(['1', '2', '3', '9', '4', '5']);
+    expect(sent).toStrictEqual(['1', '2', '9', '3', '4', '5']);
+  });
+});
+
+describe('the public routing server', () => {
+  it('is asked for an all-round way when the one for the bike takes a ferry', async () => {
+    const engineFor = createBrouter('http://test', async (url) => {
+      const way = new URL(url).searchParams.get('profile') === 'gravel' ? 'route=ferry' : 'highway=track';
+      const messages = [
+        ['Longitude', 'Latitude', 'WayTags'],
+        ['9000000', '47100000', way],
+      ];
+      const coordinates = [
+        [9, 47],
+        [9, 47.1],
+      ];
+      return Response.json({ features: [{ geometry: { coordinates }, properties: { messages } }] });
+    });
+
+    const { ways } = await engineFor('gravel', true)(from(9));
+
+    expect(ways).toStrictEqual([{ highway: 'track' }]);
+  });
+
+  it('is asked for ways without ferries', async () => {
+    const ferries: (string | null)[] = [];
+    const engineFor = createBrouter('http://test', async (url) => {
+      ferries.push(new URL(url).searchParams.get('profile:allow_ferries'));
+      const coordinates = [
+        [9, 47],
+        [9, 47.1],
+      ];
+      return Response.json({ features: [{ geometry: { coordinates }, properties: {} }] });
+    });
+
+    await engineFor('gravel')(from(9));
+
+    expect(ferries).toStrictEqual(['0']);
+  });
+
+  it('is asked for the same way again after it stopped a request at random', async () => {
+    const profiles: (string | null)[] = [];
+    const engineFor = createBrouter('http://test', async (url) => {
+      profiles.push(new URL(url).searchParams.get('profile'));
+      const coordinates = [
+        [9, 47],
+        [9, 47.1],
+      ];
+      return profiles.length === 1
+        ? new Response('operation killed by thread-priority-watchdog', { status: 400 })
+        : Response.json({ features: [{ geometry: { coordinates }, properties: {} }] });
+    });
+
+    await engineFor('gravel')(from(9));
+
+    expect(profiles).toStrictEqual(['gravel', 'gravel']);
   });
 });

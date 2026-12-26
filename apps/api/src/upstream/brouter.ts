@@ -1,5 +1,5 @@
 import type { Bike, LatLon, RideWishes } from '@odo/contract';
-import { NoRouteError } from '@odo/engine';
+import { NoRouteError, isFerry } from '@odo/engine';
 import type { RawRoute, RouteEngine, WayTags } from '@odo/engine';
 import { z } from 'zod';
 
@@ -104,6 +104,13 @@ const isUnroutable = (error: unknown): boolean =>
   error instanceof UpstreamError &&
   /not mapped|no track found|not found in|target island/iu.test(error.message);
 
+/** The public server stops requests at random when it has too many. The same one often works a moment later. */
+const isOverload = (error: unknown): boolean =>
+  error instanceof UpstreamError && error.message.includes('watchdog');
+
+const hasNoSuchProfile = (error: unknown): boolean =>
+  error instanceof UpstreamError && /profile/iu.test(error.message);
+
 /** Asks one profile, and the all-round one when a server does not have it. */
 const askWithFallback = async (
   client: Client,
@@ -114,10 +121,13 @@ const askWithFallback = async (
   try {
     return await client.get(url(profile), Answer, turn);
   } catch (error) {
-    if (isUnroutable(error) || profile === FALLBACK) {
-      throw error;
+    if (isOverload(error)) {
+      return client.get(url(profile), Answer, turn);
     }
-    return client.get(url(FALLBACK), Answer, turn);
+    if (hasNoSuchProfile(error) && profile !== FALLBACK) {
+      return client.get(url(FALLBACK), Answer, turn);
+    }
+    throw error;
   }
 };
 
@@ -125,7 +135,8 @@ const askWithFallback = async (
 export type RouteEngineFor = (bike: Bike, urgent?: boolean) => RouteEngine;
 
 export const createBrouter = (base: string, fetch: Fetch): RouteEngineFor => {
-  const client = createClient({ fetch, parallel: 3, service: 'BRouter', timeout: 25_000 });
+  // The public server gets no more done with more requests at once, it only answers each of them later.
+  const client = createClient({ fetch, parallel: 2, service: 'BRouter', timeout: 15_000 });
   let rides = 0;
   return (bike, urgent = false) => {
     // A ride takes several requests. The one that began first is finished first, or all would finish last.
@@ -138,6 +149,8 @@ export const createBrouter = (base: string, fetch: Fetch): RouteEngineFor => {
         target.searchParams.set('profile', profile);
         target.searchParams.set('alternativeidx', '0');
         target.searchParams.set('format', 'geojson');
+        // A loop is ridden, so around the lake instead of across it.
+        target.searchParams.set('profile:allow_ferries', '0');
         // Any turn instruction mode adds the junctions to the answer.
         target.searchParams.set('timode', '2');
         if (avoid !== null) {
@@ -146,7 +159,12 @@ export const createBrouter = (base: string, fetch: Fetch): RouteEngineFor => {
         return target;
       };
       try {
-        return toRawRoute(await askWithFallback(client, url, profileFor(bike, wishes), turn));
+        const profile = profileFor(bike, wishes);
+        const route = toRawRoute(await askWithFallback(client, url, profile, turn));
+        // The gravel profile takes ferries whatever it is told. The all-round one listens.
+        return profile !== FALLBACK && route.ways.some(isFerry)
+          ? toRawRoute(await client.get(url(FALLBACK), Answer, turn))
+          : route;
       } catch (error) {
         if (isUnroutable(error)) {
           throw new NoRouteError('There is no road odo knows here', { cause: error });

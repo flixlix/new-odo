@@ -181,10 +181,13 @@ export const Slider = ({ label, shown, min, max, step, value, onChange }: Slider
   <label className="block">
     <span className="mb-2 flex items-baseline justify-between">
       <span className="text-[15px] font-bold">{label}</span>
-      <output className="numbers text-lg">{shown}</output>
+      <span className="numbers text-lg" aria-hidden>
+        {shown}
+      </span>
     </span>
     <input
       type="range"
+      aria-valuetext={shown}
       className="h-8 w-full accent-primary"
       min={min}
       max={max}

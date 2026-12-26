@@ -91,14 +91,24 @@ const onboard = async (page: Page): Promise<void> => {
   await next.click();
   await page.getByText('Viewpoints').click();
   await next.click();
+  await page.getByRole('slider', { name: 'Your average speed' }).fill('24');
+  await page.getByText('24 km/h').waitFor();
+  await shoot(page, 'onboarding-speed');
   await next.click();
   await page.getByText('Traffic').click();
   await next.click();
   await page.getByRole('button', { name: 'Use my location' }).click();
   await page.getByText('Home', { exact: true }).waitFor();
   await shoot(page, 'onboarding-summary');
+  // Stand-ins answer at once, so hold them back long enough to see what waiting looks like.
+  await page.route('**/suggestion', async (route) => {
+    await wait(3500);
+    await route.continue();
+  });
   await page.getByRole('button', { name: 'Find my first rides' }).click();
   await page.waitForURL(`${WEB}/`);
+  await page.getByLabel('Looking for a ride').first().waitFor();
+  await shoot(page, 'searching');
 };
 
 const planRide = async (page: Page): Promise<void> => {

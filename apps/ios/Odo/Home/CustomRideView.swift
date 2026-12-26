@@ -69,6 +69,8 @@ struct WishesForm: View {
 
 /// A ride made to order, or an existing one with other wishes.
 struct CustomRideView: View {
+    private static let end = "end"
+
     @Environment(OdoModel.self) private var odo
     private let route: Route?
     private let onFound: (Route) -> Void
@@ -76,6 +78,7 @@ struct CustomRideView: View {
     @State private var start: Place?
     @State private var time: Date
     @State private var problem: String?
+    @State private var searching = false
 
     init(rider: Rider, start: Place?, route: Route?, onFound: @escaping (Route) -> Void) {
         self.route = route
@@ -86,17 +89,24 @@ struct CustomRideView: View {
     }
 
     var body: some View {
-        SheetPage(title: route == nil ? "Plan a ride" : "Edit this route") {
-            VStack(spacing: 26) {
-                WishesForm(wishes: $wishes)
-                DatePicker("When?", selection: $time).font(.odo(15, bold: true))
-                VStack(spacing: 12) {
-                    FieldLabel(text: "Where do you start?")
-                    if let start { PlaceTag(label: start.label) }
-                    PlaceSearch(near: start?.position) { start = $0 }
+        ScrollViewReader { page in
+            SheetPage(title: route == nil ? "Plan a ride" : "Edit this route") {
+                VStack(spacing: 26) {
+                    WishesForm(wishes: $wishes)
+                    DatePicker("When?", selection: $time).font(.odo(15, bold: true))
+                    VStack(spacing: 12) {
+                        FieldLabel(text: "Where do you start?")
+                        if let start { PlaceTag(label: start.label) }
+                        PlaceSearch(near: start?.position) { start = $0 }
+                    }
+                    Problem(message: problem)
+                    if searching { Searching(wishes: wishes, color: Palette.primary) }
+                    WideButton("Find my ride", action: find).id(Self.end)
                 }
-                Problem(message: problem)
-                WideButton("Find my ride", action: find)
+            }
+            // The search shows up below everything that was asked, so bring it into view.
+            .onChange(of: searching) {
+                withAnimation { page.scrollTo(Self.end, anchor: .bottom) }
             }
         }
     }
@@ -107,6 +117,8 @@ struct CustomRideView: View {
             return
         }
         problem = nil
+        searching = true
+        defer { searching = false }
         do {
             onFound(
                 try await odo.generate(

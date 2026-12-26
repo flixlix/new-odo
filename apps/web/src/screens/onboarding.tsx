@@ -12,8 +12,10 @@ import { formatDuration } from '#web/lib/format.ts';
 import { AVOIDANCES, BIKES, LEVELS, PRIORITIES } from '#web/lib/options.ts';
 import { currentPosition } from '#web/lib/position.ts';
 import { riderQuery } from '#web/lib/queries.ts';
+import { averageSpeedOf } from '#web/lib/speed.ts';
 
 import { PlaceSearch } from './place-search.tsx';
+import { SpeedSlider } from './speed.tsx';
 
 const FIRST: Answers = {
   avoid: [],
@@ -21,6 +23,7 @@ const FIRST: Answers = {
   home: null,
   level: 'intermediate',
   priorities: ['nature'],
+  averageSpeed: null,
   usualMinutes: 120,
 };
 
@@ -81,6 +84,7 @@ const Summary = ({ answers, change }: StepProps): JSX.Element => {
     ['On', named(BIKES, [answers.bike])],
     ['Looking for', named(PRIORITIES, answers.priorities)],
     ['Usually for', formatDuration(answers.usualMinutes * 60)],
+    ['Averaging', `${averageSpeedOf(answers)} km/h`],
     ['Avoiding', named(AVOIDANCES, answers.avoid)],
   ];
   return (
@@ -152,17 +156,25 @@ const STEPS: readonly Step[] = [
   },
   {
     body: ({ answers, change }) => (
-      <Slider
-        label="A usual ride"
-        shown={formatDuration(answers.usualMinutes * 60)}
-        min={30}
-        max={360}
-        step={15}
-        value={answers.usualMinutes}
-        onChange={(usualMinutes) => {
-          change({ usualMinutes });
-        }}
-      />
+      <div className="space-y-8">
+        <Slider
+          label="A usual ride"
+          shown={formatDuration(answers.usualMinutes * 60)}
+          min={30}
+          max={360}
+          step={15}
+          value={answers.usualMinutes}
+          onChange={(usualMinutes) => {
+            change({ usualMinutes });
+          }}
+        />
+        <SpeedSlider
+          rider={answers}
+          onChange={(averageSpeed) => {
+            change({ averageSpeed });
+          }}
+        />
+      </div>
     ),
     text: 'Time in the saddle, without the coffee.',
     title: 'How long are you usually out?',

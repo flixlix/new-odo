@@ -87,6 +87,49 @@
   letter-spacing: -0.02em;
 }
 
+/* A rider on a loop, while odo searches. The trail is 30 % of the way around, and the rider leads it. */
+.loop-trail {
+  stroke-dasharray: 30 70;
+  animation: loop 2.8s linear infinite;
+}
+
+.loop-rider {
+  stroke-dasharray: 0.01 99.99;
+  stroke-dashoffset: -30;
+  animation: loop-lead 2.8s linear infinite;
+}
+
+.phrase {
+  animation: phrase 260ms var(--ease-swift);
+}
+
+@keyframes loop {
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+
+@keyframes loop-lead {
+  to {
+    stroke-dashoffset: -130;
+  }
+}
+
+@keyframes phrase {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+/* Slow instead of still, so it remains clear that odo is at work. */
+@media (prefers-reduced-motion: reduce) {
+  .loop-trail,
+  .loop-rider {
+    animation-duration: 12s !important;
+  }
+}
+
 /* Sheets: from the bottom on a phone, in the middle on a desk. */
 dialog.sheet {
   position: fixed;

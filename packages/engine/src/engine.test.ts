@@ -1,4 +1,4 @@
-import type { Onboarding, RideWishes, Route, RouteProfile, TrackPoint } from '@odo/contract';
+import type { Onboarding, RideWishes, Route, RouteProfile, TerrainSpan, TrackPoint } from '@odo/contract';
 import { describe, expect, it } from 'vite-plus/test';
 
 import type { Line, RoutingRequest, RiderModel, WeatherHour, WeatherStation } from './index.ts';
@@ -12,9 +12,12 @@ import {
   describeRoute,
   difficultyFor,
   distanceBetween,
+  distanceForDuration,
   estimateDuration,
+  expectedSpeed,
   findClimbs,
   findTurns,
+  flatSpeed,
   guide,
   generateLoop,
   generateRejoin,
@@ -26,6 +29,7 @@ import {
   overlapShare,
   prepareFor,
   removeSpurs,
+  riderModel,
   roadSpans,
   roadTypeOf,
   sampleElevation,
@@ -41,7 +45,7 @@ import {
 } from './index.ts';
 import { START, worldEngine } from './world.fixture.ts';
 
-const rider: RiderModel = { bike: 'gravel', calibration: UNCALIBRATED, level: 'intermediate' };
+const rider: RiderModel = { bike: 'gravel', calibration: UNCALIBRATED, level: 'intermediate', pace: 1 };
 const wishes: RideWishes = {
   bike: null,
   direction: 'any',
@@ -77,6 +81,24 @@ describe('loop generation', () => {
     expect(first?.[0]).toBeCloseTo(START.lon, 4);
     expect(last?.[1]).toBeCloseTo(START.lat, 4);
     expect(overlapShare(loop.track)).toBeLessThan(0.1);
+  });
+
+  it('never crosses a lake by ferry, even when the routing service suggests it', async () => {
+    let asked = 0;
+    const loop = await generateLoop(
+      { rider, seed: 4, start: START, wishes },
+      async (request) => {
+        const route = await worldEngine(request);
+        asked += 1;
+        return asked === 1
+          ? { ...route, ways: route.ways.map((way, index) => (index === 90 ? { route: 'ferry' } : way)) }
+          : route;
+      },
+      async () => [],
+    );
+
+    expect(asked).toBeGreaterThan(1);
+    expect(loop.ways.filter((way) => way['route'] === 'ferry')).toHaveLength(0);
   });
 
   it('fits the time they have, also where it is hillier than they hoped', async () => {
@@ -441,6 +463,37 @@ describe('conditions', () => {
   });
 });
 
+describe('average speed', () => {
+  const facts = {
+    averageSpeed: null,
+    bike: 'gravel',
+    calibration: UNCALIBRATED,
+    level: 'intermediate',
+  } as const;
+  const ride: TerrainSpan[] = [{ from: 0, kind: 'asphalt', to: 50_000 }];
+
+  it('is what an ordinary ride comes out at', () => {
+    const hours = estimateDuration(riderModel({ ...facts, averageSpeed: 25 }, null), ride, 300) / 3600;
+
+    expect(50 / hours).toBeGreaterThan(24);
+    expect(50 / hours).toBeLessThan(26.5);
+  });
+
+  it('makes rides of the same time longer for a faster rider', () => {
+    const of = (averageSpeed: number | null): number =>
+      distanceForDuration(riderModel({ ...facts, averageSpeed }, null), 120, 8) / 1000;
+
+    expect(of(28) / of(14)).toBeCloseTo(2, 5);
+    expect(of(expectedSpeed(facts))).toBeCloseTo(of(null), 5);
+  });
+
+  it('carries over to another bike', () => {
+    const rider25 = { ...facts, averageSpeed: 25 };
+
+    expect(flatSpeed(riderModel(rider25, 'road'))).toBeGreaterThan(flatSpeed(riderModel(rider25, null)));
+  });
+});
+
 describe('learning from feedback', () => {
   const ride = { duration: 7200, unpavedShare: 0.6 };
   const neutral = { disliked: [], effort: 0, enjoyment: 4, liked: [], minutes: null };
@@ -464,6 +517,7 @@ describe('learning from feedback', () => {
 
 describe('profiles', () => {
   const answers: Onboarding = {
+    averageSpeed: null,
     avoid: [],
     bike: 'gravel',
     home: null,

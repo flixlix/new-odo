@@ -57,6 +57,8 @@ public struct Rider: Codable, Hashable, Sendable, Identifiable {
     public var priorities: [Priority]
     public var avoid: [Avoidance]
     public var usualMinutes: Int
+    /// In km/h, or nil to let odo work it out from level and bike.
+    public var averageSpeed: Double?
     public var home: Place?
     public var onboarded: Bool
     public var calibration: Calibration
@@ -69,6 +71,7 @@ public struct RiderUpdate: Encodable, Hashable, Sendable {
     public var priorities: [Priority]?
     public var avoid: [Avoidance]?
     public var usualMinutes: Int?
+    public var averageSpeed: Double?
     public var home: Place?
 
     public init(
@@ -77,6 +80,7 @@ public struct RiderUpdate: Encodable, Hashable, Sendable {
         priorities: [Priority]? = nil,
         avoid: [Avoidance]? = nil,
         usualMinutes: Int? = nil,
+        averageSpeed: Double? = nil,
         home: Place? = nil
     ) {
         self.level = level
@@ -84,6 +88,7 @@ public struct RiderUpdate: Encodable, Hashable, Sendable {
         self.priorities = priorities
         self.avoid = avoid
         self.usualMinutes = usualMinutes
+        self.averageSpeed = averageSpeed
         self.home = home
     }
 }
@@ -93,6 +98,7 @@ public struct Onboarding: Encodable, Hashable, Sendable {
     public var bike = Bike.gravel
     public var priorities: [Priority] = [.nature]
     public var usualMinutes = 120
+    public var averageSpeed: Double?
     public var avoid: [Avoidance] = []
     public var home: Place?
 

@@ -1,4 +1,4 @@
-import type { Conditions, Rider } from '@odo/contract';
+import type { Conditions } from '@odo/contract';
 import { hazard } from '@odo/db';
 import {
   bounds,
@@ -9,7 +9,7 @@ import {
   sectionConditions,
   warningsFor,
 } from '@odo/engine';
-import type { RouteHazard } from '@odo/engine';
+import type { RiderFacts, RouteHazard } from '@odo/engine';
 import { and, between, gt } from 'drizzle-orm';
 
 import type { Dependencies } from './context.ts';
@@ -54,7 +54,7 @@ const reportedAlong = async (
 export const conditionsFor = async (
   dependencies: Dependencies,
   stored: StoredRoute,
-  rider: Pick<Rider, 'level' | 'bike' | 'calibration'>,
+  rider: RiderFacts,
   startTime: string,
 ): Promise<Conditions> => {
   const { route, shade } = stored;

@@ -4,6 +4,8 @@ export type RiderModel = {
   readonly level: RiderLevel;
   readonly bike: Bike;
   readonly calibration: Calibration;
+  /** How fast the rider is compared to others of their level, 1 being just as fast. */
+  readonly pace: number;
 };
 
 export const UNCALIBRATED: Calibration = {
@@ -13,15 +15,6 @@ export const UNCALIBRATED: Calibration = {
   trafficTolerance: 0,
   unpavedTaste: 0,
 };
-
-export const riderModel = (
-  rider: Pick<Rider, 'level' | 'bike' | 'calibration'>,
-  bike: Bike | null,
-): RiderModel => ({
-  bike: bike ?? rider.bike,
-  calibration: rider.calibration,
-  level: rider.level,
-});
 
 /** Speed on flat asphalt without wind, in km/h, for a ride of a couple of hours. */
 const FLAT_SPEED: Readonly<Record<RiderLevel, number>> = {
@@ -80,10 +73,15 @@ const terrainFactor = (terrain: Terrain, bike: Bike): number => {
 };
 
 export const flatSpeed = (rider: RiderModel): number =>
-  FLAT_SPEED[rider.level] * BIKE_FACTOR[rider.bike] * rider.calibration.speed;
+  FLAT_SPEED[rider.level] * BIKE_FACTOR[rider.bike] * rider.pace * rider.calibration.speed;
+
+/** Share of the time spent on climbs that remains after the faster ways down. */
+const CLIMB_COST = 0.45;
 
 const climbRate = (rider: RiderModel): number =>
-  CLIMB_RATE[rider.level] * rider.calibration.speed * (rider.bike === 'ebike' ? 1.9 : 1);
+  CLIMB_RATE[rider.level] * rider.pace * rider.calibration.speed * (rider.bike === 'ebike' ? 1.9 : 1);
+
+const climbHours = (rider: RiderModel, ascent: number): number => (ascent / climbRate(rider)) * CLIMB_COST;
 
 /** Riding time in seconds. */
 export const estimateDuration = (
@@ -96,12 +94,32 @@ export const estimateDuration = (
     (hours, span) => hours + (span.to - span.from) / 1000 / (speed * terrainFactor(span.kind, rider.bike)),
     0,
   );
-  return Math.round((rolling + ascent / climbRate(rider)) * 3600);
+  return Math.round((rolling + climbHours(rider, ascent)) * 3600);
 };
+
+/** What an ordinary ride is like when somebody says "I average 25": mostly asphalt, a few bumps. */
+const ORDINARY = { ascentPerKm: 5, surface: 0.96 } as const;
+
+const ordinarySpeed = (rider: RiderModel): number =>
+  1 / (1 / (flatSpeed(rider) * ORDINARY.surface) + climbHours(rider, ORDINARY.ascentPerKm));
+
+/** The average in km/h that odo expects of a rider who has not said how fast they are. */
+export const expectedSpeed = (rider: Pick<Rider, 'level' | 'bike'>): number =>
+  ordinarySpeed({ ...rider, calibration: UNCALIBRATED, pace: 1 });
+
+export type RiderFacts = Pick<Rider, 'averageSpeed' | 'level' | 'bike' | 'calibration'>;
+
+/** The rider on `bike`, or on their own. Their average is meant for their own, others are faster or slower. */
+export const riderModel = (rider: RiderFacts, bike: Bike | null): RiderModel => ({
+  bike: bike ?? rider.bike,
+  calibration: rider.calibration,
+  level: rider.level,
+  pace: rider.averageSpeed === null ? 1 : rider.averageSpeed / expectedSpeed(rider),
+});
 
 /** The distance in metres this rider covers in a given time, before a route exists. */
 export const distanceForDuration = (rider: RiderModel, minutes: number, ascentPerKm: number): number => {
-  const hoursPerKm = 1 / (flatSpeed(rider) * 0.93) + ascentPerKm / climbRate(rider);
+  const hoursPerKm = 1 / (flatSpeed(rider) * 0.93) + climbHours(rider, ascentPerKm);
   return (minutes / 60 / hoursPerKm) * 1000;
 };
 

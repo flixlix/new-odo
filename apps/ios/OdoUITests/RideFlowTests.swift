@@ -36,10 +36,9 @@ nonisolated final class RideFlowTests: XCTestCase {
 
     func onboard() {
         XCTAssert(app.staticTexts["What kind of rider are you?"].waitForExistence(timeout: 20))
-        // iOS asks to save the password, in the app or on top of it depending on the version.
-        for owner in [app, springboard] {
-            let later = owner.buttons["Not Now"]
-            if later.waitForExistence(timeout: 4) {
+        // iOS asks to save the password, in the app or on top of it depending on the version, and sometimes late.
+        for _ in 0..<5 {
+            if let later = [app, springboard].map({ $0.buttons["Not Now"] }).first(where: { $0.waitForExistence(timeout: 1) }) {
                 later.tap()
                 break
             }
@@ -51,6 +50,7 @@ nonisolated final class RideFlowTests: XCTestCase {
         ] {
             press("Continue")
             XCTAssert(app.staticTexts[question].waitForExistence(timeout: 5))
+            if question == "How long are you usually out?" { setSpeed("02-onboarding-speed") }
         }
         press("Use my location")
         let allow = springboard.buttons["Allow While Using App"]
@@ -58,6 +58,18 @@ nonisolated final class RideFlowTests: XCTestCase {
         XCTAssert(app.staticTexts["Home"].waitForExistence(timeout: 20))
         shoot("03-summary")
         press("Find my first rides")
+        XCTAssert(app.otherElements["Looking for a ride"].firstMatch.waitForExistence(timeout: 10))
+        wait(1)
+        shoot("04-searching")
+    }
+
+    func setSpeed(_ name: String) {
+        let slider = app.sliders["Your average speed"]
+        XCTAssert(slider.waitForExistence(timeout: 5))
+        let before = slider.value as? String
+        slider.adjust(toNormalizedSliderPosition: 0.6)
+        XCTAssertNotEqual(slider.value as? String, before)
+        shoot(name)
     }
 
     func plan() {
@@ -105,6 +117,8 @@ nonisolated final class RideFlowTests: XCTestCase {
     func you() {
         app.swipeUp()
         shoot("17-you")
+        for _ in 0..<3 where !app.sliders["Your average speed"].isHittable { app.swipeUp() }
+        setSpeed("17-you-speed")
         app.swipeUp()
         shoot("18-you")
         for _ in 0..<3 { app.swipeDown() }
@@ -126,7 +140,13 @@ nonisolated final class RideFlowTests: XCTestCase {
         shoot("21-custom-ride")
         app.swipeUp()
         shoot("22-custom-ride")
-        press("Close")
+        for _ in 0..<3 where !app.buttons["Find my ride"].isHittable { app.swipeUp() }
+        press("Find my ride")
+        XCTAssert(app.otherElements["Looking for a ride"].firstMatch.waitForExistence(timeout: 10))
+        XCTAssert(app.buttons["Find my ride"].isHittable, "The search is out of view")
+        wait(1)
+        shoot("23-custom-searching")
+        XCTAssert(app.staticTexts["Details"].waitForExistence(timeout: 90))
     }
 
     /// Taps a button once it can be reached, as the keyboard or an animation may still be in the way.

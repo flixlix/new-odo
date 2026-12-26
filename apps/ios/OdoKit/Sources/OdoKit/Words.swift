@@ -26,6 +26,9 @@ public enum Format {
 
     public static func metres(_ metres: Double) -> String { "\(Int(metres.rounded())) m" }
 
+    /// In km/h.
+    public static func speed(_ speed: Double) -> String { "\(Int(speed.rounded())) km/h" }
+
     public static func percent(_ share: Double) -> String {
         share > 0 && share < 0.01 ? "<1 %" : "\(Int((share * 100).rounded())) %"
     }

@@ -104,6 +104,7 @@ export const rider = pgTable('rider', {
   priorities: jsonb().$type<Priority[]>().notNull(),
   avoid: jsonb().$type<Avoidance[]>().notNull(),
   usualMinutes: integer('usual_minutes').notNull(),
+  averageSpeed: doublePrecision('average_speed'),
   home: jsonb().$type<Place>(),
   calibration: jsonb().$type<Calibration>().notNull(),
   onboarded: boolean().notNull(),

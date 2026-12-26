@@ -17,6 +17,7 @@ import { profilesQuery, riderQuery, savedQuery } from '#web/lib/queries.ts';
 
 import { Page } from './page.tsx';
 import { PlaceSearch } from './place-search.tsx';
+import { SpeedSlider } from './speed.tsx';
 
 const useUpdateRider = (): UseMutationResult<Rider, Error, RiderUpdate> => {
   const client = useQueryClient();
@@ -108,6 +109,7 @@ const Profiles = (): JSX.Element => {
 const RiderSettings = ({ rider }: { readonly rider: Rider }): JSX.Element => {
   const update = useUpdateRider();
   const [minutes, setMinutes] = useState(rider.usualMinutes);
+  const [averageSpeed, setAverageSpeed] = useState(rider.averageSpeed);
   return (
     <div className="space-y-7">
       <div>
@@ -173,6 +175,13 @@ const RiderSettings = ({ rider }: { readonly rider: Rider }): JSX.Element => {
         onChange={(usualMinutes) => {
           setMinutes(usualMinutes);
           update.mutate({ usualMinutes });
+        }}
+      />
+      <SpeedSlider
+        rider={{ ...rider, averageSpeed }}
+        onChange={(speed) => {
+          setAverageSpeed(speed);
+          update.mutate({ averageSpeed: speed });
         }}
       />
       {update.error === null ? null : <Problem>{update.error.message}</Problem>}

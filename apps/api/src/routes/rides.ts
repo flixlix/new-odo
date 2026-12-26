@@ -87,6 +87,7 @@ export const rideRoutes = (dependencies: Dependencies): Hono<SignedIn> => {
 
 /** A shared route is public to whoever has its link, without who made it. */
 const VISITOR = {
+  averageSpeed: null,
   bike: 'gravel',
   calibration: { capacity: 1, rides: 0, speed: 1, trafficTolerance: 0, unpavedTaste: 0 },
   level: 'intermediate',

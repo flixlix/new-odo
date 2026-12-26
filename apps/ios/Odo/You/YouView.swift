@@ -6,6 +6,7 @@ struct YouView: View {
     @Binding var path: [Screen]
     @State private var saved: Loadable<[RouteSummary]> = .loading
     @State private var minutes = 120
+    @State private var speed: Double?
     @State private var problem: String?
     @State private var leaving = false
 
@@ -28,6 +29,7 @@ struct YouView: View {
         .navigationBarTitleDisplayMode(.large)
         .onAppear {
             minutes = odo.rider?.usualMinutes ?? minutes
+            speed = odo.rider?.averageSpeed
             Task { await load() }
         }
         .sheet(isPresented: $leaving) { DeleteAccountView().presentationDetents([.medium]) }
@@ -172,6 +174,7 @@ struct YouView: View {
                 step: 15,
                 value: $minutes.asDouble
             ) { send(RiderUpdate(usualMinutes: minutes)) }
+            SpeedSlider(speed: $speed, level: rider.level, bike: rider.bike) { send(RiderUpdate(averageSpeed: speed)) }
             Problem(message: problem)
         }
     }
