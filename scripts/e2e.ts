@@ -1,0 +1,274 @@
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import type { ChildProcess } from 'node:child_process';
+import { mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import process from 'node:process';
+import { setTimeout as wait } from 'node:timers/promises';
+
+import { chromium, devices } from 'playwright';
+import type { BrowserContextOptions, Page } from 'playwright';
+
+/**
+ * Rides through the whole web app in a real browser, against the real API and
+ * a real (local) Postgres. Only the map, routing and weather services are
+ * stand-ins. Pass --live to use the public ones instead.
+ */
+
+const CHROMIUM = process.env['CHROMIUM_PATH'];
+const LIVE = process.argv.includes('--live');
+const ROOT = path.resolve(import.meta.dirname, '..');
+const SHOTS = path.join(ROOT, 'e2e-screenshots');
+const WEB = 'http://localhost:5173';
+const API = 'http://localhost:8787';
+const FAKE = 'http://localhost:8788';
+const STOCKACH = { latitude: 47.8528, longitude: 9.0116 };
+
+const start = (
+  command: string,
+  args: readonly string[],
+  cwd: string,
+  env: NodeJS.ProcessEnv,
+): ChildProcess => {
+  const child = spawn(command, args, {
+    cwd: path.join(ROOT, cwd),
+    detached: true,
+    env: { ...process.env, ...env },
+    stdio: ['ignore', 'ignore', 'inherit'],
+  });
+  return child;
+};
+
+const stop = ({ exitCode, pid }: ChildProcess): void => {
+  if (pid !== undefined && exitCode === null) {
+    process.kill(-pid);
+  }
+};
+
+const isUp = async (url: string): Promise<boolean> => {
+  try {
+    const response = await fetch(url);
+    return response.status < 500;
+  } catch {
+    return false;
+  }
+};
+
+const waitFor = async (url: string, attempts = 60): Promise<void> => {
+  if (await isUp(url)) {
+    return;
+  }
+  assert.ok(attempts > 0, `${url} did not start`);
+  await wait(500);
+  await waitFor(url, attempts - 1);
+};
+
+const shoot = async (page: Page, name: string): Promise<void> => {
+  await wait(900);
+  const device = (page.viewportSize()?.width ?? 0) > 1000 ? 'desk' : 'phone';
+  await page.screenshot({ path: path.join(SHOTS, `${device}-${name}.png`) });
+  process.stdout.write(`  ${device}: ${name}\n`);
+};
+
+const signUp = async (page: Page, email: string): Promise<void> => {
+  await page.goto(WEB);
+  await page.waitForURL('**/welcome');
+  await shoot(page, 'welcome');
+  await page.getByLabel('Name').fill('Test Rider');
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password').fill('a-long-test-password');
+  await page.getByRole('button', { name: 'Create account' }).click();
+  await page.waitForURL('**/onboarding');
+};
+
+const onboard = async (page: Page): Promise<void> => {
+  const next = page.getByRole('button', { name: 'Continue' });
+  await page.getByText('Regular').click();
+  await shoot(page, 'onboarding');
+  await next.click();
+  await page.getByText('Gravel').click();
+  await next.click();
+  await page.getByText('Viewpoints').click();
+  await next.click();
+  await page.getByRole('slider', { name: 'Your average speed' }).fill('24');
+  await page.getByText('24 km/h').waitFor();
+  await shoot(page, 'onboarding-speed');
+  await next.click();
+  await page.getByText('Traffic').click();
+  await next.click();
+  await page.getByRole('button', { name: 'Use my location' }).click();
+  await page.getByText('Home', { exact: true }).waitFor();
+  await shoot(page, 'onboarding-summary');
+  // Stand-ins answer at once, so hold them back long enough to see what waiting looks like.
+  await page.route('**/suggestion', async (route) => {
+    await wait(3500);
+    await route.continue();
+  });
+  await page.getByRole('button', { name: 'Find my first rides' }).click();
+  await page.waitForURL(`${WEB}/`);
+  await page.getByLabel('Looking for a ride').first().waitFor();
+  await shoot(page, 'searching');
+};
+
+const planRide = async (page: Page): Promise<void> => {
+  const first = page.getByRole('article').first();
+  await first.getByRole('heading', { level: 2 }).waitFor({ timeout: 90_000 });
+  await shoot(page, 'home');
+  await first.getByRole('link').click();
+  await page.waitForURL('**/route/**');
+  await page.getByRole('heading', { name: 'Weather' }).waitFor({ timeout: 60_000 });
+  await shoot(page, 'details');
+
+  await page.getByRole('button', { name: 'Show climbs' }).click();
+  await shoot(page, 'details-climb');
+  for (const title of ['Terrain types', 'Weather', 'Wind (km/h)', 'Prepare']) {
+    // One picture after the other, or they would all show the last position.
+    // oxlint-disable-next-line no-await-in-loop
+    await page.getByRole('heading', { name: title }).evaluate((element) => {
+      element.scrollIntoView();
+    });
+    // oxlint-disable-next-line no-await-in-loop
+    await shoot(page, `details-${title.toLowerCase().replaceAll(/\W+/gu, '-')}`);
+  }
+};
+
+const preview = async (page: Page): Promise<void> => {
+  await page.getByRole('link', { name: 'Preview' }).click();
+  await shoot(page, 'preview');
+  await page.getByRole('button', { name: 'Save this route' }).click();
+  await page.getByRole('button', { name: 'Ride this route' }).click();
+  await shoot(page, 'ready');
+};
+
+const ride = async (page: Page): Promise<void> => {
+  await page.getByRole('button', { name: 'Start navigation' }).click();
+  await page.waitForURL('**/ride/**');
+  await page.getByText('to go').waitFor();
+  await shoot(page, 'ride');
+  await page.context().setGeolocation({ latitude: 47.87, longitude: 9.2 });
+  await page.getByRole('button', { name: 'Reroute' }).click({ timeout: 30_000 });
+  await page.getByText('Find a way back').waitFor({ state: 'detached', timeout: 60_000 });
+  await shoot(page, 'ride-rerouted');
+  await page.getByRole('button', { name: 'End' }).click();
+  await page.getByText('Just right').click();
+  await shoot(page, 'feedback');
+  await page.getByRole('button', { name: 'Finish' }).click();
+  await page.waitForURL(`${WEB}/`);
+};
+
+const customRide = async (page: Page): Promise<void> => {
+  await page.getByRole('button', { name: 'Plan a custom ride' }).click();
+  await shoot(page, 'custom-ride');
+  await page.getByText('Hilly').click();
+  await page.getByRole('button', { name: 'Find my ride' }).click();
+  await page.waitForURL('**/route/**', { timeout: 90_000 });
+  await page.getByRole('button', { name: 'Save this route' }).click();
+  await page.getByRole('button', { name: 'Ride this route' }).waitFor();
+  await page.goto(`${WEB}/you`);
+  const saved = page.getByRole('listitem').filter({ hasText: 'km' });
+  await saved.first().waitFor();
+  assert.ok((await saved.count()) >= 2, 'The saved and the ridden route are both listed');
+  await shoot(page, 'you');
+};
+
+const newProfile = async (page: Page): Promise<void> => {
+  await page.getByRole('link', { name: 'Add a profile' }).click();
+  await page.getByLabel('Name').fill('After work');
+  await shoot(page, 'profile');
+  await page.getByRole('button', { name: 'Save profile' }).click();
+  await page.waitForURL(`${WEB}/`);
+  await page.getByText('After work').waitFor({ state: 'attached' });
+};
+
+const openContext = async (
+  options: BrowserContextOptions,
+  run: (page: Page) => Promise<void>,
+): Promise<void> => {
+  const browser = await chromium.launch(CHROMIUM === undefined ? {} : { executablePath: CHROMIUM });
+  try {
+    const context = await browser.newContext({
+      ...options,
+      geolocation: STOCKACH,
+      locale: 'en-GB',
+      permissions: ['geolocation'],
+      timezoneId: 'Europe/Berlin',
+    });
+    context.setDefaultTimeout(LIVE ? 60_000 : 12_000);
+    const page = await context.newPage();
+    const problems: string[] = [];
+    page.on('console', (message) => {
+      if (message.type() === 'error') {
+        process.stdout.write(`  ! ${message.text()}\n`);
+      }
+    });
+    page.on('pageerror', (error) => problems.push(error.message));
+    try {
+      await run(page);
+    } catch (error) {
+      await page.screenshot({ path: path.join(SHOTS, 'failure.png') });
+      throw error;
+    }
+    assert.deepEqual(problems, [], 'The page threw no errors');
+  } finally {
+    await browser.close();
+  }
+};
+
+const onPhone = async (page: Page): Promise<void> => {
+  await signUp(page, `phone-${Date.now()}@example.com`);
+  await onboard(page);
+  await planRide(page);
+  await preview(page);
+  await ride(page);
+  await customRide(page);
+  await newProfile(page);
+};
+
+const onDesk = async (page: Page): Promise<void> => {
+  await signUp(page, `desk-${Date.now()}@example.com`);
+  await onboard(page);
+  await page.getByRole('article').first().getByRole('heading', { level: 2 }).waitFor({ timeout: 90_000 });
+  await shoot(page, 'home');
+  await page.getByRole('article').first().getByRole('link').click();
+  await page.getByRole('heading', { name: 'Weather' }).waitFor({ timeout: 60_000 });
+  await shoot(page, 'planner');
+};
+
+const data = await mkdtemp(path.join(tmpdir(), 'odo-e2e-'));
+await mkdir(SHOTS, { recursive: true });
+const fakes = {
+  BROUTER_URL: FAKE,
+  OPEN_METEO_URL: FAKE,
+  OVERPASS_URL: FAKE,
+  PHOTON_URL: FAKE,
+  WIKIMEDIA_URL: FAKE,
+};
+const servers = [
+  start('node', ['src/testing/main.ts'], 'apps/api', { PORT: '8788' }),
+  start('node', ['src/main.ts'], 'apps/api', { LOCAL_DATA: data, ...(LIVE ? {} : fakes) }),
+  start('pnpm', ['exec', 'vp', 'preview'], 'apps/web', {}),
+];
+
+for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+  process.once(signal, () => {
+    for (const server of servers) {
+      stop(server);
+    }
+    process.exit(1);
+  });
+}
+
+try {
+  await Promise.all([waitFor(`${API}/api/health`), waitFor(WEB)]);
+  await Promise.all([
+    openContext(devices['iPhone 15'] ?? {}, onPhone),
+    openContext({ deviceScaleFactor: 2, viewport: { height: 900, width: 1440 } }, onDesk),
+  ]);
+  process.stdout.write('Everything works.\n');
+} finally {
+  for (const server of servers) {
+    stop(server);
+  }
+  await rm(data, { force: true, recursive: true });
+}

@@ -1,0 +1,242 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/fira-code/wght.css';
+
+@theme {
+  --font-sans: 'Satoshi', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'Fira Code Variable', ui-monospace, monospace;
+  --color-primary: #088559;
+  --color-tint: #ddf1e9;
+  --color-canvas: #f9fffe;
+  --color-ink: #1a1a1a;
+  --color-muted: #5f6a66;
+  --color-line: #e3eae7;
+  --color-danger: #c93a32;
+  --shadow-float: 0 1px 2px rgb(26 26 26 / 0.08), 0 8px 24px rgb(26 26 26 / 0.12);
+  --ease-swift: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@layer base {
+  html {
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+    overscroll-behavior: none;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    font-weight: 500;
+    line-height: 1.35;
+    -webkit-font-smoothing: antialiased;
+    overscroll-behavior: none;
+  }
+
+  button,
+  a,
+  label {
+    touch-action: manipulation;
+  }
+
+  button {
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  button:disabled {
+    cursor: default;
+  }
+
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+
+  h1:focus-visible {
+    outline: none;
+  }
+}
+
+@utility press {
+  transition: transform 140ms var(--ease-swift);
+
+  &:active:not(:disabled) {
+    transform: scale(0.96);
+  }
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@utility numbers {
+  font-family: var(--font-mono);
+  font-weight: 450;
+  font-variant-ligatures: none;
+  letter-spacing: -0.02em;
+}
+
+/* A rider on a loop, while odo searches. The trail is 30 % of the way around, and the rider leads it. */
+.loop-trail {
+  stroke-dasharray: 30 70;
+  animation: loop 2.8s linear infinite;
+}
+
+.loop-rider {
+  stroke-dasharray: 0.01 99.99;
+  stroke-dashoffset: -30;
+  animation: loop-lead 2.8s linear infinite;
+}
+
+.phrase {
+  animation: phrase 260ms var(--ease-swift);
+}
+
+@keyframes loop {
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+
+@keyframes loop-lead {
+  to {
+    stroke-dashoffset: -130;
+  }
+}
+
+@keyframes phrase {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+/* Slow instead of still, so it remains clear that odo is at work. */
+@media (prefers-reduced-motion: reduce) {
+  .loop-trail,
+  .loop-rider {
+    animation-duration: 12s !important;
+  }
+}
+
+/* Sheets: from the bottom on a phone, in the middle on a desk. */
+dialog.sheet {
+  position: fixed;
+  inset: auto 0 0;
+  width: 100%;
+  max-width: 100%;
+  max-height: min(88dvh, 760px);
+  margin: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 28px 28px 0 0;
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  padding: 12px 20px calc(20px + env(safe-area-inset-bottom, 0px));
+  transform: translateY(0);
+  transition:
+    transform 320ms var(--ease-swift),
+    opacity 200ms ease,
+    overlay 320ms allow-discrete,
+    display 320ms allow-discrete;
+
+  &:not([open]) {
+    transform: translateY(100%);
+  }
+
+  @starting-style {
+    &[open] {
+      transform: translateY(100%);
+    }
+  }
+
+  &::backdrop {
+    background: rgb(26 26 26 / 0.32);
+  }
+}
+
+@media (min-width: 720px) {
+  dialog.sheet {
+    inset: 0;
+    width: 480px;
+    height: fit-content;
+    margin: auto;
+    border-radius: 28px;
+
+    &:not([open]) {
+      opacity: 0;
+      transform: scale(0.97);
+    }
+
+    @starting-style {
+      &[open] {
+        opacity: 0;
+        transform: scale(0.97);
+      }
+    }
+  }
+}
+
+.maplibregl-map {
+  font-family: var(--font-sans);
+}
+
+.maplibregl-ctrl-attrib.maplibregl-compact {
+  background: rgb(249 255 254 / 0.85);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after,
+  *::backdrop {
+    animation-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Only where there is room beside the content, so a phone does not even load it. */
+.map-backdrop {
+  display: none;
+}
+
+@media (width >= 64rem) {
+  .map-backdrop {
+    --clear: 20rem;
+    --fade: 16rem;
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background: url('/map-backdrop.svg') center / cover no-repeat;
+    opacity: 0.6;
+    pointer-events: none;
+    mask-image: linear-gradient(
+      to right,
+      black,
+      black calc(50% - var(--clear) - var(--fade)),
+      transparent calc(50% - var(--clear)),
+      transparent calc(50% + var(--clear)),
+      black calc(50% + var(--clear) + var(--fade)),
+      black
+    );
+  }
+}
+
+@media print, (prefers-contrast: more), (forced-colors: active) {
+  .map-backdrop {
+    display: none;
+  }
+}

@@ -1,81 +1,87 @@
 # odo
 
-Bike route product monorepo — native iOS + TypeScript web, shared domain/API/tokens.
+odo plans a bike ride that fits the moment, shows you the way, and learns from how the ride went. It
+runs as a native iOS app and as a web app, on one API.
 
-## Workspace
+| Folder               | What it is                                                                   |
+| -------------------- | ---------------------------------------------------------------------------- |
+| `apps/ios`           | The iPhone app: Swift 6, SwiftUI, MapLibre Native. `OdoKit` holds its logic. |
+| `apps/web`           | The web app: React, TanStack Router and Query, Tailwind, MapLibre GL.        |
+| `apps/api`           | The API: Hono, Better Auth, Drizzle.                                         |
+| `packages/engine`    | Finds loops, matches weather and wind to them, and turns them into sections. |
+| `packages/contract`  | The Zod schemas every client and the API agree on.                           |
+| `packages/db`        | The Postgres schema and migrations. Neon in production, PGlite on a laptop.  |
+| `packages/map-style` | Colours and the map style, shared by both apps.                              |
 
-| Path | Role |
-| --- | --- |
-| `apps/web` | Product SPA (Vite + TanStack Router) |
-| `apps/generation-service` | Public Loop generation HTTP service |
-| `apps/ios` | SwiftUI shell (outside JS Turbo graph) |
-| `apps/marketing` | Reserved placeholder (not on critical path) |
-| `apps/docs` | Reserved placeholder (not on critical path) |
-| `packages/domain` | `@odo-bike/domain` entities/types |
-| `packages/api` | `@odo-bike/api` request/response + sync contracts |
-| `supabase/` | Sync-core SQL migrations (RLS + Storage) + Auth config/templates |
-| `packages/tokens` | `@odo-bike/tokens` Kinetic foundations |
-| `packages/ui` | `@odo-bike/ui` web Kinetic foundations (Base UI) |
-| `packages/typescript-config` | Shared TS configs |
-| `packages/eslint-config` | Shared ESLint configs |
+## Run it
 
-`prototypes/` stays throwaway outside the app graph.
+You need Node 22.18 or newer and pnpm.
 
-## Commands
-
-```bash
+```sh
 pnpm install
-pnpm lint
-pnpm typecheck
-pnpm test
-pnpm build
-pnpm changeset          # record a version bump for changed packages
-pnpm version-packages   # apply pending changesets → package.json + CHANGELOG
-pnpm release            # publish (CI only for stable releases)
+pnpm dev
 ```
 
-Shared packages (`@odo-bike/domain`, `@odo-bike/api`, `@odo-bike/tokens`, `@odo-bike/ui`) are versioned with [Changesets](https://github.com/changesets/changesets) and published from `main`. Apps and shared configs are ignored. See `.cursor/rules/changesets.mdc` for when to add a changeset and which bump to pick.
+Open http://localhost:5173. Nothing has to be configured: without `DATABASE_URL` the API keeps its own
+Postgres in `apps/api/.data`.
 
-### Releases
+| Command            | What it does                                                                      |
+| ------------------ | --------------------------------------------------------------------------------- |
+| `pnpm check`       | Formatting, lint and types, all with Vite+                                        |
+| `pnpm test`        | Unit and API tests                                                                |
+| `pnpm build`       | Builds the web app and the API                                                    |
+| `pnpm e2e`         | Rides through the built web app in a browser, with stand-ins for the map services |
+| `pnpm e2e --live`  | The same with the public services                                                 |
+| `pnpm db:generate` | Writes a migration after a change to the schema                                   |
+| `pnpm db:migrate`  | Applies migrations to `DATABASE_URL`                                              |
 
-1. Merge a PR that includes a `.changeset/*` file.
-2. The **Release** workflow opens or updates a **Version Packages** PR.
-3. Merge that PR to publish a **stable** npm release and create GitHub Releases.
+The browser for `pnpm e2e` comes from `pnpm exec playwright install chromium`.
 
-Setup once:
+## The iPhone app
 
-- Install [changeset-bot](https://github.com/apps/changeset-bot) on this repo (complements the **Changesets PR** workflow comment).
-- Repo **Settings → Actions → General**: enable *Allow GitHub Actions to create and approve pull requests* (already enabled if Actions can open the Version Packages PR).
-- GitHub Environment `release` gates the publish job (add required reviewers if you want a human approve step).
-- Add repo secret `NPM_TOKEN` with publish rights for `@odo-bike/*` (and/or configure [npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers) for this workflow).
+You need Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen).
 
-GitHub Actions also runs Turbo affected lint/typecheck/test on PRs (and web build when touched). CI does not deploy the web app — Vercel owns web deploys (ADR-0004).
-
-### Client hosting
-
-- **Product web:** dedicated Vercel project `odo-web` (`apps/web`, `main` → Production, PRs → Previews). Hostname `app.odo.bike` (dogfood `*.vercel.app` until DNS). Panel wiring + env keys: `apps/web/README.md` and `apps/web/vercel.json`.
-- **Marketing (later):** separate Vercel project on apex `odo.bike` — see `apps/marketing/README.md`.
-- **iOS:** bundle ID `com.odo.bike`; manual Archive → TestFlight (no CI upload) — see `apps/ios/README.md`.
-- **Generation / GraphHopper:** not on Vercel — `deploy/generation` on `generate.odo.bike` (ADR-0005).
-
-### Web auth (optional locally)
-
-Copy `apps/web/.env.example` to `apps/web/.env` and set `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` to exercise the Account gate. On Vercel, set those plus `VITE_GENERATE_BASE_URL` for Production and Preview. See `supabase/README.md` for OTP email templates, provider stubs, and the custom auth domain plan.
-
-Built-in Supabase email is capped at 2 emails/hour. To unblock dogfood (Google Sign-In or Resend custom SMTP):
-
-```bash
-./scripts/supabase-auth-dogfood-wizard.sh
+```sh
+pnpm ios:fonts            # Satoshi and Fira Code; without them the app uses the system font
+cd apps/ios && xcodegen
+open Odo.xcodeproj
 ```
 
-### Generation hosting (MVP)
+Debug builds talk to `http://localhost:8787`, so keep `pnpm dev` running. Release builds use
+`ODO_API_URL` from `apps/ios/project.yml`. After changing `packages/map-style`, run `pnpm ios:sync`.
 
-Always-on Hetzner (`generate.odo.bike`) is **deferred** for MVP cost (ADR-0006). Use the fixture generation-service locally; for real Portugal routing spikes run private GraphHopper on your machine:
+## Deploy
 
-```bash
-cd deploy/local-graphhopper
-./fetch-osm.sh
-docker compose up
-```
+`apps/web` is the root directory of the Vercel project. `pnpm build:vercel` puts the web app and the API,
+as one function, into the same deployment. It needs two environment variables:
 
-See `deploy/local-graphhopper/README.md`. Production target remains ADR-0005 when budget justifies it.
+| Variable             | Value                                                  |
+| -------------------- | ------------------------------------------------------ |
+| `DATABASE_URL`       | The pooled connection string of the Neon project       |
+| `BETTER_AUTH_SECRET` | A random secret, for example `openssl rand -base64 32` |
+
+`pnpm setup:vercel` copies the first from Neon and makes up the second. Run it yourself, as it uses your
+own sign-ins.
+
+Migrations are not applied by a deployment. Run `pnpm db:migrate` first.
+
+These have defaults and can point to your own instances: `BROUTER_URL`, `OPEN_METEO_URL`, `OVERPASS_URL`,
+`PHOTON_URL`, `WIKIMEDIA_URL`. `BETTER_AUTH_URL` pins the address of the API; without it the API
+trusts the address it was asked at.
+
+## Where the data comes from
+
+- **Routes, surfaces and elevation**: [BRouter](https://brouter.de) on OpenStreetMap
+- **Weather and wind**: [Open-Meteo](https://open-meteo.com)
+- **Drinking water and other stops**: [Overpass](https://overpass-api.de)
+- **Places**: [Photon](https://photon.komoot.io)
+- **Photos**: riders, and [Wikimedia Commons](https://commons.wikimedia.org) where there are none
+- **Map**: [OpenFreeMap](https://openfreemap.org)
+
+These are free public services with fair-use limits. Host BRouter yourself before many people use odo.
+
+## Known limits
+
+- Traffic is an estimate from the kind of road and the time of day, not a measurement.
+- Garmin only opens its Courses API to approved partners. Until then odo hands Garmin a GPX file.
+- No mail provider is connected, so a forgotten password cannot be reset yet.

@@ -1,0 +1,181 @@
+import Foundation
+import Testing
+
+@testable import OdoKit
+
+private func fixture<Value: Decodable>(_ name: String) throws -> Value {
+    let url = try #require(Bundle.module.url(forResource: name, withExtension: "json", subdirectory: "Fixtures"))
+    return try Wire.decoder.decode(Value.self, from: Data(contentsOf: url))
+}
+
+private func object(_ value: some Encodable) throws -> [String: Any] {
+    try #require(try JSONSerialization.jsonObject(with: Wire.encoder.encode(value)) as? [String: Any])
+}
+
+/// Ten kilometres east, then the same way back, which is where naive tracking gets lost.
+private let outAndBack: [TrackPoint] = (0...40).map { index in
+    let share = Double(index <= 20 ? index : 40 - index) / 20
+    return TrackPoint(lon: 9 + share * 0.0671, lat: 48, elevation: 400 + share * 100, at: Double(index) * 250)
+}
+
+@Suite("Answers of the API")
+struct FixtureTests {
+    @Test func readsARoute() throws {
+        let route: Route = try fixture("route")
+        #expect(route.track.count > 50)
+        #expect(abs(route.track.length - route.distance) < 100)
+        #expect(route.sections.first?.from == 0)
+        #expect(route.stops.first?.kind == .swim)
+        #expect(route.startTime == Wire.date(from: "2026-06-25T15:05:00+02:00"))
+    }
+
+    @Test func readsConditions() throws {
+        let conditions: Conditions = try fixture("conditions")
+        let route: Route = try fixture("route")
+        let forecast = try #require(conditions.forecast)
+        #expect(conditions.sections.count == route.sections.count)
+        #expect(forecast.tiles.contains { if case .sunset = $0 { true } else { false } })
+        #expect(!forecast.windEffect.isEmpty)
+    }
+
+    @Test func readsEverythingElse() throws {
+        let rider: Rider = try fixture("rider")
+        let profiles: [RouteProfile] = try fixture("profiles")
+        let photos: [Photo] = try fixture("photos")
+        let places: [Place] = try fixture("places")
+        #expect(rider.home?.label == "Home")
+        #expect(rider.averageSpeed == 24)
+        #expect(profiles.count == 4)
+        #expect(photos.count == 2)
+        #expect(!places.isEmpty)
+    }
+}
+
+@Suite("Requests")
+struct RequestTests {
+    private let client = OdoClient(baseURL: URL(string: "https://odo.example:8443")!) { "secret" }
+
+    @Test func signsRequestsAndKeepsTheOffsetOfTimes() throws {
+        let request = client.request("GET", "routes/1/conditions", query: ["startTime": "2026-06-25T15:05:00+02:00"])
+        let address = try #require(request.url?.absoluteString)
+        #expect(address.hasPrefix("https://odo.example:8443/api/routes/1/conditions?startTime="))
+        #expect(address.contains("%2B02:00") || address.contains("%2B02%3A00"))
+        #expect(request.value(forHTTPHeaderField: "Authorization") == "Bearer secret")
+        #expect(request.value(forHTTPHeaderField: "Origin") == "https://odo.example:8443")
+    }
+
+    @Test func resolvesPhotoAddresses() {
+        #expect(client.resolve("/api/photos/7").absoluteString == "https://odo.example:8443/api/photos/7")
+        #expect(client.resolve("https://upload.example/a.jpg").absoluteString == "https://upload.example/a.jpg")
+    }
+
+    @Test func writesOutWhatIsNull() throws {
+        let input = GenerateInput(profileId: nil, start: LatLon(lat: 1, lon: 2), startTime: .now, wishes: RideWishes())
+        let body = try object(input)
+        #expect(body["profileId"] is NSNull)
+        let wishes = try #require(body["wishes"] as? [String: Any])
+        #expect(wishes["bike"] is NSNull)
+        #expect((wishes["length"] as? [String: Any])?["by"] as? String == "duration")
+    }
+
+    @Test func leavesOutWhatDoesNotChange() throws {
+        #expect(try object(RouteUpdate(saved: true)).keys.sorted() == ["saved"])
+        #expect(try object(RiderUpdate(bike: .road)).keys.sorted() == ["bike"])
+    }
+
+    @Test func explainsFailures() {
+        let route = Data(#"{"error":{"code":"no_route","message":"There is no road odo knows here"}}"#.utf8)
+        #expect(OdoClient.error(from: route, status: 422).code == .noRoute)
+        let password = Data(#"{"code":"INVALID_EMAIL_OR_PASSWORD","message":"x"}"#.utf8)
+        #expect(OdoClient.error(from: password, status: 401).message == "That email and password do not match.")
+        #expect(OdoClient.error(from: Data(), status: 502).code == .internal)
+    }
+}
+
+@Suite("Following a route")
+struct GuidanceTests {
+    private func guide(lon: Double, lat: Double = 48, previous: Double, turns: [Turn] = []) -> Guidance {
+        Guidance(
+            track: outAndBack, turns: turns, duration: 3600, position: LatLon(lat: lat, lon: lon), previous: previous
+        )
+    }
+
+    @Test func staysOnTheRightLegOfAnOutAndBack() {
+        #expect(abs(guide(lon: 9.03355, previous: 2400).at - 2500) < 5)
+        #expect(abs(guide(lon: 9.03355, previous: 7400).at - 7500) < 5)
+    }
+
+    @Test func noticesWhenTheRiderLeaves() {
+        #expect(guide(lon: 9.03, lat: 48.01, previous: 2000).offRoute)
+        #expect(!guide(lon: 9.03, lat: 48.0002, previous: 2000).offRoute)
+    }
+
+    @Test func arrivesOnlyAtTheEnd() {
+        #expect(guide(lon: 9, previous: 9900).arrived)
+        #expect(!guide(lon: 9, previous: 0).arrived)
+    }
+
+    @Test func announcesATurnTwice() {
+        let turns = [Turn(at: 1000, kind: .left)]
+        var announcer = TurnAnnouncer()
+        func say(_ lon: Double, _ previous: Double) -> String? {
+            announcer.announcement(for: guide(lon: lon, previous: previous, turns: turns), speed: 5)
+        }
+        #expect(say(9.0067, 400) == nil)
+        #expect(say(9.0121, 850) == "In 100 metres, turn left")
+        #expect(say(9.0122, 900) == nil)
+        #expect(say(9.0132, 950) == "Turn left")
+        #expect(say(9.0133, 980) == nil)
+    }
+}
+
+@Suite("Words and order")
+struct WordTests {
+    @Test func formats() {
+        #expect(Format.duration(8100) == "2 h 15 m")
+        #expect(Format.duration(7200) == "2 h")
+        #expect(Format.distance(41_200) == "41 km")
+        #expect(Format.distance(7_000) == "7 km")
+        #expect(Format.distance(4_210) == "4.2 km")
+        #expect(Format.distance(154) == "150 m")
+        #expect(Format.percent(0.004) == "<1 %")
+        #expect(Turn(at: 0, kind: .roundabout, exit: 2).text == "Take the second exit")
+    }
+
+    @Test func startsWithTheProfileOfTheMoment() throws {
+        let profiles: [RouteProfile] = try fixture("profiles")
+        #expect(profiles.ordered(day: 3, hour: 18).first?.name == "Chill Ride")
+        #expect(profiles.ordered(day: 0, hour: 6).first?.name == "Most elevation")
+        #expect(profiles.ordered(day: 3, hour: 2).map(\.position) == [0, 1, 2, 3])
+    }
+
+    @Test func addsUpShares() {
+        let spans = [
+            WaySpan(from: 0, to: 100, kind: Terrain.gravel),
+            WaySpan(from: 100, to: 400, kind: Terrain.asphalt),
+        ]
+        #expect(shares(of: spans).map(\.kind) == [.asphalt, .gravel])
+        #expect(shares(of: spans).first?.share == 0.75)
+    }
+}
+
+@Suite("Pace")
+struct PaceTests {
+    /// Computed with `expectedSpeed` of `packages/engine`, which holds the same numbers.
+    @Test(arguments: [
+        (RiderLevel.beginner, Bike.city, 12.958), (.intermediate, .gravel, 18.743), (.advanced, .road, 25.596),
+        (.expert, .ebike, 30.274), (.intermediate, .mountain, 16.279),
+    ])
+    func expectsTheSameAsTheAPI(level: RiderLevel, bike: Bike, speed: Double) {
+        #expect(abs(Pace.expected(level: level, bike: bike) - speed) < 0.001)
+    }
+
+    @Test func saysWhatItLooksFor() {
+        let wishes = RideWishes(elevation: .max, length: .distance(km: 60), quiet: false, stop: .swim)
+        #expect(
+            wishes.searchPhrases == [
+                "Trying a few loops", "Looking for a place to swim", "Picking the big climbs", "Making it 60 km",
+            ]
+        )
+    }
+}

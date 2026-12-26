@@ -1,0 +1,117 @@
+[
+ {
+  "id": "f18f4c16-4ad7-41fb-8d8f-f6a63b04aeeb",
+  "name": "Chill Ride",
+  "color": "#2b9671",
+  "position": 0,
+  "moment": {
+   "days": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "toHour": 22,
+   "fromHour": 16
+  },
+  "wishes": {
+   "bike": null,
+   "stop": "none",
+   "quiet": true,
+   "length": {
+    "by": "duration",
+    "minutes": 120
+   },
+   "surface": "mixed",
+   "direction": "any",
+   "elevation": "flat"
+  }
+ },
+ {
+  "id": "1d7cbb39-f5b7-4307-b19f-c0c7aa27b19a",
+  "name": "Go for a swim",
+  "color": "#9dcae8",
+  "position": 1,
+  "moment": {
+   "days": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "toHour": 16,
+   "fromHour": 11
+  },
+  "wishes": {
+   "bike": null,
+   "stop": "swim",
+   "quiet": true,
+   "length": {
+    "by": "duration",
+    "minutes": 130
+   },
+   "surface": "mixed",
+   "direction": "any",
+   "elevation": "flat"
+  }
+ },
+ {
+  "id": "4c164105-d60a-42ba-a47a-626fec826a56",
+  "name": "Fast & Flat",
+  "color": "#fe7e3d",
+  "position": 2,
+  "moment": {
+   "days": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "toHour": 11,
+   "fromHour": 5
+  },
+  "wishes": {
+   "bike": null,
+   "stop": "none",
+   "quiet": false,
+   "length": {
+    "by": "duration",
+    "minutes": 150
+   },
+   "surface": "paved",
+   "direction": "any",
+   "elevation": "flat"
+  }
+ },
+ {
+  "id": "75d85a3e-090c-4fd1-9f47-a78f767c1ad9",
+  "name": "Most elevation",
+  "color": "#5f5b6d",
+  "position": 3,
+  "moment": {
+   "days": [
+    0,
+    6
+   ],
+   "toHour": 14,
+   "fromHour": 5
+  },
+  "wishes": {
+   "bike": null,
+   "stop": "none",
+   "quiet": true,
+   "length": {
+    "by": "duration",
+    "minutes": 180
+   },
+   "surface": "mixed",
+   "direction": "any",
+   "elevation": "max"
+  }
+ }
+]

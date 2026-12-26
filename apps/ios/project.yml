@@ -1,0 +1,84 @@
+# The Xcode project is generated: `cd apps/ios && xcodegen`.
+name: Odo
+options:
+  bundleIdPrefix: com.flixlix
+  deploymentTarget:
+    iOS: "18.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+    SWIFT_APPROACHABLE_CONCURRENCY: YES
+    SWIFT_TREAT_WARNINGS_AS_ERRORS: YES
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    CODE_SIGN_STYLE: Automatic
+packages:
+  OdoKit:
+    path: OdoKit
+  MapLibre:
+    url: https://github.com/maplibre/maplibre-gl-native-distribution
+    from: 6.10.0
+targets:
+  Odo:
+    type: application
+    platform: iOS
+    sources:
+      - path: Odo
+        excludes: ["**/.gitkeep"]
+    dependencies:
+      - package: OdoKit
+      - package: MapLibre
+        product: MapLibre
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.flixlix.odo
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ENABLE_USER_SCRIPT_SANDBOXING: YES
+      configs:
+        Debug:
+          ODO_API_URL: "http://localhost:8787"
+        Release:
+          # Set this to the address of the deployed web app, which serves the API as well.
+          ODO_API_URL: "https://odo-web-flixlixs-projects.vercel.app"
+    info:
+      path: Odo/Info.plist
+      properties:
+        CFBundleDisplayName: odo
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        OdoAPI: $(ODO_API_URL)
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIUserInterfaceStyle: Light
+        UIBackgroundModes: [location, audio]
+        ITSAppUsesNonExemptEncryption: false
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        NSLocalNetworkUsageDescription: odo talks to its server on your own network while it is being developed.
+        NSLocationWhenInUseUsageDescription: odo starts rides where you are and shows the way while you ride.
+  OdoUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [OdoUITests]
+    dependencies:
+      - target: Odo
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.flixlix.odo.uitests
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  Odo:
+    build:
+      targets:
+        Odo: all
+        OdoUITests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets: [OdoUITests, package: OdoKit/OdoKitTests]
+    archive:
+      config: Release

@@ -1,22 +1,32 @@
 {
   "name": "odo",
+  "version": "0.1.0",
   "private": true,
-  "packageManager": "pnpm@11.9.0",
+  "description": "Adaptive bike route planner. Native iOS, web, API and route generation.",
+  "type": "module",
   "scripts": {
-    "build": "turbo run build",
-    "dev": "turbo run dev",
-    "lint": "turbo run lint",
-    "typecheck": "turbo run typecheck",
-    "test": "turbo run test",
-    "changeset": "changeset",
-    "version-packages": "changeset version && pnpm install --lockfile-only",
-    "release": "changeset publish"
+    "dev": "vp run --parallel --filter @odo/api --filter @odo/web dev",
+    "build": "vp run -r build",
+    "build:vercel": "vp run -r build && node scripts/vercel-output.ts",
+    "setup:vercel": "bash scripts/setup-vercel.sh",
+    "check": "vp check",
+    "fix": "vp check --fix",
+    "test": "vp test --run",
+    "db:generate": "vp run --filter @odo/db generate",
+    "db:migrate": "vp run --filter @odo/db migrate",
+    "ios:sync": "node scripts/sync-ios.ts",
+    "ios:fonts": "bash scripts/fetch-ios-fonts.sh",
+    "e2e": "node scripts/e2e.ts"
   },
   "devDependencies": {
-    "@changesets/changelog-github": "^0.7.0",
-    "@changesets/cli": "^2.31.1",
-    "prettier": "^3.6.2",
-    "turbo": "^2.5.5",
-    "typescript": "^5.9.2"
-  }
+    "@odo/map-style": "workspace:*",
+    "@types/node": "catalog:",
+    "playwright": "catalog:",
+    "typescript": "catalog:",
+    "vite-plus": "catalog:"
+  },
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "packageManager": "pnpm@10.28.0"
 }

@@ -1,6 +1,15 @@
 packages:
-  - "apps/*"
-  - "packages/*"
-  - "!apps/ios"
-allowBuilds:
-  esbuild: true
+  - apps/web
+  - apps/api
+  - packages/*
+
+catalog:
+  '@types/node': ^22.0.0
+  '@types/react': ^19.3.4
+  '@types/react-dom': ^19.0.0
+  playwright: ^1.56.0
+  react: ^19.3.1
+  react-dom: ^19.3.1
+  typescript: ^7.1.2
+  vite-plus: ^1.12.0
+  zod: ^4.6.7

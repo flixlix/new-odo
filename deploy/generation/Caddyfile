@@ -1,3 +1,0 @@
-generate.odo.bike {
-  reverse_proxy generation-service:8787
-}

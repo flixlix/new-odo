@@ -1,0 +1,202 @@
+import type { Rider, Route } from '@odo/contract';
+import { useQuery } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
+import { ChevronDown, ChevronLeft, Download, Ellipsis, Pencil, Share } from 'lucide-react';
+import { useId, useState } from 'react';
+import type { JSX } from 'react';
+import { z } from 'zod';
+
+import { Button, Field, Problem } from '#web/components/controls.tsx';
+import { Sheet } from '#web/components/sheet.tsx';
+import { request } from '#web/lib/api.ts';
+import { formatStart, toInputTime, toOffsetTime } from '#web/lib/format.ts';
+import { gpxHref, riderQuery } from '#web/lib/queries.ts';
+import type { RouteSource } from '#web/lib/queries.ts';
+
+import { CustomRide } from './custom-ride.tsx';
+
+type RouteHeaderProps = {
+  readonly route: Route;
+  readonly source: RouteSource;
+  readonly startTime: string;
+  readonly onStartTime: (time: string) => void;
+};
+
+const shareLink = async (id: string): Promise<'copied' | 'shared'> => {
+  const { path } = await request('POST', `/routes/${id}/share`, z.object({ path: z.string() }));
+  const url = new URL(path, globalThis.location.origin).href;
+  if ('share' in navigator) {
+    await navigator.share({ title: 'A ride from odo', url });
+    return 'shared';
+  }
+  await globalThis.navigator.clipboard.writeText(url);
+  return 'copied';
+};
+
+const ITEM = 'flex min-h-12 w-full items-center justify-between gap-8 px-4 text-left active:bg-tint';
+
+const Menu = ({
+  route,
+  source,
+  onEdit,
+}: {
+  readonly route: Route;
+  readonly source: RouteSource;
+  readonly onEdit: () => void;
+}): JSX.Element => {
+  const id = useId();
+  const [note, setNote] = useState<string | null>(null);
+  const share = async (): Promise<void> => {
+    try {
+      setNote((await shareLink(route.id)) === 'copied' ? 'Link copied' : null);
+    } catch (error) {
+      // Closing the share sheet is a choice, not a failure.
+      setNote(error instanceof DOMException && error.name === 'AbortError' ? null : 'That did not work');
+    }
+  };
+  return (
+    <>
+      <button
+        type="button"
+        aria-label="More"
+        popoverTarget={id}
+        className="press grid size-11 place-items-center rounded-full"
+      >
+        <Ellipsis className="size-6" aria-hidden />
+      </button>
+      <div
+        id={id}
+        popover="auto"
+        className="inset-auto top-[calc(60px+env(safe-area-inset-top,0px))] right-3 m-0 overflow-hidden rounded-2xl border border-line bg-white py-1 shadow-float"
+      >
+        {source.kind === 'own' ? (
+          <button type="button" className={ITEM} popoverTarget={id} onClick={onEdit}>
+            Edit Route <Pencil className="size-5" aria-hidden />
+          </button>
+        ) : null}
+        <a className={ITEM} href={gpxHref(source)} download>
+          Download GPX <Download className="size-5" aria-hidden />
+        </a>
+        {source.kind === 'own' ? (
+          <button
+            type="button"
+            className={ITEM}
+            onClick={() => {
+              void share();
+            }}
+          >
+            {note ?? 'Share this route'} <Share className="size-5" aria-hidden />
+          </button>
+        ) : null}
+      </div>
+    </>
+  );
+};
+
+const TimeSheet = ({
+  open,
+  startTime,
+  onClose,
+  onPick,
+}: {
+  readonly open: boolean;
+  readonly startTime: string;
+  readonly onClose: () => void;
+  readonly onPick: (time: string) => void;
+}): JSX.Element => {
+  const [value, setValue] = useState(() => toInputTime(startTime));
+  return (
+    <Sheet title="When do you start?" open={open} onClose={onClose}>
+      <form
+        className="space-y-5"
+        onSubmit={(event) => {
+          event.preventDefault();
+          onPick(toOffsetTime(new Date(value)));
+        }}
+      >
+        <Field
+          label="Date and time"
+          type="datetime-local"
+          required
+          value={value}
+          onChange={(event) => {
+            setValue(event.currentTarget.value);
+          }}
+        />
+        <p className="text-[15px] text-muted">Weather, wind and warnings follow the time you choose.</p>
+        <Button type="submit" disabled={value === ''}>
+          Set start time
+        </Button>
+      </form>
+    </Sheet>
+  );
+};
+
+const EditSheet = ({
+  open,
+  route,
+  rider,
+  onClose,
+}: {
+  readonly open: boolean;
+  readonly route: Route;
+  readonly rider: Rider | undefined;
+  readonly onClose: () => void;
+}): JSX.Element => (
+  <Sheet title="Edit route" open={open} onClose={onClose}>
+    {rider === undefined ? (
+      <Problem>Your settings are still loading.</Problem>
+    ) : (
+      <CustomRide rider={rider} route={route} start={route.start} />
+    )}
+  </Sheet>
+);
+
+export const RouteHeader = ({ route, source, startTime, onStartTime }: RouteHeaderProps): JSX.Element => {
+  const [sheet, setSheet] = useState<'edit' | 'time' | null>(null);
+  const { data: rider } = useQuery({ ...riderQuery, enabled: source.kind === 'own' });
+  const close = (): void => {
+    setSheet(null);
+  };
+  return (
+    <header className="flex items-center gap-1 bg-canvas px-2 pt-[calc(6px+env(safe-area-inset-top,0px))] pb-2">
+      <Link
+        to="/"
+        aria-label="Back to the map"
+        className="press grid size-11 shrink-0 place-items-center rounded-full"
+      >
+        <ChevronLeft className="size-7" aria-hidden />
+      </Link>
+      <div className="min-w-0 flex-1 text-center">
+        <h1 className="truncate text-lg leading-tight font-bold">{route.name}</h1>
+        <button
+          type="button"
+          className="numbers -my-1.5 inline-flex items-center gap-1 rounded-full px-2 py-1.5 text-[13px] text-muted"
+          onClick={() => {
+            setSheet('time');
+          }}
+        >
+          <span className="sr-only">Starts </span>
+          {formatStart(startTime)} <ChevronDown className="size-4" aria-hidden />
+        </button>
+      </div>
+      <Menu
+        route={route}
+        source={source}
+        onEdit={() => {
+          setSheet('edit');
+        }}
+      />
+      <TimeSheet
+        open={sheet === 'time'}
+        startTime={startTime}
+        onClose={close}
+        onPick={(time) => {
+          onStartTime(time);
+          close();
+        }}
+      />
+      <EditSheet open={sheet === 'edit'} route={route} rider={rider} onClose={close} />
+    </header>
+  );
+};

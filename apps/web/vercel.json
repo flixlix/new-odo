@@ -1,9 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "framework": "vite",
-  "installCommand": "pnpm install --filter @odo-bike/web...",
-  "buildCommand": "pnpm turbo run build --filter=@odo-bike/web",
-  "outputDirectory": "dist",
-  "ignoreCommand": "npx turbo-ignore @odo-bike/web",
-  "rewrites": [{ "source": "/((?!assets/).*)", "destination": "/index.html" }]
+  "framework": null,
+  "installCommand": "cd ../.. && pnpm install --frozen-lockfile",
+  "buildCommand": "cd ../.. && pnpm build:vercel"
 }

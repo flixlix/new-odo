@@ -1,0 +1,136 @@
+import { z } from 'zod';
+
+import { LatLon, Place, TrackPoint } from './geo.ts';
+import { HexColor, RideWishes } from './profile.ts';
+
+export const Terrain = z.enum(['asphalt', 'gravel', 'cobblestones', 'dirt', 'unknown']);
+export type Terrain = z.infer<typeof Terrain>;
+
+export const RoadType = z.enum(['cycleway', 'backroad', 'street', 'country_road', 'path']);
+export type RoadType = z.infer<typeof RoadType>;
+
+export const Difficulty = z.enum(['easy', 'moderate', 'demanding', 'hard', 'extreme']);
+export type Difficulty = z.infer<typeof Difficulty>;
+
+export const Steepness = z.enum(['light', 'medium', 'hard', 'extreme']);
+export type Steepness = z.infer<typeof Steepness>;
+
+const Span = z.object({ from: z.number(), to: z.number() });
+
+/** A stretch of the route, `from` and `to` in metres from the start. */
+export const TerrainSpan = Span.extend({ kind: Terrain });
+export type TerrainSpan = z.infer<typeof TerrainSpan>;
+
+export const RoadSpan = Span.extend({ kind: RoadType });
+export type RoadSpan = z.infer<typeof RoadSpan>;
+
+export const Climb = Span.extend({
+  ascent: z.number(),
+  /** Per cent. */
+  averageGrade: z.number(),
+  difficulty: Difficulty,
+  maxGrade: z.number(),
+  pieces: z.array(Span.extend({ steepness: Steepness, grade: z.number() })),
+});
+export type Climb = z.infer<typeof Climb>;
+
+export const SectionKind = z.enum(['town', 'forest', 'water', 'climb', 'descent', 'flat', 'rolling']);
+export type SectionKind = z.infer<typeof SectionKind>;
+
+export const Section = Span.extend({
+  /** Share of the section on roads shared with cars, 0 to 1. */
+  carShare: z.number(),
+  elevationSummary: z.string(),
+  kind: SectionKind,
+  name: z.string(),
+});
+export type Section = z.infer<typeof Section>;
+
+export const StopPoint = Place.extend({
+  at: z.number(),
+  kind: z.enum(['swim', 'cafe', 'viewpoint', 'water']),
+});
+export type StopPoint = z.infer<typeof StopPoint>;
+
+export const TurnKind = z.enum([
+  'left',
+  'right',
+  'slight_left',
+  'slight_right',
+  'sharp_left',
+  'sharp_right',
+  'straight',
+  'u_turn',
+  'roundabout',
+]);
+export type TurnKind = z.infer<typeof TurnKind>;
+
+/** Something to say while navigating, `at` in metres from the start. */
+export const Turn = z.object({
+  at: z.number(),
+  /** Which exit of a roundabout to take. */
+  exit: z.number().int().nullable(),
+  kind: TurnKind,
+});
+export type Turn = z.infer<typeof Turn>;
+
+export const RouteSummary = z.object({
+  ascent: z.number(),
+  /** Kilometres per hour, for this rider. */
+  averageSpeed: z.number(),
+  color: HexColor,
+  createdAt: z.iso.datetime({ offset: true }),
+  descent: z.number(),
+  difficulty: Difficulty,
+  distance: z.number(),
+  /** Seconds, for this rider. */
+  duration: z.number(),
+  id: z.uuid(),
+  maxElevation: z.number(),
+  minElevation: z.number(),
+  name: z.string(),
+  profileId: z.uuid().nullable(),
+  profileName: z.string(),
+  ridden: z.boolean(),
+  saved: z.boolean(),
+  /** Around sixty elevations, evenly spaced: enough for a tile. */
+  sparkline: z.array(z.number()),
+  startTime: z.iso.datetime({ offset: true }),
+});
+export type RouteSummary = z.infer<typeof RouteSummary>;
+
+export const Route = RouteSummary.extend({
+  climbs: z.array(Climb),
+  roads: z.array(RoadSpan),
+  sections: z.array(Section),
+  shareId: z.string().nullable(),
+  start: LatLon,
+  stops: z.array(StopPoint),
+  terrain: z.array(TerrainSpan),
+  texts: z.object({ elevation: z.string(), terrain: z.string(), roads: z.string() }),
+  track: z.array(TrackPoint).min(2),
+  turns: z.array(Turn),
+  wishes: RideWishes,
+});
+export type Route = z.infer<typeof Route>;
+
+export const RouteUpdate = z
+  .object({
+    name: z.string().trim().min(1).max(80),
+    saved: z.boolean(),
+    startTime: z.iso.datetime({ offset: true }),
+  })
+  .partial();
+export type RouteUpdate = z.infer<typeof RouteUpdate>;
+
+export const RerouteReason = z.enum(['rain', 'tired', 'blocked', 'off_route']);
+export type RerouteReason = z.infer<typeof RerouteReason>;
+
+export const RerouteInput = z.object({
+  position: LatLon,
+  reason: RerouteReason,
+  /** Metres already ridden, so the new route can avoid the way back. */
+  ridden: z.number().min(0),
+  time: z.iso.datetime({ offset: true }),
+});
+export type RerouteInput = z.infer<typeof RerouteInput>;

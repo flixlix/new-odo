@@ -1,0 +1,77 @@
+import type { Difficulty, RoadType, Terrain } from '@odo/contract';
+
+const pad = (value: number): string => String(value).padStart(2, '0');
+
+export const formatDuration = (seconds: number): string => {
+  const minutes = Math.max(1, Math.round(seconds / 60));
+  const hours = Math.floor(minutes / 60);
+  if (hours === 0) {
+    return `${minutes} m`;
+  }
+  return minutes % 60 === 0 ? `${hours} h` : `${hours} h ${minutes % 60} m`;
+};
+
+/** Below ten kilometres the first decimal matters. */
+export const formatKilometres = (metres: number): string => {
+  const kilometres = metres / 1000;
+  return kilometres < 10 ? String(Math.round(kilometres * 10) / 10) : String(Math.round(kilometres));
+};
+
+export const formatDistance = (metres: number): string =>
+  metres < 1000 ? `${Math.round(metres / 10) * 10} m` : `${formatKilometres(metres)} km`;
+
+export const formatRange = (from: number, to: number): string =>
+  `${formatKilometres(from)}–${formatKilometres(to)} km`;
+
+export const formatMetres = (metres: number): string => `${Math.round(metres)} m`;
+
+export const formatPercent = (share: number): string =>
+  share > 0 && share < 0.01 ? '<1 %' : `${Math.round(share * 100)} %`;
+
+export const formatClock = (time: string): string => {
+  const date = new Date(time);
+  return `${date.getHours()}:${pad(date.getMinutes())}`;
+};
+
+export const formatStart = (time: string): string => {
+  const date = new Date(time);
+  const day = date.toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' });
+  return `${day}, ${formatClock(time)}`;
+};
+
+/** An ISO time with this device's offset, so the server knows the hour on the rider's clock. */
+export const toOffsetTime = (date: Date): string => {
+  const offset = -date.getTimezoneOffset();
+  const sign = offset < 0 ? '-' : '+';
+  const local = new Date(date.getTime() + offset * 60_000).toISOString().slice(0, 19);
+  return `${local}${sign}${pad(Math.floor(Math.abs(offset) / 60))}:${pad(Math.abs(offset) % 60)}`;
+};
+
+/** The value format of `<input type="datetime-local">`. */
+export const toInputTime = (time: string): string => toOffsetTime(new Date(time)).slice(0, 16);
+
+export const DIFFICULTIES: readonly Difficulty[] = ['easy', 'moderate', 'demanding', 'hard', 'extreme'];
+
+export const DIFFICULTY_LABEL: Readonly<Record<Difficulty, string>> = {
+  demanding: 'Demanding',
+  easy: 'Easy',
+  extreme: 'Extreme',
+  hard: 'Hard',
+  moderate: 'Moderate',
+};
+
+export const TERRAIN_LABEL: Readonly<Record<Terrain, string>> = {
+  asphalt: 'Asphalt',
+  cobblestones: 'Cobblestones',
+  dirt: 'Dirt',
+  gravel: 'Gravel',
+  unknown: 'Unknown',
+};
+
+export const ROAD_LABEL: Readonly<Record<RoadType, string>> = {
+  backroad: 'Backroad',
+  country_road: 'Country Road',
+  cycleway: 'Cycleway',
+  path: 'Path',
+  street: 'Street',
+};

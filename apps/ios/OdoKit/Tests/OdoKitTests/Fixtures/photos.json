@@ -1,0 +1,18 @@
+[
+ {
+  "at": 1200,
+  "credit": "Test Rider, CC BY-SA 4.0",
+  "creditUrl": "https://commons.wikimedia.org/wiki/File:Example.jpg",
+  "id": "File:Example.jpg",
+  "source": "wikimedia",
+  "url": "https://upload.wikimedia.org/example.jpg"
+ },
+ {
+  "at": 5400,
+  "credit": "An odo rider",
+  "creditUrl": null,
+  "id": "5d7c4f3e-7a52-4f0e-9d0b-0f3f7c1f3a11",
+  "source": "rider",
+  "url": "/api/photos/5d7c4f3e-7a52-4f0e-9d0b-0f3f7c1f3a11"
+ }
+]

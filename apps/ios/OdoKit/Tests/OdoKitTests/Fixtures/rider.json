@@ -1,0 +1,28 @@
+{
+ "level": "intermediate",
+ "bike": "gravel",
+ "priorities": [
+  "nature"
+ ],
+ "avoid": [
+  "traffic"
+ ],
+ "usualMinutes": 120,
+ "averageSpeed": 24,
+ "home": {
+  "lat": 47.8528,
+  "lon": 9.0116,
+  "label": "Home"
+ },
+ "calibration": {
+  "rides": 0,
+  "speed": 1,
+  "capacity": 1,
+  "unpavedTaste": 0,
+  "trafficTolerance": 0
+ },
+ "onboarded": true,
+ "email": "rider@example.com",
+ "id": "xGXEKREgpEWCpcYmuxTrHh4qyHtTWVRj",
+ "name": "Test Rider"
+}
