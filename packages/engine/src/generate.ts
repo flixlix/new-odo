@@ -14,7 +14,7 @@ import {
 } from './geo.ts';
 import type { Line, RawRoute, WayTags } from './raw-route.ts';
 import { overlapShare, removeSpurs, toLine } from './raw-route.ts';
-import { roadSpans, roadTypeOf, sharesOf, terrainOf, terrainSpans } from './ways.ts';
+import { isFerry, roadSpans, roadTypeOf, sharesOf, terrainOf, terrainSpans } from './ways.ts';
 
 /** Metres of ascent per kilometre that each preference aims for. */
 const ASCENT_PER_KM: Readonly<Record<RideWishes['elevation'], number>> = {
@@ -227,7 +227,7 @@ const candidatesFor = (request: GenerateRequest, stops: readonly Place[], target
 };
 
 const usable = (line: Line, target: number): boolean =>
-  line.track.length > 10 && trackLength(line.track) > target * 0.35;
+  line.track.length > 10 && trackLength(line.track) > target * 0.35 && !line.ways.some(isFerry);
 
 type Found = { readonly candidate: Candidate; readonly loop: Loop; readonly fit: number };
 
@@ -283,7 +283,7 @@ export const generateLoop = async (
 
   const found: Found[] = [];
   const resized = new Set<string>();
-  let failure = 'every loop was too short';
+  let failure = 'every loop was too short or took a ferry';
   /** How long to ask for, from how long the last loop turned out. */
   let size: number | null = null;
 

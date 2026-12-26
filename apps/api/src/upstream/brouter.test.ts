@@ -40,6 +40,22 @@ describe('the routing queue', () => {
 });
 
 describe('the public routing server', () => {
+  it('is asked for ways without ferries', async () => {
+    const ferries: (string | null)[] = [];
+    const engineFor = createBrouter('http://test', async (url) => {
+      ferries.push(new URL(url).searchParams.get('profile:allow_ferries'));
+      const coordinates = [
+        [9, 47],
+        [9, 47.1],
+      ];
+      return Response.json({ features: [{ geometry: { coordinates }, properties: {} }] });
+    });
+
+    await engineFor('gravel')(from(9));
+
+    expect(ferries).toStrictEqual(['0']);
+  });
+
   it('is asked for the same way again after it stopped a request at random', async () => {
     const profiles: (string | null)[] = [];
     const engineFor = createBrouter('http://test', async (url) => {
