@@ -20,6 +20,9 @@ export const formatKilometres = (metres: number): string => {
 export const formatDistance = (metres: number): string =>
   metres < 1000 ? `${Math.round(metres / 10) * 10} m` : `${formatKilometres(metres)} km`;
 
+/** A point along the way, always with one decimal, so that a list of them lines up. */
+export const formatMark = (metres: number): string => `${(metres / 1000).toFixed(1)} km`;
+
 export const formatRange = (from: number, to: number): string =>
   `${formatKilometres(from)}–${formatKilometres(to)} km`;
 

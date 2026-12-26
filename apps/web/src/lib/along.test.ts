@@ -25,7 +25,7 @@ describe('along the ride', () => {
   });
 
   it('reads height, grade and wind at a point', () => {
-    expect(elevationAt(samples, 110)).toBe(410);
+    expect(elevationAt(samples, 110)).toBe(411);
     expect(gradeAt(samples, 100)).toBeCloseTo(10);
     expect(gradeAt([], 100)).toBe(0);
     expect(

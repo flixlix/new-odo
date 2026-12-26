@@ -192,8 +192,10 @@ dialog.sheet {
   font-family: var(--font-sans);
 }
 
+/* One line on a phone too, where the map is small. */
 .maplibregl-ctrl-attrib.maplibregl-compact {
   background: rgb(249 255 254 / 0.85);
+  font-size: 10px;
 }
 
 @media (prefers-reduced-motion: reduce) {

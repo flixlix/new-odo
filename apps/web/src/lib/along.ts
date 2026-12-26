@@ -28,25 +28,33 @@ const closest = <Item extends { readonly at: number }>(
   return before !== undefined && after !== undefined && at - before.at < after.at - at ? before : after;
 };
 
-export const elevationAt = (samples: readonly ElevationSample[], at: number): number =>
-  closest(samples, at)?.elevation ?? 0;
+/** The height at a point, on the straight line between the samples around it. */
+export const elevationAt = (samples: readonly ElevationSample[], at: number): number => {
+  const next = samples.findIndex((sample) => sample.at >= at);
+  const after = samples[next === -1 ? samples.length - 1 : next];
+  const before = samples[next - 1] ?? after;
+  if (before === undefined || after === undefined) {
+    return 0;
+  }
+  const length = after.at - before.at;
+  return length > 0
+    ? before.elevation + ((after.elevation - before.elevation) * (at - before.at)) / length
+    : after.elevation;
+};
 
 /** Per cent, over the hundred metres around a point: what a rider feels rather than a single bump. */
 export const gradeAt = (samples: readonly ElevationSample[], at: number): number => {
-  const before = closest(samples, at - 50);
-  const after = closest(samples, at + 50);
-  if (before === undefined || after === undefined || after.at === before.at) {
-    return 0;
-  }
-  return ((after.elevation - before.elevation) / (after.at - before.at)) * 100;
+  const from = Math.max(0, at - 50);
+  const to = Math.min(samples.at(-1)?.at ?? 0, at + 50);
+  return to > from ? ((elevationAt(samples, to) - elevationAt(samples, from)) / (to - from)) * 100 : 0;
 };
 
 export const windAt = (effects: readonly WindEffect[], at: number): number =>
   closest(effects, at)?.effect ?? 0;
 
-/** Kilometre marks at a round distance, about four of them. */
-export const ticksBetween = ({ from, to }: Stretch): number[] => {
-  const rough = (to - from) / 4;
+/** Kilometre marks at a round distance, at most `count` of them. */
+export const ticksBetween = ({ from, to }: Stretch, count = 4): number[] => {
+  const rough = (to - from) / count;
   const step =
     [100, 200, 500, 1000, 2000, 5000, 10_000, 20_000, 50_000].find((size) => size >= rough) ?? 100_000;
   const first = Math.ceil(from / step) * step;

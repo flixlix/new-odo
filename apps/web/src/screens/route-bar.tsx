@@ -1,18 +1,19 @@
 import type { Route } from '@odo/contract';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { Bike, Bookmark, BookmarkX, Navigation, Share2 } from 'lucide-react';
+import { Bike, Bookmark, BookmarkCheck, BookmarkX, Navigation, Share2 } from 'lucide-react';
 import { useState } from 'react';
 import type { JSX } from 'react';
 
 import { Button, Problem } from '#web/components/controls.tsx';
 import { Sheet } from '#web/components/sheet.tsx';
 import { gpxHref, useUpdateRoute } from '#web/lib/queries.ts';
+import type { RouteSource } from '#web/lib/queries.ts';
 
 export type View = 'details' | 'preview';
 
 /** Hands the track to an app such as Garmin Connect or Wahoo, or downloads it where sharing files is not possible. */
-const sendTrack = async (route: Route): Promise<void> => {
-  const href = gpxHref({ id: route.id, kind: 'own' });
+const sendTrack = async (route: Route, source: RouteSource): Promise<void> => {
+  const href = gpxHref(source);
   const response = await fetch(href);
   const file = new File([await response.blob()], `${route.name}.gpx`, { type: 'application/gpx+xml' });
   if ('canShare' in navigator && navigator.canShare({ files: [file] })) {
@@ -20,6 +21,23 @@ const sendTrack = async (route: Route): Promise<void> => {
   } else {
     globalThis.location.assign(href);
   }
+};
+
+/** Hands over the track, and tells whether that went wrong. Closing the share sheet is a choice, not a failure. */
+const useSendTrack = (
+  route: Route,
+  source: RouteSource,
+): { readonly failed: boolean; readonly send: () => Promise<void> } => {
+  const [failed, setFailed] = useState(false);
+  const send = async (): Promise<void> => {
+    try {
+      await sendTrack(route, source);
+      setFailed(false);
+    } catch (error) {
+      setFailed(!(error instanceof DOMException && error.name === 'AbortError'));
+    }
+  };
+  return { failed, send };
 };
 
 const ReadySheet = ({
@@ -33,15 +51,7 @@ const ReadySheet = ({
 }): JSX.Element => {
   const navigate = useNavigate();
   const update = useUpdateRoute(route.id);
-  const [failed, setFailed] = useState(false);
-  const send = async (): Promise<void> => {
-    try {
-      await sendTrack(route);
-      setFailed(false);
-    } catch (error) {
-      setFailed(!(error instanceof DOMException && error.name === 'AbortError'));
-    }
-  };
+  const { failed, send } = useSendTrack(route, { id: route.id, kind: 'own' });
   return (
     <Sheet title="Ready to ride?" open={open} onClose={onClose}>
       <div className="space-y-3">
@@ -80,7 +90,7 @@ const ReadySheet = ({
 };
 
 /** Saving a ride turns the bookmark into a bike, and the bike takes you out. */
-export const SaveButton = ({ route }: { readonly route: Route }): JSX.Element => {
+const SaveButton = ({ route }: { readonly route: Route }): JSX.Element => {
   const update = useUpdateRoute(route.id);
   const [ready, setReady] = useState(false);
   const icon = 'absolute inset-0 m-auto size-6.5 transition-[scale,rotate,opacity] duration-300 ease-swift';
@@ -117,6 +127,24 @@ const VIEWS: readonly (readonly [View, string])[] = [
   ['preview', 'Preview'],
 ];
 
+const ViewSwitch = ({ view }: { readonly view: View }): JSX.Element => (
+  <>
+    {VIEWS.map(([value, label]) => (
+      <Link
+        key={value}
+        to="."
+        search={(previous) => ({ ...previous, view: value })}
+        replace
+        aria-current={value === view ? 'page' : undefined}
+        className="press rounded-full px-5 py-3 text-[16px] transition-colors duration-200 aria-[current=page]:bg-tint aria-[current=page]:font-bold aria-[current=page]:text-primary"
+      >
+        {label}
+      </Link>
+    ))}
+  </>
+);
+
+/** Floats over the page on a phone, within reach of the thumb. */
 export const RouteBar = ({
   route,
   view,
@@ -128,18 +156,7 @@ export const RouteBar = ({
 }): JSX.Element => (
   <div className="pointer-events-none fixed inset-x-0 bottom-0 z-10 flex items-center justify-between px-5 pb-[calc(20px+env(safe-area-inset-bottom,0px))]">
     <nav aria-label="Route" className="pointer-events-auto flex rounded-full bg-white p-1.5 shadow-float">
-      {VIEWS.map(([value, label]) => (
-        <Link
-          key={value}
-          to="."
-          search={(previous) => ({ ...previous, view: value })}
-          replace
-          aria-current={value === view ? 'page' : undefined}
-          className="press rounded-full px-5 py-3 text-[16px] transition-colors duration-200 aria-[current=page]:bg-tint aria-[current=page]:font-bold aria-[current=page]:text-primary"
-        >
-          {label}
-        </Link>
-      ))}
+      <ViewSwitch view={view} />
     </nav>
     {own ? (
       <span className="pointer-events-auto">
@@ -148,3 +165,51 @@ export const RouteBar = ({
     ) : null}
   </div>
 );
+
+/** On a desk the switch belongs to the text that it changes. */
+export const DeskViews = ({ view }: { readonly view: View }): JSX.Element => (
+  <nav aria-label="Route" className="flex px-5 pt-2 pb-4">
+    <ViewSwitch view={view} />
+  </nav>
+);
+
+/** Planning ends with a saved ride or a track on the bike computer, not with navigating on a desk. */
+export const DeskActions = ({
+  route,
+  source,
+}: {
+  readonly route: Route;
+  readonly source: RouteSource;
+}): JSX.Element => {
+  const update = useUpdateRoute(route.id);
+  const { failed, send } = useSendTrack(route, source);
+  return (
+    <div className="shrink-0 space-y-3 border-t border-line px-5 py-3">
+      {failed ? <Problem>The file could not be handed over. Try again.</Problem> : null}
+      <div className="flex gap-2">
+        {source.kind === 'own' ? (
+          <Button
+            tone={route.saved ? 'quiet' : 'primary'}
+            className="flex-1 px-3! text-[16px]!"
+            aria-pressed={route.saved}
+            onClick={() => {
+              update.mutate({ saved: !route.saved });
+            }}
+          >
+            {route.saved ? <BookmarkCheck className="size-5" aria-hidden /> : null}
+            {route.saved ? 'Saved' : 'Save ride'}
+          </Button>
+        ) : null}
+        <Button
+          tone="quiet"
+          className="flex-[1.4] px-3! text-[16px]!"
+          onClick={() => {
+            void send();
+          }}
+        >
+          Send to bike computer
+        </Button>
+      </div>
+    </div>
+  );
+};

@@ -7,13 +7,14 @@ import { flat, places } from '../geo.ts';
 import type { Feature } from '../geo.ts';
 import { land } from '../land-data.ts';
 
-export type MapLine = { track: readonly TrackPoint[]; color: string; ghost?: boolean };
-export type MapMarker = LatLon & { key: string; kind: 'home' | 'start' | 'stop' | 'rider' | 'cursor'; label?: string };
+export type MapLine = { track: readonly TrackPoint[]; color: string; ghost?: boolean; width?: number; flat?: boolean };
+export type MapMarker = LatLon & { key: string; kind: 'home' | 'start' | 'stop' | 'rider' | 'cursor' | 'climb'; label?: string };
 type Pt = [number, number];
 type View = { x: number; y: number; k: number };
 
 const MARK: Record<MapMarker['kind'], string> = {
-  cursor: 'size-4 rounded-full border-[3px] border-white bg-ink shadow-float',
+  climb: 'numbers grid size-[18px] place-items-center rounded-full bg-ink text-[11px] leading-none text-white',
+  cursor: 'size-5 rounded-full border-[3px] border-white bg-ink shadow-float',
   home: 'size-6 rounded-full border-4 border-white bg-ink shadow-float',
   rider: 'size-6 rounded-full border-4 border-white bg-[#2f7cf6] shadow-float',
   start: 'size-4 rounded-full border-[3px] border-white bg-ink shadow-float',
@@ -47,9 +48,10 @@ const NONE = { bottom: 32, left: 32, right: 32, top: 32 };
 const calm = (): boolean => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** PROTOTYPE: the recorded map, drawn on a canvas, with the same props as the app's own. */
-export const RouteMap = ({ label, lines, markers, frame, center, padding = NONE, className = '' }: {
+export const RouteMap = ({ label, lines, markers, frame, center, padding = NONE, className = '', cursor = null, chase = false, track: way, onPoint, faded = false }: {
   label: string; lines: readonly MapLine[]; markers: readonly MapMarker[]; frame: readonly TrackPoint[] | null;
   center: LatLon; padding?: typeof NONE; className?: string;
+  cursor?: LatLon | null; chase?: boolean; track?: readonly TrackPoint[]; onPoint?: (at: number | null) => void; faded?: boolean;
 }): JSX.Element => {
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -67,11 +69,19 @@ export const RouteMap = ({ label, lines, markers, frame, center, padding = NONE,
   const { top, bottom, left, right } = padding;
   useEffect(() => {
     if (w === 0 || h === 0) return;
-    const points = (frame && frame.length > 1 ? frame : [[center.lon - 0.05, center.lat - 0.04], [center.lon + 0.05, center.lat + 0.04]]).map((p) => flat(p[0]!, p[1]!));
+    const fit = (part: readonly TrackPoint[] | null | undefined): View => {
+    const points = (part && part.length > 1 ? part : [[center.lon - 0.05, center.lat - 0.04], [center.lon + 0.05, center.lat + 0.04]]).map((p) => flat(p[0]!, p[1]!));
     const xs = points.map((p) => p[0]); const ys = points.map((p) => p[1]);
     const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
     const k = Math.min(60_000, (w - left - right) / Math.max(1e-6, x1 - x0), (h - top - bottom) / Math.max(1e-6, y1 - y0));
-    const goal = { k, x: (x0 + x1) / 2 - (left - right) / 2 / k, y: (y0 + y1) / 2 - (top - bottom) / 2 / k };
+    return { k, x: (x0 + x1) / 2 - (left - right) / 2 / k, y: (y0 + y1) / 2 - (top - bottom) / 2 / k };
+    };
+    if (chase && cursor && now.current) {
+      const whole = fit(way); const [x, y] = flat(cursor.lon, cursor.lat); const v = now.current;
+      go({ k: v.k + (whole.k * 2.2 - v.k) * 0.08, x: v.x + (x - v.x) * 0.08, y: v.y + (y - v.y) * 0.08 });
+      return;
+    }
+    const goal = fit(frame);
     const from = now.current;
     if (from === null || calm()) { go(goal); return; }
     const begin = performance.now();
@@ -84,7 +94,7 @@ export const RouteMap = ({ label, lines, markers, frame, center, padding = NONE,
     };
     id = requestAnimationFrame(step);
     return () => cancelAnimationFrame(id);
-  }, [frame, w, h, top, bottom, left, right, center.lat, center.lon]);
+  }, [chase, chase ? cursor : null, frame, w, h, top, bottom, left, right, center.lat, center.lon]);
 
   useEffect(() => {
     const element = canvas.current; const ctx = element?.getContext('2d');
@@ -105,10 +115,18 @@ export const RouteMap = ({ label, lines, markers, frame, center, padding = NONE,
       line.track.forEach((p, i) => { const [x, y] = flat(p[0], p[1]); if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
       ctx.stroke();
     };
+    if (faded) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 0.38; ctx.fillStyle = colors.background; ctx.fillRect(0, 0, element.width, element.height); ctx.restore(); }
+    if (lines.some((l) => l.width)) {
+      for (const l of lines) if (!l.flat) track(l, l.color, l.width!);
+      ctx.lineCap = 'butt';
+      for (const l of lines) if (l.flat) track(l, l.color, l.width!);
+      ctx.lineCap = 'round';
+      return;
+    }
     for (const l of lines) if (l.ghost) track(l, 'rgba(255,255,255,.9)', 5);
     for (const l of lines) if (!l.ghost) track(l, '#fff', 8.5);
     for (const l of lines) if (!l.ghost) track(l, l.color, 5);
-  }, [view, lines, w, h]);
+  }, [view, lines, faded, w, h]);
 
   const pointers = useRef(new Map<number, Pt>());
   const zoomAt = (px: number, py: number, by: number): void => {
@@ -118,6 +136,11 @@ export const RouteMap = ({ label, lines, markers, frame, center, padding = NONE,
     go({ k, x: v.x + ox / v.k - ox / k, y: v.y + oy / v.k - oy / k });
   };
   const move = (event: PointerEvent): void => {
+    if (event.pointerType === 'mouse' && !event.buttons && way && onPoint && now.current) {
+      const r = box.current!.getBoundingClientRect(); let best = 16; let at: number | null = null;
+      for (const p of way) { const [x, y] = place(p[0], p[1]); const d = Math.hypot(x + r.left - event.clientX, y + r.top - event.clientY); if (d < best) { best = d; at = p[3]; } }
+      onPoint(at);
+    }
     const last = pointers.current.get(event.pointerId); const v = now.current;
     if (!last || !v) return;
     const next: Pt = [event.clientX, event.clientY];
@@ -157,9 +180,9 @@ export const RouteMap = ({ label, lines, markers, frame, center, padding = NONE,
           taken.push([x, y]);
           return <span key={name} className="pointer-events-none absolute top-0 left-0 text-[12px] whitespace-nowrap" style={{ color: colors.mapText, textShadow: '0 0 3px #fff, 0 0 3px #fff, 0 0 3px #fff', transform: `translate(${x}px, ${y}px) translate(-50%, -50%)` }}>{name}</span>;
         })}
-        {view === null ? null : markers.map((m) => {
+        {view === null ? null : [...markers, ...(cursor ? [{ ...cursor, key: 'cursor', kind: 'cursor' as const, label: undefined }] : [])].map((m) => {
           const [x, y] = place(m.lon, m.lat);
-          return <span key={m.key} title={m.label} className={`pointer-events-none absolute top-0 left-0 ${MARK[m.kind]}`} style={{ transform: `translate(${x}px, ${y}px) translate(-50%, -50%)`, zIndex: m.kind === 'cursor' ? 2 : 1 }} />;
+          return <span key={m.key} title={m.label} className={`pointer-events-none absolute top-0 left-0 ${MARK[m.kind]}`} style={{ transform: `translate(${x}px, ${y}px) translate(-50%, -50%)${m.kind === 'climb' ? ' translate(15px, -13px)' : ''}`, zIndex: m.kind === 'cursor' ? 2 : 1 }}>{m.kind === 'climb' ? m.label : null}</span>;
         })}
       </div>
       <span className="pointer-events-none absolute right-3 bottom-1.5 text-[10px]" style={{ color: colors.mapText }}>© OpenStreetMap, OpenFreeMap</span>

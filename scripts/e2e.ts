@@ -120,10 +120,10 @@ const planRide = async (page: Page): Promise<void> => {
   await page.getByRole('heading', { name: 'Weather' }).waitFor({ timeout: 60_000 });
   await shoot(page, 'details');
 
-  await page.getByRole('button', { name: /^Climb 1\b/u }).click();
+  await page.getByRole('button', { name: /^Climb\s*1\b/u }).click();
   await shoot(page, 'details-climb');
   await page.getByRole('button', { name: 'Whole ride' }).click();
-  for (const title of ['Terrain types', 'Weather', 'Wind (km/h)', 'Prepare']) {
+  for (const title of ['Surface', 'Roads', 'Wind', 'Weather', 'Prepare']) {
     // One picture after the other, or they would all show the last position.
     // oxlint-disable-next-line no-await-in-loop
     await page.getByRole('heading', { name: title }).evaluate((element) => {
@@ -236,6 +236,16 @@ const onDesk = async (page: Page): Promise<void> => {
   await page.getByRole('article').first().getByRole('link').click();
   await page.getByRole('heading', { name: 'Weather' }).waitFor({ timeout: 60_000 });
   await shoot(page, 'planner');
+  await page.getByRole('button', { exact: true, name: 'Surface' }).click();
+  await shoot(page, 'planner-surface');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Space');
+  await page.getByRole('button', { name: 'Pause' }).click();
+  await shoot(page, 'planner-preview');
+  await page.getByRole('button', { name: 'Save ride' }).click();
+  await page.getByRole('button', { name: 'Saved' }).waitFor();
+  await page.getByRole('button', { name: 'More' }).click();
+  await page.getByRole('link', { name: 'Start navigation' }).waitFor();
 };
 
 const data = await mkdtemp(path.join(tmpdir(), 'odo-e2e-'));

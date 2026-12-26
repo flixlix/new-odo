@@ -1,43 +1,59 @@
-import type { Climb } from '@odo/contract';
 import type { ElevationSample } from '@odo/engine';
 import { colors } from '@odo/map-style';
+import { useMemo } from 'react';
 import type { JSX } from 'react';
 
+import { elevationAt } from '#web/lib/along.ts';
 import type { Stretch } from '#web/lib/along.ts';
 import { formatMetres } from '#web/lib/format.ts';
 
-import { STEEPNESS_COLOR } from './look.ts';
-import { scaleOf } from './scale.ts';
 import type { Scale } from './scale.ts';
 
-const outline = (samples: readonly ElevationSample[], { x, y }: Scale): string =>
-  samples.map(({ at, elevation }) => `${x(at).toFixed(2)},${y(elevation).toFixed(2)}`).join(' ');
+export type Area = Stretch & { readonly color: string };
 
-const area = (samples: readonly ElevationSample[], { from, to }: Stretch, scale: Scale): string => {
-  const inside = samples.filter(({ at }) => at >= from && at <= to);
-  const first = inside[0]?.at ?? from;
-  const last = inside.at(-1)?.at ?? to;
-  return `${scale.x(first)},100 ${outline(inside, scale)} ${scale.x(last)},100`;
-};
+const pointsOf = (samples: readonly ElevationSample[], { from, to }: Stretch, { x, y }: Scale): string =>
+  [
+    { at: from, elevation: elevationAt(samples, from) },
+    ...samples.filter(({ at }) => at > from && at < to),
+    { at: to, elevation: elevationAt(samples, to) },
+  ]
+    .map(({ at, elevation }) => `${x(at).toFixed(2)},${y(elevation).toFixed(2)}`)
+    .join(' ');
 
-/** Height over distance. Every climb shows how steep it is, without having to be opened. */
+/** Height over distance. The area under the line has the colours of the route on the map. */
 export const ProfileChart = ({
   samples,
-  climbs,
+  scale,
   shown,
-  lit = null,
+  ground,
+  areas,
+  topic,
 }: {
   readonly samples: readonly ElevationSample[];
-  readonly climbs: readonly Climb[];
+  readonly scale: Scale;
   readonly shown: Stretch;
-  /** The part to point out. The rest fades. */
-  readonly lit?: Stretch | null;
+  /** The colour under the line where there is nothing to say. */
+  readonly ground: string;
+  readonly areas: readonly Area[];
+  /** New topics fade in. */
+  readonly topic: string;
 }): JSX.Element => {
-  const scale = scaleOf(samples, shown);
+  const { from, to } = shown;
+  const [line, shapes] = useMemo(() => {
+    const under = (part: Stretch): string =>
+      `${scale.x(part.from).toFixed(2)},100 ${pointsOf(samples, part, scale)} ${scale.x(part.to).toFixed(2)},100`;
+    return [
+      pointsOf(samples, { from, to }, scale),
+      areas
+        .filter((area) => area.to > from && area.from < to)
+        .map((area) => ({
+          color: area.color,
+          from: area.from,
+          points: under({ from: Math.max(area.from, from), to: Math.min(area.to, to) }),
+        })),
+    ];
+  }, [samples, scale, from, to, areas]);
   const heights = samples.map(({ elevation }) => elevation);
-  const pieces = climbs
-    .flatMap((climb) => climb.pieces)
-    .filter((piece) => piece.to > shown.from && piece.from < shown.to);
   return (
     <svg
       viewBox="0 0 100 100"
@@ -46,28 +62,20 @@ export const ProfileChart = ({
       role="img"
       aria-label={`Elevation between ${formatMetres(Math.min(...heights))} and ${formatMetres(Math.max(...heights))}`}
     >
-      <polygon points={area(samples, shown, scale)} fill={colors.primaryTint} opacity="0.7" />
-      {pieces.map((piece) => (
-        <polygon
-          key={piece.from}
-          points={area(samples, piece, scale)}
-          fill={STEEPNESS_COLOR[piece.steepness]}
-        />
-      ))}
+      <polygon points={`0,100 ${line} 100,100`} fill={ground} />
+      <g key={topic} className="transition-opacity duration-200 starting:opacity-0">
+        {shapes.map((shape) => (
+          <polygon key={shape.from} points={shape.points} fill={shape.color} />
+        ))}
+      </g>
       <polyline
-        points={outline(samples, scale)}
+        points={line}
         fill="none"
         stroke={colors.text}
         strokeWidth="2"
         strokeLinejoin="round"
         vectorEffect="non-scaling-stroke"
       />
-      {lit === null ? null : (
-        <g fill={colors.background} opacity="0.72">
-          <rect x="0" y="0" width={Math.max(0, scale.x(lit.from))} height="100" />
-          <rect x={scale.x(lit.to)} y="0" width={Math.max(0, 100 - scale.x(lit.to))} height="100" />
-        </g>
-      )}
     </svg>
   );
 };

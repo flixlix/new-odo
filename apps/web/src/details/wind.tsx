@@ -1,11 +1,10 @@
-import type { Conditions, WindHour } from '@odo/contract';
+import type { WindHour } from '@odo/contract';
 import { ArrowUp } from 'lucide-react';
 import type { JSX } from 'react';
 
-import { Part } from './part.tsx';
-
-const Directions = ({ hours }: { readonly hours: readonly WindHour[] }): JSX.Element => (
-  <ul className="no-scrollbar relative flex overflow-x-auto overscroll-x-contain rounded-2xl border border-line">
+/** How the wind turns and grows over the hours. */
+export const WindHours = ({ hours }: { readonly hours: readonly WindHour[] }): JSX.Element => (
+  <ul className="no-scrollbar relative flex overflow-x-auto overscroll-x-contain mt-4 rounded-2xl border border-line">
     {hours.map((hour, index) => (
       <li
         key={hour.time}
@@ -23,11 +22,3 @@ const Directions = ({ hours }: { readonly hours: readonly WindHour[] }): JSX.Ele
     ))}
   </ul>
 );
-
-/** The hours. Where the wind pushes and where it holds back is on the graph of the ride. */
-export const Wind = ({ conditions }: { readonly conditions: Conditions }): JSX.Element | null =>
-  conditions.forecast === null ? null : (
-    <Part title="Wind (km/h)" text={conditions.forecast.windText}>
-      <Directions hours={conditions.forecast.wind} />
-    </Part>
-  );

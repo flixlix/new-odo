@@ -1,43 +1,52 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-const SECONDS = 26;
-/** The map redraws its marker for every step, so thirty a second are plenty. */
-const FRAME = 33;
+import { useReducedMotion } from './use-media.ts';
+
+const SECONDS = 28;
+
+type Way = {
+  readonly distance: number;
+  /** Where the ride goes on from. */
+  readonly at: number;
+  /** Where to stop on the way for riders who prefer less motion, in metres from the start. */
+  readonly steps: readonly number[];
+  readonly onMove: (at: number) => void;
+  readonly onEnd: () => void;
+};
 
 type RideThrough = {
   readonly playing: boolean;
-  readonly toggle: () => void;
+  /** Whether the dot flows along the way, rather than jumping from step to step. */
+  readonly flowing: boolean;
+  readonly play: () => void;
   readonly stop: () => void;
 };
 
 /** Moves along the ride by itself: the whole way in under half a minute. */
-export const useRideThrough = (
-  distance: number,
-  cursor: number | null,
-  onCursor: (at: number) => void,
-): RideThrough => {
+export const useRideThrough = ({ distance, at, steps, onMove, onEnd }: Way): RideThrough => {
   const [playing, setPlaying] = useState(false);
-  const at = useRef(0);
+  const still = useReducedMotion();
+  const position = useRef(at);
   useEffect(() => {
-    at.current = cursor ?? 0;
-  }, [cursor]);
+    position.current = at;
+  }, [at]);
+
   useEffect(() => {
-    if (!playing) {
+    if (!playing || still) {
       return;
     }
     let last = performance.now();
     let frame = 0;
     const step = (now: number): void => {
-      const passed = now - last;
-      if (passed >= FRAME) {
-        last = now;
-        // A tab in the background gets no frames, and should not jump ahead afterwards.
-        at.current = Math.min(distance, at.current + (Math.min(passed, 100) / 1000 / SECONDS) * distance);
-        onCursor(at.current);
-      }
-      if (at.current >= distance) {
+      // A tab in the background gets no frames, and should not jump ahead afterwards.
+      const passed = Math.min(now - last, 100);
+      last = now;
+      position.current += (passed / 1000 / SECONDS) * distance;
+      if (position.current >= distance) {
         setPlaying(false);
+        onEnd();
       } else {
+        onMove(position.current);
         frame = requestAnimationFrame(step);
       }
     };
@@ -45,15 +54,35 @@ export const useRideThrough = (
     return () => {
       cancelAnimationFrame(frame);
     };
-  }, [playing, distance, onCursor]);
+  }, [playing, still, distance, onMove, onEnd]);
+
+  useEffect(() => {
+    if (!playing || !still) {
+      return;
+    }
+    const timer = setInterval(
+      () => {
+        const next = steps.find((step) => step > position.current);
+        if (next === undefined) {
+          setPlaying(false);
+          onEnd();
+        } else {
+          position.current = next;
+          onMove(next);
+        }
+      },
+      (SECONDS * 1000) / Math.max(1, steps.length),
+    );
+    return () => {
+      clearInterval(timer);
+    };
+  }, [playing, still, steps, onMove, onEnd]);
+
   const stop = useCallback(() => {
     setPlaying(false);
   }, []);
-  const toggle = useCallback(() => {
-    if (at.current >= distance) {
-      at.current = 0;
-    }
-    setPlaying((before) => !before);
-  }, [distance]);
-  return { playing, stop, toggle };
+  const play = useCallback(() => {
+    setPlaying(true);
+  }, []);
+  return { flowing: playing && !still, play, playing, stop };
 };
