@@ -27,13 +27,13 @@ const send = async (method: Method, path: string, body?: unknown): Promise<unkno
   } catch {
     throw new ApiFailureError('offline', 'odo is not reachable. Check your connection.');
   }
-  const text = await response.text();
-  const answer: unknown = text === '' ? null : JSON.parse(text);
+  // A server that is down answers with a page or plain text, which is no news a rider can use.
+  const answer: unknown = response.status === 204 ? null : await response.json().catch(() => null);
   if (!response.ok) {
     const failure = ApiError.safeParse(answer);
     throw failure.success
       ? new ApiFailureError(failure.data.error.code, failure.data.error.message)
-      : new ApiFailureError('internal', 'Something went wrong on our side.');
+      : new ApiFailureError('internal', 'odo is having trouble right now. Try again in a moment.');
   }
   return answer;
 };
