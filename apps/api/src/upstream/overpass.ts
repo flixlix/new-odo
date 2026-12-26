@@ -50,20 +50,22 @@ export type Overpass = {
 };
 
 export const createOverpass = (base: string, fetch: Fetch, now: () => number): Overpass => {
-  const client = createClient({ fetch, parallel: 2, service: 'Overpass', timeout: 12_000 });
+  // A ride can do without a stop, so riders do not wait long for a busy server.
+  const client = createClient({ fetch, parallel: 2, service: 'Overpass', timeout: 6000 });
   const url = new URL('/api/interpreter', base);
   const stops = remember<Place[]>(24 * 60, now);
   const works = remember<RouteHazard[]>(6 * 60, now);
   const query = async (text: string): Promise<z.infer<typeof Answer>> =>
-    client.post(url, new URLSearchParams({ data: `[out:json][timeout:10];${text}` }), Answer);
+    client.post(url, new URLSearchParams({ data: `[out:json][timeout:6];${text}` }), Answer);
 
   return {
     findConstruction: async (key, track) =>
       works(key, async () => {
         const distance = trackLength(track);
         const count = Math.min(120, Math.max(2, Math.round(distance / 400)));
+        // Leaves out both ends, as they give away where the rider lives.
         const line = Array.from({ length: count }, (_, index) => {
-          const [lon, lat] = pointAt(track, (distance * index) / (count - 1));
+          const [lon, lat] = pointAt(track, (distance * (index + 1)) / (count + 1));
           return `${lat.toFixed(5)},${lon.toFixed(5)}`;
         }).join(',');
         const { elements } = await query(
@@ -85,7 +87,8 @@ export const createOverpass = (base: string, fetch: Fetch, now: () => number): O
         });
       }),
     findStops: async (kind, around, radius) => {
-      const area = `(around:${Math.round(radius)},${around.lat.toFixed(3)},${around.lon.toFixed(3)})`;
+      // About a kilometre is exact enough, and does not give away where the rider lives.
+      const area = `(around:${Math.round(radius)},${around.lat.toFixed(2)},${around.lon.toFixed(2)})`;
       return stops(`${kind}${area}`, async () => {
         const parts = FILTERS[kind].map((filter) => `nwr${filter}${area};`).join('');
         const { elements } = await query(`(${parts});out center tags 120;`);
