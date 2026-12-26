@@ -219,7 +219,7 @@ export const Onboarding = (): JSX.Element => {
   const step = STEPS[index];
   const last = index === STEPS.length - 1;
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col px-6 pt-[calc(16px+env(safe-area-inset-top,0px))] pb-[calc(20px+env(safe-area-inset-bottom,0px))]">
+    <main className="mx-auto flex min-h-dvh max-w-md flex-col px-6 pt-[calc(16px+env(safe-area-inset-top,0px))] md:min-h-0 md:pt-[max(16px,(100dvh-630px)*0.35)] pb-[calc(20px+env(safe-area-inset-bottom,0px))]">
       <div className="flex h-11 items-center gap-3">
         <button
           type="button"
@@ -242,9 +242,11 @@ export const Onboarding = (): JSX.Element => {
           ))}
         </div>
       </div>
-      <h1 className="mt-8 text-[30px] leading-[1.12] font-bold text-balance">{step?.title}</h1>
-      <p className="mt-2 mb-7 text-muted">{step?.text}</p>
-      <div className="flex-1">
+      {/* Thumbs reach the bottom of a phone, but a mouse should not have to travel there. From tablets up the
+          button sits right below the tallest question, so it also stays put from one step to the next. */}
+      <div className="mt-8 flex-1 md:min-h-[430px] md:flex-none">
+        <h1 className="text-[30px] leading-[1.12] font-bold text-balance">{step?.title}</h1>
+        <p className="mt-2 mb-7 text-muted">{step?.text}</p>
         {step?.body({
           answers,
           change: (update) => {
