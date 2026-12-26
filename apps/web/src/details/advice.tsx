@@ -21,9 +21,9 @@ import {
 import type { LucideIcon } from 'lucide-react';
 import type { JSX } from 'react';
 
+import type { Stretch } from '#web/lib/along.ts';
 import { formatKilometres } from '#web/lib/format.ts';
 
-import type { Stretch } from './elevation.tsx';
 import { Part } from './part.tsx';
 
 const PREPARE_ICON: Readonly<Record<PrepareItem['kind'], LucideIcon>> = {

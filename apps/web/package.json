@@ -11,6 +11,8 @@
     "build": "vp build",
     "preview": "vp preview",
     "prototype": "vp dev -c prototype/vite.config.ts prototype",
+    "compare": "vp dev -c prototype/compare/vite.config.ts prototype/compare",
+    "compare:build": "vp build -c prototype/compare/vite.config.ts prototype/compare",
     "prototype:build": "vp build -c prototype/vite.config.ts prototype"
   },
   "dependencies": {

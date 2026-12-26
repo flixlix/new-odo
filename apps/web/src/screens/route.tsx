@@ -1,4 +1,4 @@
-import type { Conditions, Route } from '@odo/contract';
+import type { Climb, Conditions, Route, WindEffect } from '@odo/contract';
 import { pointAt, sliceTrack, toLatLon } from '@odo/engine';
 import { colors } from '@odo/map-style';
 import { useQuery } from '@tanstack/react-query';
@@ -9,34 +9,76 @@ import { Problem, Spinner } from '#web/components/controls.tsx';
 import { RouteMap } from '#web/components/map.tsx';
 import type { MapLine, MapMarker } from '#web/components/map.tsx';
 import { Prepare, Warnings } from '#web/details/advice.tsx';
-import { Elevation } from '#web/details/elevation.tsx';
-import type { Stretch } from '#web/details/elevation.tsx';
+import { KIND_COLOR } from '#web/details/look.ts';
+import type { Kind } from '#web/details/look.ts';
+import { RideGraph } from '#web/details/ride-graph.tsx';
 import { Stats } from '#web/details/stats.tsx';
 import { RoadTypes, TerrainTypes } from '#web/details/surface.tsx';
 import { Weather } from '#web/details/weather.tsx';
 import { Wind } from '#web/details/wind.tsx';
+import type { Stretch } from '#web/lib/along.ts';
 import { conditionsQuery, routeQuery, useUpdateRoute } from '#web/lib/queries.ts';
 import type { RouteSource } from '#web/lib/queries.ts';
 import { useDesk } from '#web/lib/use-media.ts';
 
-import { Preview } from './preview.tsx';
+import { Preview, PreviewList } from './preview.tsx';
 import { RouteBar, SaveButton } from './route-bar.tsx';
 import type { View } from './route-bar.tsx';
 import { RouteHeader } from './route-header.tsx';
 
+const NO_WIND: readonly WindEffect[] = [];
+
 type Focus = {
   readonly cursor: number | null;
   readonly stretch: Stretch | null;
+  readonly climb: Climb | undefined;
+  readonly picked: Kind | null;
   readonly setCursor: (at: number | null) => void;
   readonly setStretch: (stretch: Stretch | null) => void;
+  readonly setClimb: (climb: Climb | null) => void;
+  readonly setPicked: (kind: Kind | null) => void;
 };
 
-/** What the reader is looking at, so that the map can show the same thing. */
+/** What the reader is looking at, so that the graph and the map show the same thing. */
 const useFocus = (): Focus => {
   const [cursor, setCursor] = useState<number | null>(null);
   const [stretch, setStretch] = useState<Stretch | null>(null);
-  return { cursor, setCursor, setStretch, stretch };
+  const [climb, setClimb] = useState<Climb | null>(null);
+  const [picked, setPicked] = useState<Kind | null>(null);
+  return {
+    climb: climb ?? undefined,
+    cursor,
+    picked,
+    setClimb: (next) => {
+      setClimb(next);
+      setStretch(next === null ? null : { from: next.from, to: next.to });
+      setPicked(null);
+      setCursor(null);
+    },
+    setCursor,
+    setPicked: (next) => {
+      setPicked(next);
+      setClimb(null);
+      setStretch(null);
+    },
+    setStretch,
+    stretch,
+  };
 };
+
+const usePickedLines = (route: Route, picked: Kind | null): MapLine[] =>
+  useMemo(
+    () =>
+      picked === null
+        ? []
+        : [...route.terrain, ...route.roads]
+            .filter(({ kind }) => kind === picked)
+            .map(({ from, to }) => ({
+              color: KIND_COLOR[picked],
+              track: sliceTrack(route.track, from, to),
+            })),
+    [route, picked],
+  );
 
 const FocusMap = ({
   route,
@@ -49,17 +91,18 @@ const FocusMap = ({
   readonly zoomToStretch: boolean;
   readonly className: string;
 }): JSX.Element => {
-  const { cursor, stretch } = focus;
+  const { cursor, stretch, picked } = focus;
   const part = useMemo(
     () => (stretch === null ? null : sliceTrack(route.track, stretch.from, stretch.to)),
     [route.track, stretch],
   );
+  const parts = usePickedLines(route, picked);
   const lines = useMemo<MapLine[]>(
     () => [
-      { color: colors.primary, ghost: part !== null, track: route.track },
-      ...(part === null ? [] : [{ color: colors.primary, track: part }]),
+      { color: colors.primary, ghost: part !== null || parts.length > 0, track: route.track },
+      ...(part === null ? parts : [{ color: colors.primary, track: part }]),
     ],
-    [route.track, part],
+    [route.track, part, parts],
   );
   const markers = useMemo<MapMarker[]>(
     () => [
@@ -82,6 +125,29 @@ const FocusMap = ({
     />
   );
 };
+
+const Graph = ({
+  route,
+  focus,
+  conditions,
+  startTime,
+}: {
+  readonly route: Route;
+  readonly focus: Focus;
+  readonly conditions: Conditions | undefined;
+  readonly startTime: string;
+}): JSX.Element => (
+  <RideGraph
+    route={route}
+    wind={conditions?.forecast?.windEffect ?? NO_WIND}
+    startTime={startTime}
+    cursor={focus.cursor}
+    onCursor={focus.setCursor}
+    climb={focus.climb}
+    onClimb={focus.setClimb}
+    picked={focus.picked}
+  />
+);
 
 const ConditionParts = ({
   conditions,
@@ -117,86 +183,95 @@ type LayoutProps = {
   readonly onStartTime: (time: string) => void;
 };
 
-const PhoneLayout = ({ route, source, view, startTime, onStartTime }: LayoutProps): JSX.Element => {
+const PhoneDetails = ({ route, source, startTime }: LayoutProps): JSX.Element => {
   const focus = useFocus();
   const { data: conditions, error } = useQuery(conditionsQuery(source, startTime));
-  const content = 'min-h-0 flex-1 px-5 pt-6 pb-32';
+  return (
+    <>
+      <FocusMap route={route} focus={focus} zoomToStretch className="mx-3 h-[30dvh] shrink-0 rounded-3xl" />
+      <div className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-6 pb-32">
+        <Stats route={route} />
+        <Graph route={route} focus={focus} conditions={conditions} startTime={startTime} />
+        <TerrainTypes route={route} picked={focus.picked} onPick={focus.setPicked} />
+        <RoadTypes route={route} picked={focus.picked} onPick={focus.setPicked} />
+        <ConditionParts conditions={conditions} problem={error} onStretch={focus.setStretch} />
+      </div>
+    </>
+  );
+};
+
+const PhonePreview = ({ route, source, startTime }: LayoutProps): JSX.Element => {
+  const focus = useFocus();
+  const { data: conditions } = useQuery(conditionsQuery(source, startTime));
+  return (
+    <>
+      <FocusMap
+        route={route}
+        focus={{ ...focus, cursor: focus.cursor ?? 0 }}
+        zoomToStretch
+        className="mx-3 min-h-0 flex-1 rounded-3xl"
+      />
+      <Preview
+        route={route}
+        source={source}
+        conditions={conditions}
+        startTime={startTime}
+        cursor={focus.cursor}
+        onCursor={focus.setCursor}
+        onStretch={focus.setStretch}
+      />
+    </>
+  );
+};
+
+const PhoneLayout = (props: LayoutProps): JSX.Element => {
+  const { route, source, view, startTime, onStartTime } = props;
   return (
     <main className="mx-auto flex h-dvh max-w-2xl flex-col">
       <RouteHeader route={route} source={source} startTime={startTime} onStartTime={onStartTime} />
-      <FocusMap
-        route={route}
-        focus={focus}
-        zoomToStretch={view === 'preview'}
-        className="mx-3 h-[30dvh] shrink-0 rounded-3xl"
-      />
-      {view === 'preview' ? (
-        <Preview
-          route={route}
-          source={source}
-          conditions={conditions}
-          onStretch={focus.setStretch}
-          className={content}
-        />
-      ) : (
-        <div className={`relative overflow-y-auto overscroll-contain ${content}`}>
-          <Stats route={route} />
-          <Elevation
-            route={route}
-            cursor={focus.cursor}
-            onCursor={focus.setCursor}
-            onStretch={focus.setStretch}
-          />
-          <TerrainTypes route={route} />
-          <RoadTypes route={route} />
-          <ConditionParts conditions={conditions} problem={error} onStretch={focus.setStretch} />
-        </div>
-      )}
+      {view === 'preview' ? <PhonePreview {...props} /> : <PhoneDetails {...props} />}
       <RouteBar route={route} view={view} own={source.kind === 'own'} />
     </main>
   );
 };
 
-/** The planner: the ride on the left, the map with its profile in the middle, the conditions on the right. */
+/** The planner: the ride on the left, the map with its graph in the middle, the conditions on the right. */
 const DeskLayout = ({ route, source, startTime, onStartTime }: LayoutProps): JSX.Element => {
   const focus = useFocus();
   const { data: conditions, error } = useQuery(conditionsQuery(source, startTime));
   return (
-    <main className="grid h-dvh grid-cols-[400px_minmax(0,1fr)_400px]">
+    <main className="grid h-dvh grid-cols-[400px_minmax(0,1fr)_360px]">
       <div className="flex min-h-0 flex-col border-r border-line">
         <RouteHeader route={route} source={source} startTime={startTime} onStartTime={onStartTime} />
         <div className="px-6 pt-4">
           <Stats route={route} />
         </div>
-        <Preview
+        <PreviewList
           route={route}
           source={source}
           conditions={conditions}
-          onStretch={focus.setStretch}
+          startTime={startTime}
+          cursor={focus.cursor}
+          onCursor={focus.setCursor}
           className="min-h-0 flex-1 border-t border-line px-6 pt-6"
         />
       </div>
       <div className="flex min-h-0 flex-col">
         <div className="relative min-h-0 flex-1">
-          <FocusMap route={route} focus={focus} zoomToStretch={false} className="absolute! inset-0" />
+          <FocusMap route={route} focus={focus} zoomToStretch className="absolute! inset-0" />
           {source.kind === 'own' ? (
             <div className="absolute right-5 bottom-8">
               <SaveButton route={route} />
             </div>
           ) : null}
         </div>
-        <div className="relative max-h-[55%] overflow-y-auto px-6 [&>section]:border-t-0">
-          <Elevation
-            route={route}
-            cursor={focus.cursor}
-            onCursor={focus.setCursor}
-            onStretch={focus.setStretch}
-          />
+        <div className="relative max-h-[62%] shrink-0 overflow-y-auto px-6 [&>section]:border-t-0">
+          <Graph route={route} focus={focus} conditions={conditions} startTime={startTime} />
         </div>
       </div>
       <div className="relative min-h-0 overflow-y-auto border-l border-line px-6 pb-10 [&>section:first-child]:border-t-0">
-        <TerrainTypes route={route} />
-        <RoadTypes route={route} />
+        <TerrainTypes route={route} picked={focus.picked} onPick={focus.setPicked} />
+        <RoadTypes route={route} picked={focus.picked} onPick={focus.setPicked} />
         <ConditionParts conditions={conditions} problem={error} onStretch={focus.setStretch} />
       </div>
     </main>

@@ -1,0 +1,16 @@
+@import '../../src/styles.css';
+@import '@fontsource-variable/hanken-grotesk/wght.css';
+@source '../../src';
+@source './now/src';
+/* The page chooses the size, so the wide styles follow a class instead of the window. */
+@custom-variant lg (&:where(.desk, .desk *));
+@custom-variant sm (&:where(.desk, .desk *));
+/* Stands in for Satoshi, which may not be passed on. */
+@theme { --font-sans: 'Hanken Grotesk Variable', ui-sans-serif, system-ui, sans-serif; }
+
+body { background: #e4e9e7; }
+.app { height: 100%; overflow: hidden; position: relative; transform: translateZ(0); background: var(--color-canvas); container-type: size; }
+.app .h-dvh { height: 100cqh; }
+.app .h-\[30dvh\] { height: 30cqh; }
+.app .max-h-\[38dvh\] { max-height: 38cqh; }
+.phone { width: 390px; height: min(844px, 100%); border-radius: 44px; box-shadow: 0 0 0 9px #1a1a1a, 0 24px 60px rgb(26 26 26 / 0.22); }

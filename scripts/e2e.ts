@@ -120,8 +120,9 @@ const planRide = async (page: Page): Promise<void> => {
   await page.getByRole('heading', { name: 'Weather' }).waitFor({ timeout: 60_000 });
   await shoot(page, 'details');
 
-  await page.getByRole('button', { name: 'Show climbs' }).click();
+  await page.getByRole('button', { name: /^Climb 1/u }).click();
   await shoot(page, 'details-climb');
+  await page.getByRole('button', { name: 'Whole ride' }).click();
   for (const title of ['Terrain types', 'Weather', 'Wind (km/h)', 'Prepare']) {
     // One picture after the other, or they would all show the last position.
     // oxlint-disable-next-line no-await-in-loop
@@ -136,6 +137,8 @@ const planRide = async (page: Page): Promise<void> => {
 const preview = async (page: Page): Promise<void> => {
   await page.getByRole('link', { name: 'Preview' }).click();
   await shoot(page, 'preview');
+  await page.getByRole('button', { name: 'Ride through' }).click();
+  await page.getByRole('button', { name: 'Pause' }).click();
   await page.getByRole('button', { name: 'Save this route' }).click();
   await page.getByRole('button', { name: 'Ride this route' }).click();
   await shoot(page, 'ready');
