@@ -76,6 +76,7 @@ struct CustomRideView: View {
     @State private var start: Place?
     @State private var time: Date
     @State private var problem: String?
+    @State private var searching = false
 
     init(rider: Rider, start: Place?, route: Route?, onFound: @escaping (Route) -> Void) {
         self.route = route
@@ -96,6 +97,7 @@ struct CustomRideView: View {
                     PlaceSearch(near: start?.position) { start = $0 }
                 }
                 Problem(message: problem)
+                if searching { Searching(wishes: wishes, color: Palette.primary) }
                 WideButton("Find my ride", action: find)
             }
         }
@@ -107,6 +109,8 @@ struct CustomRideView: View {
             return
         }
         problem = nil
+        searching = true
+        defer { searching = false }
         do {
             onFound(
                 try await odo.generate(

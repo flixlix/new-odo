@@ -4,6 +4,7 @@ import { useState } from 'react';
 import type { JSX } from 'react';
 
 import { Button, Field, Problem } from '#web/components/controls.tsx';
+import { Searching } from '#web/components/searching.tsx';
 import { toInputTime, toOffsetTime } from '#web/lib/format.ts';
 import { useGenerate } from '#web/lib/queries.ts';
 
@@ -75,6 +76,7 @@ export const CustomRide = ({ rider, start, route }: CustomRideProps): JSX.Elemen
           setFrom({ label: place.label, place });
         }}
       />
+      {generate.isPending ? <Searching wishes={wishes} color="#088559" /> : null}
       {generate.error === null ? null : <Problem>{generate.error.message}</Problem>}
       <Button type="submit" busy={generate.isPending} disabled={from === null || startTime === ''}>
         {generate.isPending ? 'Looking for good roads' : 'Find my ride'}

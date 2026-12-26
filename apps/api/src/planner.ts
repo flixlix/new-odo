@@ -59,7 +59,13 @@ const explain = (error: unknown): never => {
   throw error;
 };
 
-/** Repeatable, so the same profile, place and day lead to the same ride. */
+const WEEK = 7 * 24 * 60 * 60 * 1000;
+
+/** A ride stays the suggestion until it was ridden or a week has passed, so odo opens without a search. */
+const isFresh = ({ route }: StoredRoute, now: number): boolean =>
+  !route.ridden && now - Date.parse(route.createdAt) < WEEK;
+
+/** Repeatable, so the same profile and place lead to the same ride. */
 const seedOf = (text: string): number => {
   let seed = 7;
   for (const letter of text) {
@@ -156,11 +162,10 @@ export const createPlanner = ({ database, services, now }: Dependencies): Planne
         profile.id,
         start.lat.toFixed(2),
         start.lon.toFixed(2),
-        startTime.slice(0, 10),
-        seedOf(JSON.stringify([profile.wishes, rider.bike, rider.level])),
+        seedOf(JSON.stringify([profile.wishes, rider.bike, rider.level, rider.averageSpeed])),
       ].join('|');
       const { latest, made } = await findSuggested(database, session.userId, key);
-      if (latest !== null && !refresh) {
+      if (latest !== null && !refresh && isFresh(latest, now())) {
         const planned = Date.parse(latest.route.startTime);
         return planned > now() && latest.route.saved
           ? latest

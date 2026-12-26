@@ -38,7 +38,9 @@ struct RouteTile: View {
                     WideButton("Try again", tone: .quiet) { await odo.suggest(for: profile) }
                 }
                 .padding(18)
-            case .loading, nil: Waiting()
+            case .loading, nil:
+                Searching(wishes: profile.wishes, color: Color(hex: profile.color))
+                    .frame(maxWidth: .infinity, minHeight: 172)
             }
         }
     }
@@ -71,26 +73,6 @@ struct RouteTile: View {
     private func facts(_ route: Route) -> String {
         [Format.duration(route.duration), Format.distance(route.distance), Format.metres(route.ascent)]
             .joined(separator: " · ")
-    }
-}
-
-private struct Waiting: View {
-    @State private var dim = false
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Capsule().frame(width: 180, height: 22)
-            Capsule().frame(width: 230, height: 14)
-            Spacer(minLength: 0)
-            RoundedRectangle(cornerRadius: 12).frame(height: 62)
-        }
-        .foregroundStyle(Color(hex: "#E9EFEC"))
-        .opacity(dim ? 0.5 : 1)
-        .animation(.easeInOut(duration: 0.8).repeatForever(), value: dim)
-        .onAppear { dim = true }
-        .padding(18)
-        .accessibilityElement()
-        .accessibilityLabel("Looking for a ride")
     }
 }
 

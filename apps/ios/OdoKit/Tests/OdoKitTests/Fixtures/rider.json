@@ -8,6 +8,7 @@
   "traffic"
  ],
  "usualMinutes": 120,
+ "averageSpeed": 24,
  "home": {
   "lat": 47.8528,
   "lon": 9.0116,

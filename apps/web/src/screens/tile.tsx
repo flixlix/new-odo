@@ -5,6 +5,7 @@ import type { JSX, ReactNode } from 'react';
 
 import { Button } from '#web/components/controls.tsx';
 import { DifficultyDots } from '#web/components/difficulty.tsx';
+import { Searching } from '#web/components/searching.tsx';
 import { Sparkline } from '#web/components/sparkline.tsx';
 import { formatDistance, formatDuration, formatMetres } from '#web/lib/format.ts';
 import { useRefreshSuggestion } from '#web/lib/queries.ts';
@@ -31,26 +32,19 @@ export const Frame = ({
   </div>
 );
 
-const Waiting = (): JSX.Element => (
-  <div className="animate-pulse space-y-3" aria-label="Looking for a ride">
-    <div className="h-6 w-3/5 rounded-full bg-[#e9efec]" />
-    <div className="h-4 w-4/5 rounded-full bg-[#e9efec]" />
-    <div className="h-16 rounded-xl bg-[#e9efec]" />
-  </div>
-);
-
 const Ride = ({
   route,
-  color,
+  profile,
   start,
-  profileId,
 }: {
   readonly route: Route;
-  readonly color: string;
+  readonly profile: RouteProfile;
   readonly start: LatLon | null;
-  readonly profileId: string;
 }): JSX.Element => {
-  const refresh = useRefreshSuggestion(profileId, start);
+  const refresh = useRefreshSuggestion(profile.id, start);
+  if (refresh.isPending) {
+    return <Searching wishes={profile.wishes} color={profile.color} />;
+  }
   return (
     <>
       <Link
@@ -66,17 +60,21 @@ const Ride = ({
       <div className="mt-2 mb-3">
         <DifficultyDots difficulty={route.difficulty} />
       </div>
-      <Sparkline heights={route.sparkline} min={route.minElevation} max={route.maxElevation} color={color} />
+      <Sparkline
+        heights={route.sparkline}
+        min={route.minElevation}
+        max={route.maxElevation}
+        color={profile.color}
+      />
       <button
         type="button"
         aria-label="Suggest another ride"
         className="press absolute top-2 right-2 grid size-11 place-items-center rounded-full text-muted"
-        disabled={refresh.isPending}
         onClick={() => {
           refresh.mutate();
         }}
       >
-        <Shuffle className={`size-5 ${refresh.isPending ? 'animate-pulse' : ''}`} aria-hidden />
+        <Shuffle className="size-5" aria-hidden />
       </button>
     </>
   );
@@ -98,7 +96,7 @@ export const TileBody = ({
   readonly start: LatLon | null;
 }): JSX.Element => {
   if (suggestion?.data !== undefined) {
-    return <Ride route={suggestion.data} color={profile.color} start={start} profileId={profile.id} />;
+    return <Ride route={suggestion.data} profile={profile} start={start} />;
   }
   if (suggestion?.error) {
     return (
@@ -119,6 +117,6 @@ export const TileBody = ({
   return start === null ? (
     <p className="min-h-34 text-[15px]">Choose where you start, and odo finds a ride for you.</p>
   ) : (
-    <Waiting />
+    <Searching wishes={profile.wishes} color={profile.color} />
   );
 };

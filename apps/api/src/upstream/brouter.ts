@@ -104,6 +104,13 @@ const isUnroutable = (error: unknown): boolean =>
   error instanceof UpstreamError &&
   /not mapped|no track found|not found in|target island/iu.test(error.message);
 
+/** The public server stops requests at random when it has too many. The same one often works a moment later. */
+const isOverload = (error: unknown): boolean =>
+  error instanceof UpstreamError && error.message.includes('watchdog');
+
+const hasNoSuchProfile = (error: unknown): boolean =>
+  error instanceof UpstreamError && /profile/iu.test(error.message);
+
 /** Asks one profile, and the all-round one when a server does not have it. */
 const askWithFallback = async (
   client: Client,
@@ -114,10 +121,13 @@ const askWithFallback = async (
   try {
     return await client.get(url(profile), Answer, turn);
   } catch (error) {
-    if (isUnroutable(error) || profile === FALLBACK) {
-      throw error;
+    if (isOverload(error)) {
+      return client.get(url(profile), Answer, turn);
     }
-    return client.get(url(FALLBACK), Answer, turn);
+    if (hasNoSuchProfile(error) && profile !== FALLBACK) {
+      return client.get(url(FALLBACK), Answer, turn);
+    }
+    throw error;
   }
 };
 
@@ -125,7 +135,8 @@ const askWithFallback = async (
 export type RouteEngineFor = (bike: Bike, urgent?: boolean) => RouteEngine;
 
 export const createBrouter = (base: string, fetch: Fetch): RouteEngineFor => {
-  const client = createClient({ fetch, parallel: 3, service: 'BRouter', timeout: 25_000 });
+  // The public server gets no more done with more requests at once, it only answers each of them later.
+  const client = createClient({ fetch, parallel: 2, service: 'BRouter', timeout: 15_000 });
   let rides = 0;
   return (bike, urgent = false) => {
     // A ride takes several requests. The one that began first is finished first, or all would finish last.

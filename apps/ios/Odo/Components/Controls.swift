@@ -218,6 +218,35 @@ struct ValueSlider: View {
     }
 }
 
+/// The rider's own average, or what odo expects of them until they set one.
+struct SpeedSlider: View {
+    @Binding var speed: Double?
+    let level: RiderLevel
+    let bike: Bike
+    var onEnd: () -> Void = {}
+
+    var body: some View {
+        let shown = speed ?? Pace.expected(level: level, bike: bike).rounded()
+        VStack(alignment: .leading, spacing: 6) {
+            ValueSlider(
+                title: "Your average speed",
+                shown: Format.speed(shown),
+                range: Pace.range,
+                step: 1,
+                value: Binding(get: { shown }, set: { speed = $0 }),
+                onEnd: onEnd
+            )
+            Text(
+                speed == nil
+                    ? "A guess from your rider type and bike. Move it to what your rides usually show."
+                    : "On an ordinary ride. odo adjusts it for hills and surface."
+            )
+            .font(.odo(14))
+            .foregroundStyle(Palette.textMuted)
+        }
+    }
+}
+
 extension Binding where Value == Int {
     var asDouble: Binding<Double> {
         Binding<Double>(get: { Double(wrappedValue) }, set: { wrappedValue = Int($0.rounded()) })

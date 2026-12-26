@@ -8,6 +8,7 @@ import type { Session } from './auth.ts';
 import { RequestError } from './request-error.ts';
 
 const FRESH = {
+  averageSpeed: null,
   avoid: [],
   bike: 'gravel',
   calibration: UNCALIBRATED,
@@ -38,10 +39,15 @@ export const updateRider = async (
     await database.update(user).set({ name, updatedAt: new Date() }).where(eq(user.id, session.userId));
   }
   if (Object.keys(changes).length > 0) {
+    // What the rider says about their speed replaces what odo had learned about it so far.
+    const { calibration } = await findRider(database, session);
+    const learned =
+      typeof changes.averageSpeed === 'number' ? { calibration: { ...calibration, speed: 1 } } : {};
     await database
       .insert(rider)
       .values({
         ...FRESH,
+        averageSpeed: changes.averageSpeed ?? null,
         avoid: changes.avoid ?? FRESH.avoid,
         bike: changes.bike ?? FRESH.bike,
         home: changes.home ?? null,
@@ -50,7 +56,7 @@ export const updateRider = async (
         userId: session.userId,
         usualMinutes: changes.usualMinutes ?? FRESH.usualMinutes,
       })
-      .onConflictDoUpdate({ set: changes, target: rider.userId });
+      .onConflictDoUpdate({ set: { ...changes, ...learned }, target: rider.userId });
   }
   return findRider(database, { ...session, name: name ?? session.name });
 };

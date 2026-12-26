@@ -1,4 +1,4 @@
-import type { Onboarding, RideWishes, Route, RouteProfile, TrackPoint } from '@odo/contract';
+import type { Onboarding, RideWishes, Route, RouteProfile, TerrainSpan, TrackPoint } from '@odo/contract';
 import { describe, expect, it } from 'vite-plus/test';
 
 import type { Line, RoutingRequest, RiderModel, WeatherHour, WeatherStation } from './index.ts';
@@ -12,9 +12,12 @@ import {
   describeRoute,
   difficultyFor,
   distanceBetween,
+  distanceForDuration,
   estimateDuration,
+  expectedSpeed,
   findClimbs,
   findTurns,
+  flatSpeed,
   guide,
   generateLoop,
   generateRejoin,
@@ -26,6 +29,7 @@ import {
   overlapShare,
   prepareFor,
   removeSpurs,
+  riderModel,
   roadSpans,
   roadTypeOf,
   sampleElevation,
@@ -41,7 +45,7 @@ import {
 } from './index.ts';
 import { START, worldEngine } from './world.fixture.ts';
 
-const rider: RiderModel = { bike: 'gravel', calibration: UNCALIBRATED, level: 'intermediate' };
+const rider: RiderModel = { bike: 'gravel', calibration: UNCALIBRATED, level: 'intermediate', pace: 1 };
 const wishes: RideWishes = {
   bike: null,
   direction: 'any',
@@ -441,6 +445,37 @@ describe('conditions', () => {
   });
 });
 
+describe('average speed', () => {
+  const facts = {
+    averageSpeed: null,
+    bike: 'gravel',
+    calibration: UNCALIBRATED,
+    level: 'intermediate',
+  } as const;
+  const ride: TerrainSpan[] = [{ from: 0, kind: 'asphalt', to: 50_000 }];
+
+  it('is what an ordinary ride comes out at', () => {
+    const hours = estimateDuration(riderModel({ ...facts, averageSpeed: 25 }, null), ride, 300) / 3600;
+
+    expect(50 / hours).toBeGreaterThan(24);
+    expect(50 / hours).toBeLessThan(26.5);
+  });
+
+  it('makes rides of the same time longer for a faster rider', () => {
+    const of = (averageSpeed: number | null): number =>
+      distanceForDuration(riderModel({ ...facts, averageSpeed }, null), 120, 8) / 1000;
+
+    expect(of(28) / of(14)).toBeCloseTo(2, 5);
+    expect(of(expectedSpeed(facts))).toBeCloseTo(of(null), 5);
+  });
+
+  it('carries over to another bike', () => {
+    const rider25 = { ...facts, averageSpeed: 25 };
+
+    expect(flatSpeed(riderModel(rider25, 'road'))).toBeGreaterThan(flatSpeed(riderModel(rider25, null)));
+  });
+});
+
 describe('learning from feedback', () => {
   const ride = { duration: 7200, unpavedShare: 0.6 };
   const neutral = { disliked: [], effort: 0, enjoyment: 4, liked: [], minutes: null };
@@ -464,6 +499,7 @@ describe('learning from feedback', () => {
 
 describe('profiles', () => {
   const answers: Onboarding = {
+    averageSpeed: null,
     avoid: [],
     bike: 'gravel',
     home: null,

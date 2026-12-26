@@ -80,13 +80,16 @@ struct OnboardingView: View {
         case .bike: Choices(nil, options: Options.bikes, selection: $answers.bike)
         case .priorities: Choices(nil, options: Options.priorities, selection: $answers.priorities)
         case .time:
-            ValueSlider(
-                title: "A usual ride",
-                shown: Format.duration(Double(answers.usualMinutes) * 60),
-                range: 30...360,
-                step: 15,
-                value: $answers.usualMinutes.asDouble
-            )
+            VStack(spacing: 32) {
+                ValueSlider(
+                    title: "A usual ride",
+                    shown: Format.duration(Double(answers.usualMinutes) * 60),
+                    range: 30...360,
+                    step: 15,
+                    value: $answers.usualMinutes.asDouble
+                )
+                SpeedSlider(speed: $answers.averageSpeed, level: answers.level, bike: answers.bike)
+            }
         case .avoid: Choices(nil, options: Options.avoidances, selection: $answers.avoid)
         case .summary: summary
         }
@@ -99,6 +102,7 @@ struct OnboardingView: View {
                 row("On", answers.bike.label)
                 row("Looking for", list(answers.priorities.map(\.label)))
                 row("Usually for", Format.duration(Double(answers.usualMinutes) * 60))
+                row("Averaging", Format.speed(answers.averageSpeed ?? Pace.expected(level: answers.level, bike: answers.bike)))
                 row("Avoiding", list(answers.avoid.map(\.label)), last: true)
             }
             .padding(.horizontal, 20)

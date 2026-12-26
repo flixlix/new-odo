@@ -44,6 +44,7 @@ struct FixtureTests {
         let photos: [Photo] = try fixture("photos")
         let places: [Place] = try fixture("places")
         #expect(rider.home?.label == "Home")
+        #expect(rider.averageSpeed == 24)
         #expect(profiles.count == 4)
         #expect(photos.count == 2)
         #expect(!places.isEmpty)
@@ -155,5 +156,26 @@ struct WordTests {
         ]
         #expect(shares(of: spans).map(\.kind) == [.asphalt, .gravel])
         #expect(shares(of: spans).first?.share == 0.75)
+    }
+}
+
+@Suite("Pace")
+struct PaceTests {
+    /// Computed with `expectedSpeed` of `packages/engine`, which holds the same numbers.
+    @Test(arguments: [
+        (RiderLevel.beginner, Bike.city, 12.958), (.intermediate, .gravel, 18.743), (.advanced, .road, 25.596),
+        (.expert, .ebike, 30.274), (.intermediate, .mountain, 16.279),
+    ])
+    func expectsTheSameAsTheAPI(level: RiderLevel, bike: Bike, speed: Double) {
+        #expect(abs(Pace.expected(level: level, bike: bike) - speed) < 0.001)
+    }
+
+    @Test func saysWhatItLooksFor() {
+        let wishes = RideWishes(elevation: .max, length: .distance(km: 60), quiet: false, stop: .swim)
+        #expect(
+            wishes.searchPhrases == [
+                "Trying a few loops", "Looking for a place to swim", "Picking the big climbs", "Making it 60 km",
+            ]
+        )
     }
 }

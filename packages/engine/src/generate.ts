@@ -151,6 +151,8 @@ export const fitOf = (line: Line, { wishes, rider }: GenerateRequest): number =>
   return estimateDuration(rider, terrainSpans(line), ascent) / (wishes.length.minutes * 60);
 };
 
+const FIT_WEIGHT = 5;
+
 export const scoreLine = (line: Line, request: GenerateRequest): number => {
   const distance = trackLength(line.track);
   const { wishes, rider } = request;
@@ -171,7 +173,7 @@ export const scoreLine = (line: Line, request: GenerateRequest): number => {
     wishes.surface === 'mixed' ? Math.abs(paved - pavedTarget) * 0.6 : Math.abs(paved - pavedTarget);
   const carPenalty = cars * ((wishes.quiet ? 2 : 0.8) - rider.calibration.trafficTolerance);
   return (
-    Math.abs(fitOf(line, request) - 1) * 5 +
+    Math.abs(fitOf(line, request) - 1) * FIT_WEIGHT +
     climbPenalty +
     surfacePenalty +
     carPenalty +
@@ -199,19 +201,22 @@ const straightestStops = (places: readonly Place[], request: GenerateRequest, ta
     .toSorted((a, b) => cost(a) - cost(b));
 };
 
-const firstCandidates = (request: GenerateRequest, stops: readonly Place[], target: number): Candidate[] => {
+/** Differently shaped loops, the most promising first. */
+const candidatesFor = (request: GenerateRequest, stops: readonly Place[], target: number): Candidate[] => {
   const next = random(request.seed);
   if (stops.length > 0) {
     // Different seeds start from different stops, but always among the best few.
     const offset = Math.floor(next() * Math.min(3, stops.length));
-    const chosen = [stops[offset], stops[(offset + 1) % stops.length]].filter((stop) => stop !== undefined);
-    return chosen.flatMap((stop) =>
-      [true, false].map((clockwise) => ({ bearing: 0, clockwise, distance: target, squash: 1, stop })),
+    const chosen = [0, 1, 2]
+      .slice(0, stops.length)
+      .flatMap((index) => stops[(offset + index) % stops.length] ?? []);
+    return [true, false].flatMap((clockwise) =>
+      chosen.map((stop) => ({ bearing: 0, clockwise, distance: target, squash: 1, stop })),
     );
   }
   const { direction } = request.wishes;
   const base = direction === 'any' ? next() * 360 : BEARINGS[direction];
-  const offsets = direction === 'any' ? [0, 90, 180, 270] : [0, -22, 22, 0];
+  const offsets = direction === 'any' ? [0, 180, 90, 270] : [0, -22, 22, 0];
   return offsets.map((offset, index) => ({
     bearing: base + offset,
     clockwise: index % 2 === 0,
@@ -223,14 +228,33 @@ const firstCandidates = (request: GenerateRequest, stops: readonly Place[], targ
 
 const usable = (line: Line, target: number): boolean =>
   line.track.length > 10 && trackLength(line.track) > target * 0.35;
-const describeFailure = (results: readonly PromiseSettledResult<Loop | null>[]): string => {
-  const failed = results.find((result) => result.status === 'rejected');
-  return failed === undefined ? 'every loop was too short' : String(failed.reason);
+
+type Found = { readonly candidate: Candidate; readonly loop: Loop; readonly fit: number };
+
+/** Off by no more than this, a ride is as long as it was asked for. */
+const FITS = 0.1;
+
+/** What is left of the score without how well the length fits: hills, surface, cars and doubled roads. */
+const roughness = ({ loop, fit }: Found): number => loop.score - Math.abs(fit - 1) * FIT_WEIGHT;
+
+/** Whether to stop here. The more loops have been tried, the less a new one is likely to add. */
+const goodEnough = (best: Found, tried: number): boolean => {
+  const limit = { 1: 0.6, 2: 1.4 }[tried] ?? Number.POSITIVE_INFINITY;
+  return Math.abs(best.fit - 1) <= FITS && roughness(best) < limit;
 };
 
+const resize = ({ candidate, fit }: Found): number =>
+  candidate.distance * Math.max(0.5, Math.min(1.8, 1 / fit));
+
+const MAX_TRIES = 6;
+
+/** Every try means waiting for a routing service, so after this many milliseconds the best so far has to do. */
+const PATIENCE = 9000;
+
 /**
- * Loops are searched for, not computed: route a few differently shaped ones,
- * score them against the wishes, then resize the best one towards its target.
+ * Loops are searched for, not computed: route one, score it against the wishes,
+ * and try another shape or size until one is good. One after the other, because
+ * each result shows how long loops turn out here, which makes the next one fit.
  */
 export const generateLoop = async (
   request: GenerateRequest,
@@ -238,58 +262,73 @@ export const generateLoop = async (
   findStops: StopFinder,
 ): Promise<Loop> => {
   const { wishes, start } = request;
+  const began = Date.now();
   const target = targetDistance(wishes, request.rider);
   const places = wishes.stop === 'none' ? [] : await findStops(wishes.stop, start, target / DETOUR / 2.05);
-  const stops = straightestStops(places, request, target);
-  const ride = async (candidate: Candidate): Promise<Loop | null> => {
+  const shapes = candidatesFor(request, straightestStops(places, request, target), target);
+  // Coasts and mountains: closer to the start there may be roads after all.
+  const closer = candidatesFor({ ...request, seed: request.seed + 1 }, [], target * 0.7);
+
+  const ride = async (candidate: Candidate): Promise<Found | null> => {
     const raw = await engine({ avoid: null, waypoints: waypointsOf(start, candidate), wishes });
     const line = toLine(removeSpurs(raw, candidate.stop));
-    return usable(line, target) ? { ...line, score: scoreLine(line, request), stop: candidate.stop } : null;
-  };
-  const attempts = async (
-    candidates: readonly Candidate[],
-  ): Promise<{ candidate: Candidate; loop: Loop }[]> => {
-    const results = await Promise.allSettled(candidates.map(ride));
-    const loops = results.flatMap((result, index) => {
-      const candidate = candidates[index];
-      return result.status === 'fulfilled' && result.value !== null && candidate !== undefined
-        ? [{ candidate, loop: result.value }]
-        : [];
-    });
-    if (loops.length === 0) {
-      throw new NoRouteError(`No loop found: ${describeFailure(results)}`);
-    }
-    return loops;
+    return usable(line, target)
+      ? {
+          candidate,
+          fit: fitOf(line, request),
+          loop: { ...line, score: scoreLine(line, request), stop: candidate.stop },
+        }
+      : null;
   };
 
-  const found = await attempts(firstCandidates(request, stops, target)).catch(async (error: unknown) => {
-    // Coasts and mountains: try the same search closer to the start before giving up.
-    if (error instanceof NoRouteError) {
-      return attempts(firstCandidates({ ...request, seed: request.seed + 1 }, [], target * 0.7));
-    }
-    throw error;
-  });
+  const found: Found[] = [];
+  const resized = new Set<string>();
+  let failure = 'every loop was too short';
+  /** How long to ask for, from how long the last loop turned out. */
+  let size: number | null = null;
 
-  const resized = new Set<Candidate>();
-  for (let round = 0; round < 3; round += 1) {
-    const ranked = found.toSorted((a, b) => a.loop.score - b.loop.score);
-    const [best] = ranked;
-    // Resizing the same loop again would only bring the same answer, so then the runner-up has a go.
-    const next = ranked.find(({ candidate }) => !resized.has(candidate));
-    if (best === undefined || next === undefined || Math.abs(fitOf(best.loop, request) - 1) < 0.08) {
+  const nextCandidate = (best: Found | undefined): Candidate | undefined => {
+    const shape = best === undefined ? '' : JSON.stringify([best.candidate.bearing, best.candidate.stop]);
+    if (best !== undefined && size !== null && roughness(best) < 1 && !resized.has(shape)) {
+      resized.add(shape);
+      return { ...best.candidate, distance: resize(best) };
+    }
+    const reach = (size ?? target) / DETOUR / 2.05;
+    const within = shapes.findIndex(({ stop }) => stop === null || distanceBetween(start, stop) < reach);
+    const [shaped] = shapes.splice(Math.max(0, within), 1);
+    if (shaped !== undefined) {
+      return size === null ? shaped : { ...shaped, distance: size };
+    }
+    return best === undefined ? closer.shift() : undefined;
+  };
+
+  const tries = MAX_TRIES + closer.length;
+  for (let tried = 1; tried <= tries; tried += 1) {
+    const [best] = found.toSorted((a, b) => a.loop.score - b.loop.score);
+    if (
+      best !== undefined &&
+      (goodEnough(best, found.length) || tried > MAX_TRIES || Date.now() - began > PATIENCE)
+    ) {
+      return best.loop;
+    }
+    const candidate = nextCandidate(best);
+    if (candidate === undefined || Date.now() - began > PATIENCE * 2) {
       break;
     }
-    resized.add(next.candidate);
-    const scale = Math.max(0.5, Math.min(1.8, 1 / fitOf(next.loop, request)));
-    const candidate: Candidate = { ...next.candidate, distance: next.candidate.distance * scale };
-    // Each round builds on what the last one found, so they cannot run side by side.
-    // oxlint-disable-next-line no-await-in-loop
-    found.push(...(await attempts([candidate]).catch(() => [])));
+    try {
+      // oxlint-disable-next-line no-await-in-loop
+      const result = await ride(candidate);
+      if (result !== null) {
+        found.push(result);
+        size = resize(result);
+      }
+    } catch (error) {
+      failure = String(error);
+    }
   }
-
   const [best] = found.toSorted((a, b) => a.loop.score - b.loop.score);
   if (best === undefined) {
-    throw new NoRouteError('No loop found');
+    throw new NoRouteError(`No loop found: ${failure}`);
   }
   return best.loop;
 };

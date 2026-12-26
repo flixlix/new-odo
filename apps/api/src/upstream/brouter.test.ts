@@ -35,6 +35,26 @@ describe('the routing queue', () => {
 
     await Promise.all([...ideas, engineFor('gravel', true)(from(9))]);
 
-    expect(sent).toStrictEqual(['1', '2', '3', '9', '4', '5']);
+    expect(sent).toStrictEqual(['1', '2', '9', '3', '4', '5']);
+  });
+});
+
+describe('the public routing server', () => {
+  it('is asked for the same way again after it stopped a request at random', async () => {
+    const profiles: (string | null)[] = [];
+    const engineFor = createBrouter('http://test', async (url) => {
+      profiles.push(new URL(url).searchParams.get('profile'));
+      const coordinates = [
+        [9, 47],
+        [9, 47.1],
+      ];
+      return profiles.length === 1
+        ? new Response('operation killed by thread-priority-watchdog', { status: 400 })
+        : Response.json({ features: [{ geometry: { coordinates }, properties: {} }] });
+    });
+
+    await engineFor('gravel')(from(9));
+
+    expect(profiles).toStrictEqual(['gravel', 'gravel']);
   });
 });

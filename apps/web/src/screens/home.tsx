@@ -1,6 +1,7 @@
-import type { LatLon, Place, RouteProfile } from '@odo/contract';
+import type { LatLon, Place, Route, RouteProfile } from '@odo/contract';
 import { orderForMoment } from '@odo/engine';
 import { useQueries, useQuery } from '@tanstack/react-query';
+import type { UseQueryResult } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { LocateFixed, Plus, UserRound } from 'lucide-react';
 import { useMemo, useState } from 'react';
@@ -36,6 +37,26 @@ const useStart = (home: Place | null): StartControl => {
   return { choose: setChosen, isHome: chosen === null && home !== null, start: chosen ?? home };
 };
 
+/** The ride in view first, then one ahead: enough for a swipe, without asking for rides nobody looks at. */
+const useSuggestions = (
+  profiles: readonly RouteProfile[],
+  visible: number,
+  start: LatLon | null,
+  all: boolean,
+): UseQueryResult<Route>[] => {
+  const current = profiles[visible];
+  const { isFetched: seen } = useQuery({
+    ...suggestionQuery(current?.id ?? '', start),
+    enabled: start !== null && current !== undefined,
+  });
+  return useQueries({
+    queries: profiles.map((profile, index) => ({
+      ...suggestionQuery(profile.id, start),
+      enabled: start !== null && (all || index === visible || (seen && Math.abs(index - visible) <= 1)),
+    })),
+  });
+};
+
 /** Odo opens on the ride that fits the moment, and every swipe is another idea. */
 export const Home = (): JSX.Element => {
   const { data: rider } = useQuery(riderQuery);
@@ -46,13 +67,7 @@ export const Home = (): JSX.Element => {
   const { data: profiles = [] } = useQuery({ ...profilesQuery, select: inOrder });
   const { scroller, visible, setVisible } = useVisible(profiles.length, '0px', !desk);
 
-  // One ride ahead: enough for a swipe, without asking the routing service for rides nobody looks at.
-  const suggestions = useQueries({
-    queries: profiles.map((profile, index) => ({
-      ...suggestionQuery(profile.id, start),
-      enabled: start !== null && (desk || Math.abs(index - visible) <= 1),
-    })),
-  });
+  const suggestions = useSuggestions(profiles, visible, start, desk);
   const route = suggestions[visible]?.data;
   const color = profiles[visible]?.color ?? '#088559';
   const lines = useMemo(() => (route === undefined ? [] : [{ color, track: route.track }]), [route, color]);

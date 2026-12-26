@@ -31,8 +31,13 @@ export const Calibration = z.object({
 });
 export type Calibration = z.infer<typeof Calibration>;
 
+/** In km/h. */
+export const SPEED_RANGE = { max: 45, min: 8 } as const;
+
 export const Rider = z.object({
   avoid: z.array(Avoidance),
+  /** What the rider says they usually average, or `null` to let odo work it out from level and bike. */
+  averageSpeed: z.number().min(SPEED_RANGE.min).max(SPEED_RANGE.max).nullable(),
   bike: Bike,
   calibration: Calibration,
   email: z.string(),
@@ -47,6 +52,7 @@ export const Rider = z.object({
 export type Rider = z.infer<typeof Rider>;
 
 export const RiderUpdate = Rider.pick({
+  averageSpeed: true,
   avoid: true,
   bike: true,
   home: true,
@@ -64,5 +70,5 @@ export const Onboarding = Rider.pick({
   level: true,
   priorities: true,
   usualMinutes: true,
-});
+}).extend({ averageSpeed: Rider.shape.averageSpeed.default(null) });
 export type Onboarding = z.infer<typeof Onboarding>;

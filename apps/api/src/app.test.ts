@@ -16,6 +16,7 @@ const RIDE = '2026-06-24T15:05:00+02:00';
 const HOST = 'http://localhost:8787';
 
 const answers: Onboarding = {
+  averageSpeed: null,
   avoid: ['traffic'],
   bike: 'gravel',
   home: { ...START, label: 'Home' },

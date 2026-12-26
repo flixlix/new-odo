@@ -1,0 +1,1 @@
+ALTER TABLE "rider" ADD COLUMN "average_speed" double precision;
