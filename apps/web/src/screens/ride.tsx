@@ -33,6 +33,7 @@ import { formatDistance, formatDuration, toOffsetTime } from '#web/lib/format.ts
 import { watchPosition } from '#web/lib/position.ts';
 import type { Fix } from '#web/lib/position.ts';
 import { rememberRoute, routeQuery } from '#web/lib/queries.ts';
+import { outlined } from '#web/lib/route-lines.ts';
 import { turnText } from '#web/lib/turns.ts';
 
 import { Feedback } from './feedback.tsx';
@@ -277,8 +278,8 @@ const RideMap = ({
   const at = Math.round((guidance?.at ?? 0) / 25) * 25;
   const lines = useMemo(
     () => [
-      { color: colors.primary, ghost: true, track: sliceTrack(route.track, 0, at) },
-      { color: colors.primary, track: sliceTrack(route.track, at, route.distance) },
+      { color: colors.surface, track: sliceTrack(route.track, 0, at), width: 5 },
+      ...outlined(sliceTrack(route.track, at, route.distance), colors.primary),
     ],
     [route, at],
   );

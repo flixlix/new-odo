@@ -255,24 +255,19 @@ extension Binding where Value == Int {
 
 struct DifficultyDots: View {
     let difficulty: Difficulty
-    var labelFirst = false
+    var labelled = true
 
     var body: some View {
         HStack(spacing: 8) {
-            if labelFirst { label }
             HStack(spacing: 4) {
                 ForEach(1...5, id: \.self) { dot in
                     Circle().fill(dot <= difficulty.level ? Palette.text : Color(hex: "#D5DAD8")).frame(width: 9, height: 9)
                 }
             }
-            if !labelFirst { label }
+            if labelled { Text(difficulty.label).font(.numbers(13)) }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Difficulty: \(difficulty.label), \(difficulty.level) of 5")
-    }
-
-    private var label: some View {
-        Text(difficulty.label).font(.numbers(13))
     }
 }
 

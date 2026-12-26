@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-export const useMedia = (query: string): boolean =>
+const useMedia = (query: string): boolean =>
   useSyncExternalStore(
     (notify) => {
       const media = globalThis.matchMedia(query);
@@ -12,5 +12,7 @@ export const useMedia = (query: string): boolean =>
     () => globalThis.matchMedia(query).matches,
   );
 
-/** Wide enough for the three columns of the planner. */
+/** Wide enough for the text and a large map side by side. */
 export const useDesk = (): boolean => useMedia('(min-width: 1100px)');
+
+export const useReducedMotion = (): boolean => useMedia('(prefers-reduced-motion: reduce)');

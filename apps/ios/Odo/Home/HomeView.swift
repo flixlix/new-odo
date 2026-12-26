@@ -91,7 +91,7 @@ struct HomeView: View {
 
     private var map: some View {
         RouteMap(
-            lines: route.map { [MapLine(track: $0.track, color: odo.profiles[index].color)] } ?? [],
+            lines: route.map { .outlined($0.track, color: Color(hex: odo.profiles[index].color)) } ?? [],
             markers: markers,
             frame: route?.track,
             center: odo.start?.position ?? LatLon(lat: 47.85, lon: 9.01),

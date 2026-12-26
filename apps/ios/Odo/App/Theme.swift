@@ -13,6 +13,13 @@ nonisolated extension Color {
             blue: Double(value & 0xFF) / 255
         )
     }
+
+    /// `#RRGGBB`, for the map.
+    var css: String {
+        let color = resolve(in: EnvironmentValues())
+        let parts = [color.red, color.green, color.blue].map { Int((max(0, min(1, $0)) * 255).rounded()) }
+        return "#" + parts.map { String(format: "%02X", $0) }.joined()
+    }
 }
 
 /// Satoshi for words and Fira Code for numbers. Both come from `pnpm ios:fonts`;

@@ -2,20 +2,25 @@ import MapLibre
 import OdoKit
 import SwiftUI
 
+/// One line of a route. Later lines lie on top of earlier ones.
 struct MapLine: Equatable {
     var track: [TrackPoint]
-    var color: String = "#088559"
-    /// Ghosts show where the rest of the route goes without asking for attention.
-    var ghost = false
+    var color: Color
+    var width: Double
+    var opacity = 1.0
+    /// Ends exactly where the track does, and lies on top of all lines with round ends.
+    var flat = false
 }
 
 nonisolated struct MapMarker: Equatable, Identifiable {
-    enum Kind { case home, start, stop, rider, cursor }
+    enum Kind { case home, start, stop, climb, rider, cursor }
 
     var id: String
     var kind: Kind
     var position: LatLon
     var label = ""
+    /// How far it sits from its position, in points.
+    var offset = CGVector.zero
 }
 
 /// The odo map with routes and markers on it.
@@ -25,9 +30,13 @@ struct RouteMap: UIViewRepresentable {
     /// The part of the world to show. The camera moves there whenever this changes.
     var frame: [TrackPoint]?
     var center: LatLon
-    var padding = UIEdgeInsets(top: 32, left: 32, bottom: 32, right: 32)
+    var padding = UIEdgeInsets(top: 36, left: 36, bottom: 36, right: 36)
     /// Keeps this place in the middle, close enough to see the next turn.
     var follow: LatLon?
+    /// Rides along with the cursor, closer than the whole of this track.
+    var chase: [TrackPoint]?
+    /// Pales everything but the route and the names, so that colours on the route stand out.
+    var faded = false
     /// How far the button with the map's sources sits from the bottom left, where the top is taken.
     var sourcesAboveBottom: CGFloat?
 
@@ -69,15 +78,18 @@ struct RouteMap: UIViewRepresentable {
         private var shown: RouteMap?
         private var annotations: [String: MarkerAnnotation] = [:]
         private var routes: MLNShapeSource?
-        private var ghosts: MLNShapeSource?
-        private var routeLayer: MLNLineStyleLayer?
+        private var fade: MLNBackgroundStyleLayer?
 
         func update(_ map: OdoMapView, to next: RouteMap) {
             let before = shown
             shown = next
             if before?.lines != next.lines { draw() }
             if before?.markers != next.markers { place(next.markers, on: map) }
-            if before?.frame != next.frame || before?.padding != next.padding || before?.follow != next.follow {
+            if before?.faded != next.faded { pale() }
+            if next.chase != nil {
+                chase(map)
+            } else if before?.frame != next.frame || before?.padding != next.padding || before?.follow != next.follow
+                || before?.chase != nil {
                 moveCamera(map, animated: before != nil && !UIAccessibility.isReduceMotionEnabled)
             }
         }
@@ -88,31 +100,52 @@ struct RouteMap: UIViewRepresentable {
                 map.setCenter(follow.coordinate, zoomLevel: max(map.zoomLevel, 15.5), animated: animated)
                 return
             }
-            guard let track = shown.frame, track.count > 1 else { return }
+            guard shown.chase == nil, let track = shown.frame, track.count > 1 else { return }
+            map.setVisibleCoordinateBounds(bounds(of: track), edgePadding: shown.padding, animated: animated, completionHandler: nil)
+        }
+
+        /// Comes a little closer to where it should be with every step of the cursor, which makes for a calm ride.
+        private func chase(_ map: OdoMapView) {
+            guard map.bounds.width > 0, let shown, let track = shown.chase, track.count > 1,
+                let cursor = shown.markers.first(where: { $0.kind == .cursor })?.position
+            else { return }
+            let whole = map.cameraThatFitsCoordinateBounds(bounds(of: track), edgePadding: shown.padding)
+            let zoom = MLNZoomLevelForAltitude(whole.altitude, 0, cursor.lat, map.bounds.size) + log2(2.2)
+            let pace = 0.08
+            let center = map.centerCoordinate
+            map.setCenter(
+                CLLocationCoordinate2D(
+                    latitude: center.latitude + (cursor.lat - center.latitude) * pace,
+                    longitude: center.longitude + (cursor.lon - center.longitude) * pace
+                ),
+                zoomLevel: map.zoomLevel + (zoom - map.zoomLevel) * pace,
+                animated: false
+            )
+        }
+
+        private func bounds(of track: [TrackPoint]) -> MLNCoordinateBounds {
             let lats = track.map(\.lat)
             let lons = track.map(\.lon)
-            let bounds = MLNCoordinateBounds(
+            return MLNCoordinateBounds(
                 sw: CLLocationCoordinate2D(latitude: lats.min() ?? 0, longitude: lons.min() ?? 0),
                 ne: CLLocationCoordinate2D(latitude: lats.max() ?? 0, longitude: lons.max() ?? 0)
             )
-            map.setVisibleCoordinateBounds(bounds, edgePadding: shown.padding, animated: animated, completionHandler: nil)
         }
 
         private func draw() {
-            guard let lines = shown?.lines, let routes, let ghosts else { return }
-            ghosts.shape = shape(of: lines.filter(\.ghost))
-            let solid = lines.filter { !$0.ghost }
-            routes.shape = shape(of: solid)
-            if let color = solid.first?.color {
-                routeLayer?.lineColor = NSExpression(forConstantValue: UIColor(Color(hex: color)))
-            }
+            guard let lines = shown?.lines, let routes else { return }
+            routes.shape = MLNShapeCollectionFeature(shapes: lines.filter { $0.track.count > 1 }.map { line in
+                let points = line.track.map(\.position.coordinate)
+                let feature = MLNPolylineFeature(coordinates: points, count: UInt(points.count))
+                feature.attributes = [
+                    "color": line.color.css, "width": line.width, "opacity": line.opacity, "flat": line.flat ? 1 : 0,
+                ]
+                return feature
+            })
         }
 
-        private func shape(of lines: [MapLine]) -> MLNShape {
-            MLNShapeCollectionFeature(shapes: lines.filter { $0.track.count > 1 }.map { line in
-                let points = line.track.map(\.position.coordinate)
-                return MLNPolylineFeature(coordinates: points, count: UInt(points.count))
-            })
+        private func pale() {
+            fade?.backgroundOpacity = NSExpression(forConstantValue: shown?.faded == true ? 0.38 : 0)
         }
 
         private func place(_ markers: [MapMarker], on map: MLNMapView) {
@@ -135,23 +168,29 @@ struct RouteMap: UIViewRepresentable {
         // MARK: MLNMapViewDelegate
 
         func mapView(_ mapView: MLNMapView, didFinishLoading style: MLNStyle) {
-            let ghosts = MLNShapeSource(identifier: "odo-ghosts", shape: nil, options: nil)
+            let fade = MLNBackgroundStyleLayer(identifier: "odo-fade")
+            fade.backgroundColor = NSExpression(forConstantValue: UIColor(Palette.background))
+            if let labels = style.layers.first(where: { $0 is MLNSymbolStyleLayer }) {
+                style.insertLayer(fade, below: labels)
+            } else {
+                style.addLayer(fade)
+            }
             let routes = MLNShapeSource(identifier: "odo-routes", shape: nil, options: nil)
-            style.addSource(ghosts)
             style.addSource(routes)
-            style.addLayer(line("odo-ghost", ghosts, .white, width: 5))
-            style.addLayer(line("odo-casing", routes, .white, width: 8.5))
-            let route = line("odo-route", routes, UIColor(Palette.primary), width: 5)
-            style.addLayer(route)
-            (self.ghosts, self.routes, routeLayer) = (ghosts, routes, route)
+            style.addLayer(layer("odo-route", routes, flat: false))
+            style.addLayer(layer("odo-paint", routes, flat: true))
+            (self.fade, self.routes) = (fade, routes)
+            pale()
             draw()
         }
 
-        private func line(_ id: String, _ source: MLNSource, _ color: UIColor, width: Double) -> MLNLineStyleLayer {
+        private func layer(_ id: String, _ source: MLNSource, flat: Bool) -> MLNLineStyleLayer {
             let layer = MLNLineStyleLayer(identifier: id, source: source)
-            layer.lineColor = NSExpression(forConstantValue: color)
-            layer.lineWidth = NSExpression(forConstantValue: width)
-            layer.lineCap = NSExpression(forConstantValue: "round")
+            layer.predicate = NSPredicate(format: "flat == %d", flat ? 1 : 0)
+            layer.lineColor = NSExpression(mglJSONObject: ["to-color", ["get", "color"]])
+            layer.lineWidth = NSExpression(forKeyPath: "width")
+            layer.lineOpacity = NSExpression(forKeyPath: "opacity")
+            layer.lineCap = NSExpression(forConstantValue: flat ? "butt" : "round")
             layer.lineJoin = NSExpression(forConstantValue: "round")
             return layer
         }
@@ -199,7 +238,9 @@ private final class MarkerView: MLNAnnotationView {
         let (size, border, color): (CGFloat, CGFloat, UIColor) =
             switch marker.kind {
             case .home: (36, 0, UIColor(Palette.text))
-            case .start, .cursor: (16, 3, UIColor(Palette.text))
+            case .start: (16, 3, UIColor(Palette.text))
+            case .cursor: (20, 3, UIColor(Palette.text))
+            case .climb: (18, 0, UIColor(Palette.text))
             case .stop: (20, 4, UIColor(Palette.primary))
             case .rider: (26, 4, UIColor(Color(hex: "#2F7CF6")))
             }
@@ -211,7 +252,7 @@ private final class MarkerView: MLNAnnotationView {
         layer.shadowOpacity = 0.25
         layer.shadowRadius = 5
         layer.shadowOffset = CGSize(width: 0, height: 2)
-        layer.zPosition = marker.kind == .rider ? 2 : 1
+        layer.zPosition = marker.kind == .rider || marker.kind == .cursor ? 2 : 1
         isUserInteractionEnabled = false
         accessibilityLabel = marker.label
         if marker.kind == .home {
@@ -221,6 +262,16 @@ private final class MarkerView: MLNAnnotationView {
             icon.contentMode = .center
             icon.frame = bounds
             addSubview(icon)
+        }
+        if marker.kind == .climb {
+            centerOffset = marker.offset
+            let number = UILabel(frame: bounds)
+            number.text = marker.label
+            number.textColor = .white
+            number.textAlignment = .center
+            number.font = .monospacedDigitSystemFont(ofSize: 11, weight: .semibold)
+            addSubview(number)
+            accessibilityLabel = "Climb \(marker.label)"
         }
     }
 

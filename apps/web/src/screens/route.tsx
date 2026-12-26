@@ -1,113 +1,28 @@
-import type { Conditions, Route } from '@odo/contract';
-import { pointAt, sliceTrack, toLatLon } from '@odo/engine';
-import { colors } from '@odo/map-style';
+import type { Conditions, Route, WindEffect } from '@odo/contract';
 import { useQuery } from '@tanstack/react-query';
-import { useMemo, useState } from 'react';
+import { useNavigate } from '@tanstack/react-router';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { JSX } from 'react';
 
 import { Problem, Spinner } from '#web/components/controls.tsx';
-import { RouteMap } from '#web/components/map.tsx';
-import type { MapLine, MapMarker } from '#web/components/map.tsx';
-import { Prepare, Warnings } from '#web/details/advice.tsx';
-import { Elevation } from '#web/details/elevation.tsx';
-import type { Stretch } from '#web/details/elevation.tsx';
-import { Stats } from '#web/details/stats.tsx';
-import { RoadTypes, TerrainTypes } from '#web/details/surface.tsx';
-import { Weather } from '#web/details/weather.tsx';
-import { Wind } from '#web/details/wind.tsx';
+import { LENS_LABEL } from '#web/details/lens.ts';
+import type { Lens } from '#web/details/lens.ts';
+import { RideCard } from '#web/details/ride-card.tsx';
+import { useFocus } from '#web/details/use-focus.ts';
+import type { Focus } from '#web/details/use-focus.ts';
+import { useReading } from '#web/details/use-reading.ts';
 import { conditionsQuery, routeQuery, useUpdateRoute } from '#web/lib/queries.ts';
 import type { RouteSource } from '#web/lib/queries.ts';
 import { useDesk } from '#web/lib/use-media.ts';
+import { useRideThrough } from '#web/lib/use-ride-through.ts';
 
-import { Preview } from './preview.tsx';
-import { RouteBar, SaveButton } from './route-bar.tsx';
+import { Details } from './details.tsx';
+import { PreviewCards, PreviewList } from './preview.tsx';
+import { DeskActions, DeskViews, RouteBar } from './route-bar.tsx';
 import type { View } from './route-bar.tsx';
 import { RouteHeader } from './route-header.tsx';
 
-type Focus = {
-  readonly cursor: number | null;
-  readonly stretch: Stretch | null;
-  readonly setCursor: (at: number | null) => void;
-  readonly setStretch: (stretch: Stretch | null) => void;
-};
-
-/** What the reader is looking at, so that the map can show the same thing. */
-const useFocus = (): Focus => {
-  const [cursor, setCursor] = useState<number | null>(null);
-  const [stretch, setStretch] = useState<Stretch | null>(null);
-  return { cursor, setCursor, setStretch, stretch };
-};
-
-const FocusMap = ({
-  route,
-  focus,
-  zoomToStretch,
-  className,
-}: {
-  readonly route: Route;
-  readonly focus: Focus;
-  readonly zoomToStretch: boolean;
-  readonly className: string;
-}): JSX.Element => {
-  const { cursor, stretch } = focus;
-  const part = useMemo(
-    () => (stretch === null ? null : sliceTrack(route.track, stretch.from, stretch.to)),
-    [route.track, stretch],
-  );
-  const lines = useMemo<MapLine[]>(
-    () => [
-      { color: colors.primary, ghost: part !== null, track: route.track },
-      ...(part === null ? [] : [{ color: colors.primary, track: part }]),
-    ],
-    [route.track, part],
-  );
-  const markers = useMemo<MapMarker[]>(
-    () => [
-      { ...route.start, key: 'start', kind: 'start', label: 'Start' },
-      ...route.stops.map((stop) => ({ ...stop, key: stop.label, kind: 'stop' as const })),
-      ...(cursor === null
-        ? []
-        : [{ ...toLatLon(pointAt(route.track, cursor)), key: 'cursor', kind: 'cursor' as const }]),
-    ],
-    [route, cursor],
-  );
-  return (
-    <RouteMap
-      label={`Map of ${route.name}`}
-      lines={lines}
-      markers={markers}
-      frame={zoomToStretch && part !== null ? part : route.track}
-      center={route.start}
-      className={className}
-    />
-  );
-};
-
-const ConditionParts = ({
-  conditions,
-  problem,
-  onStretch,
-}: {
-  readonly conditions: Conditions | undefined;
-  readonly problem: Error | null;
-  readonly onStretch: (stretch: Stretch | null) => void;
-}): JSX.Element => {
-  if (conditions === undefined) {
-    return (
-      <div className="grid place-items-center border-t border-line py-10 text-primary">
-        {problem === null ? <Spinner /> : <Problem>{problem.message}</Problem>}
-      </div>
-    );
-  }
-  return (
-    <>
-      <Weather conditions={conditions} />
-      <Wind conditions={conditions} />
-      <Prepare conditions={conditions} />
-      <Warnings conditions={conditions} onStretch={onStretch} />
-    </>
-  );
-};
+const NO_WIND: readonly WindEffect[] = [];
 
 type LayoutProps = {
   readonly route: Route;
@@ -117,88 +32,236 @@ type LayoutProps = {
   readonly onStartTime: (time: string) => void;
 };
 
-const PhoneLayout = ({ route, source, view, startTime, onStartTime }: LayoutProps): JSX.Element => {
-  const focus = useFocus();
-  const { data: conditions, error } = useQuery(conditionsQuery(source, startTime));
-  const content = 'min-h-0 flex-1 px-5 pt-6 pb-32';
+type Ride = {
+  readonly focus: Focus;
+  readonly conditions: Conditions | undefined;
+  readonly problem: Error | null;
+  readonly wind: readonly WindEffect[];
+  readonly playing: boolean;
+  readonly chase: boolean;
+  readonly play: () => void;
+  readonly stop: () => void;
+  readonly show: (view: View) => void;
+};
+
+/** One state for the map, the graph and the text, whatever the size of the screen. */
+const useRide = ({ route, source, view, startTime }: LayoutProps): Ride => {
+  const focus = useFocus(route);
+  const { point, reset, cursor, section } = focus;
+  const { data: conditions, error: problem } = useQuery(conditionsQuery(source, startTime));
+  const navigate = useNavigate();
+  const steps = useMemo(() => route.sections.map(({ from }) => from), [route]);
+  const { playing, flowing, play, stop } = useRideThrough({
+    at: cursor ?? (view === 'preview' ? (steps[section] ?? 0) : 0),
+    distance: route.distance,
+    onEnd: reset,
+    onMove: point,
+    steps,
+  });
+  const [seen, setSeen] = useState(view);
+  if (seen !== view) {
+    // Details and Preview ask different questions, so neither starts with the answers of the other.
+    setSeen(view);
+    reset();
+    if (view === 'details') {
+      stop();
+    }
+  }
+  const show = useCallback(
+    (next: View) => {
+      void navigate({ replace: true, search: (previous) => ({ ...previous, view: next }), to: '.' });
+    },
+    [navigate],
+  );
+  return {
+    chase: flowing,
+    conditions,
+    focus,
+    play: () => {
+      show('preview');
+      play();
+    },
+    playing,
+    problem,
+    show,
+    stop,
+    wind: conditions?.forecast?.windEffect ?? NO_WIND,
+  };
+};
+
+const PhoneLayout = (props: LayoutProps): JSX.Element => {
+  const { route, source, view, startTime, onStartTime } = props;
+  const { focus, conditions, problem, wind, playing, chase, play, stop } = useRide(props);
+  const reading = useReading(focus.read);
+  const preview = view === 'preview';
   return (
     <main className="mx-auto flex h-dvh max-w-2xl flex-col">
       <RouteHeader route={route} source={source} startTime={startTime} onStartTime={onStartTime} />
-      <FocusMap
+      <RideCard
         route={route}
+        wind={wind}
+        startTime={startTime}
         focus={focus}
-        zoomToStretch={view === 'preview'}
-        className="mx-3 h-[30dvh] shrink-0 rounded-3xl"
+        preview={preview}
+        playing={playing}
+        chase={chase}
+        onPlay={play}
+        onStop={stop}
+        desk={false}
+        className={`mx-3 overflow-hidden rounded-3xl border border-line bg-white ${preview ? 'min-h-0 flex-1' : 'shrink-0'}`}
+        mapClass={preview ? 'min-h-0 flex-1' : 'h-[170px] shrink-0 [@media(min-height:700px)]:h-54'}
       />
-      {view === 'preview' ? (
-        <Preview
+      {preview ? (
+        <PreviewCards
           route={route}
           source={source}
           conditions={conditions}
-          onStretch={focus.setStretch}
-          className={content}
+          startTime={startTime}
+          focus={focus}
+          onStop={stop}
         />
       ) : (
-        <div className={`relative overflow-y-auto overscroll-contain ${content}`}>
-          <Stats route={route} />
-          <Elevation
-            route={route}
-            cursor={focus.cursor}
-            onCursor={focus.setCursor}
-            onStretch={focus.setStretch}
-          />
-          <TerrainTypes route={route} />
-          <RoadTypes route={route} />
-          <ConditionParts conditions={conditions} problem={error} onStretch={focus.setStretch} />
-        </div>
+        <Details
+          route={route}
+          conditions={conditions}
+          problem={problem}
+          focus={focus}
+          reading={reading}
+          className="min-h-0 flex-1 pt-4 pb-28"
+        />
       )}
       <RouteBar route={route} view={view} own={source.kind === 'own'} />
     </main>
   );
 };
 
-/** The planner: the ride on the left, the map with its profile in the middle, the conditions on the right. */
-const DeskLayout = ({ route, source, startTime, onStartTime }: LayoutProps): JSX.Element => {
-  const focus = useFocus();
-  const { data: conditions, error } = useQuery(conditionsQuery(source, startTime));
+/** The controls that handle these keys themselves. */
+const OWN_KEYS = 'input, select, textarea, dialog, [popover]';
+
+/** Arrows move along the ride, space plays it unless a button was reached by keyboard, Escape goes back to all of it. */
+const useKeys = (distance: number, { focus, playing, play, stop }: Ride): void => {
+  /** Whether the focus came by keyboard. After a click it merely stayed behind on the button. */
+  const tabbed = useRef(false);
+  useEffect(() => {
+    const click = (): void => {
+      tabbed.current = false;
+    };
+    const press = (event: KeyboardEvent): void => {
+      tabbed.current ||= event.key === 'Tab';
+      const target = event.target instanceof Element ? event.target : document.body;
+      if (event.key === 'Escape' && target.closest('dialog, [popover]') === null) {
+        stop();
+        focus.reset();
+        return;
+      }
+      if (event.metaKey || event.ctrlKey || event.altKey || target.closest(OWN_KEYS) !== null) {
+        return;
+      }
+      if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+        stop();
+        const step = (event.key === 'ArrowRight' ? 1 : -1) * (distance / 100);
+        focus.point(Math.max(0, Math.min(distance, (focus.cursor ?? 0) + step)));
+      } else if (event.key === ' ' && !(tabbed.current && target.closest('button, a') !== null)) {
+        event.preventDefault();
+        (playing ? stop : play)();
+      }
+    };
+    globalThis.addEventListener('pointerdown', click);
+    globalThis.addEventListener('keydown', press);
+    return () => {
+      globalThis.removeEventListener('pointerdown', click);
+      globalThis.removeEventListener('keydown', press);
+    };
+  }, [distance, focus, playing, play, stop]);
+};
+
+const LensSwitch = ({
+  lenses,
+  lens,
+  onLens,
+}: {
+  readonly lenses: readonly Lens[];
+  readonly lens: Lens | null;
+  readonly onLens: (lens: Lens) => void;
+}): JSX.Element => (
+  <fieldset className="flex shrink-0 rounded-full bg-[#eef2f0] p-0.5">
+    <legend className="sr-only">Show on the map</legend>
+    {lenses.map((value) => (
+      <button
+        key={value}
+        type="button"
+        aria-pressed={value === lens}
+        className="h-9 rounded-full px-4 text-[15px] transition-colors duration-200 aria-pressed:bg-white aria-pressed:font-bold aria-pressed:shadow-[0_1px_3px_rgb(26_26_26/0.16)]"
+        onClick={() => {
+          onLens(value);
+        }}
+      >
+        {LENS_LABEL[value]}
+      </button>
+    ))}
+  </fieldset>
+);
+
+/** The text on the left, and the map with the heights on all the rest. */
+const DeskLayout = (props: LayoutProps): JSX.Element => {
+  const { route, source, view, startTime, onStartTime } = props;
+  const ride = useRide(props);
+  const { focus, conditions, problem, wind, playing, chase, play, stop, show } = ride;
+  const reading = useReading(focus.read);
+  const preview = view === 'preview';
+  useKeys(route.distance, ride);
   return (
-    <main className="grid h-dvh grid-cols-[400px_minmax(0,1fr)_400px]">
+    <main className="grid h-dvh grid-cols-[400px_minmax(0,1fr)]">
       <div className="flex min-h-0 flex-col border-r border-line">
         <RouteHeader route={route} source={source} startTime={startTime} onStartTime={onStartTime} />
-        <div className="px-6 pt-4">
-          <Stats route={route} />
-        </div>
-        <Preview
-          route={route}
-          source={source}
-          conditions={conditions}
-          onStretch={focus.setStretch}
-          className="min-h-0 flex-1 border-t border-line px-6 pt-6"
-        />
-      </div>
-      <div className="flex min-h-0 flex-col">
-        <div className="relative min-h-0 flex-1">
-          <FocusMap route={route} focus={focus} zoomToStretch={false} className="absolute! inset-0" />
-          {source.kind === 'own' ? (
-            <div className="absolute right-5 bottom-8">
-              <SaveButton route={route} />
-            </div>
-          ) : null}
-        </div>
-        <div className="relative max-h-[55%] overflow-y-auto px-6 [&>section]:border-t-0">
-          <Elevation
+        <DeskViews view={view} />
+        {preview ? (
+          <PreviewList
             route={route}
-            cursor={focus.cursor}
-            onCursor={focus.setCursor}
-            onStretch={focus.setStretch}
+            source={source}
+            conditions={conditions}
+            startTime={startTime}
+            focus={focus}
+            onStop={stop}
+            className="min-h-0 flex-1"
           />
-        </div>
+        ) : (
+          <Details
+            route={route}
+            conditions={conditions}
+            problem={problem}
+            focus={focus}
+            reading={reading}
+            className="min-h-0 flex-1 pb-8"
+          />
+        )}
+        <DeskActions route={route} source={source} />
       </div>
-      <div className="relative min-h-0 overflow-y-auto border-l border-line px-6 pb-10 [&>section:first-child]:border-t-0">
-        <TerrainTypes route={route} />
-        <RoadTypes route={route} />
-        <ConditionParts conditions={conditions} problem={error} onStretch={focus.setStretch} />
-      </div>
+      <RideCard
+        route={route}
+        wind={wind}
+        startTime={startTime}
+        focus={focus}
+        preview={preview}
+        playing={playing}
+        chase={chase}
+        onPlay={play}
+        onStop={stop}
+        desk
+        className="min-h-0 bg-white"
+        mapClass="min-h-0 flex-1 border-b border-line"
+        switcher={
+          <LensSwitch
+            lenses={wind.length > 0 ? ['climbs', 'surface', 'roads', 'wind'] : ['climbs', 'surface', 'roads']}
+            lens={preview ? null : focus.lens}
+            onLens={(lens) => {
+              show('details');
+              focus.showLens(lens);
+              reading.scrollTo(lens);
+            }}
+          />
+        }
+      />
     </main>
   );
 };

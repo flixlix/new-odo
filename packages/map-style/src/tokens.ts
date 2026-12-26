@@ -9,10 +9,10 @@ export const colors = {
   line: '#E3EAE7',
   danger: '#C93A32',
 
-  climbLight: '#FFE3B3',
-  climbMedium: '#FFB347',
-  climbHard: '#FF7F50',
-  climbExtreme: '#D64545',
+  climbLight: '#FFDD9B',
+  climbMedium: '#FB9E1E',
+  climbHard: '#E2502B',
+  climbExtreme: '#9E1B3C',
 
   roadCycleway: '#34A853',
   roadBackroad: '#E6B83E',
@@ -21,13 +21,14 @@ export const colors = {
   roadPath: '#8A7A5C',
 
   terrainAsphalt: '#2B2B2B',
-  terrainGravel: '#A98B66',
+  terrainGravel: '#C79A5B',
   terrainCobblestones: '#8E9499',
   terrainDirt: '#6F4E37',
   terrainUnknown: '#D5DAD8',
 
-  tailwind: '#34A853',
-  headwind: '#E54B3E',
+  tailwind: '#2B78B8',
+  headwind: '#D9601A',
+  windNeutral: '#C9D3CF',
 
   warningSun: '#F28C28',
   warningConstruction: '#F2C230',
