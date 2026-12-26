@@ -185,13 +185,15 @@ export const describeClimbs = (climbs: readonly Climb[], ascent: number, distanc
   const steep = climbs.filter((climb) => climb.maxGrade >= 7).length;
   const count = `${numberWord(climbs.length)} climb${climbs.length === 1 ? '' : 's'}`;
   if (steep === 0) {
-    return climbs.length === 1 ? `${count}, steady and never steep.` : `${count}, all of them gentle.`;
+    return climbs.length === 1
+      ? `${count}, steady and never steep.`
+      : `${count}, ${climbs.length === 2 ? 'both' : 'all of them'} gentle.`;
   }
   if (climbs.length === 1) {
     return `${count} with a steeper section.`;
   }
   if (steep === climbs.length) {
-    return `${count}, all with steeper sections.`;
+    return `${count}, ${steep === 2 ? 'both' : 'all'} with steeper sections.`;
   }
   return `${count}, ${numberWord(steep).toLowerCase()} with ${steep === 1 ? 'a steeper section' : 'steeper sections'}.`;
 };

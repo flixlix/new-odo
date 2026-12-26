@@ -270,18 +270,19 @@ export const generateLoop = async (
     throw error;
   });
 
+  const resized = new Set<Candidate>();
   for (let round = 0; round < 3; round += 1) {
-    const [best] = found.toSorted((a, b) => a.loop.score - b.loop.score);
-    if (best === undefined) {
+    const ranked = found.toSorted((a, b) => a.loop.score - b.loop.score);
+    const [best] = ranked;
+    // Resizing the same loop again would only bring the same answer, so then the runner-up has a go.
+    const next = ranked.find(({ candidate }) => !resized.has(candidate));
+    if (best === undefined || next === undefined || Math.abs(fitOf(best.loop, request) - 1) < 0.08) {
       break;
     }
-    const fit = fitOf(best.loop, request);
-    if (Math.abs(fit - 1) < 0.08) {
-      break;
-    }
-    const resized = best.candidate.distance * Math.max(0.5, Math.min(1.8, 1 / fit));
-    const candidate: Candidate = { ...best.candidate, distance: resized };
-    // Each round resizes what the last one found, so they cannot run side by side.
+    resized.add(next.candidate);
+    const scale = Math.max(0.5, Math.min(1.8, 1 / fitOf(next.loop, request)));
+    const candidate: Candidate = { ...next.candidate, distance: next.candidate.distance * scale };
+    // Each round builds on what the last one found, so they cannot run side by side.
     // oxlint-disable-next-line no-await-in-loop
     found.push(...(await attempts([candidate]).catch(() => [])));
   }

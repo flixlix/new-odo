@@ -123,7 +123,7 @@ const uniqueNames = (sections: readonly Section[]): Section[] => {
       ? section
       : {
           ...section,
-          name: count === 2 ? `More ${section.name.toLowerCase()}` : `${section.name} ${count}`,
+          name: count === 2 ? `${section.name} again` : `${section.name} ${count}`,
         };
   });
 };

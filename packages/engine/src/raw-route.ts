@@ -1,6 +1,6 @@
 import type { LatLon, TrackPoint } from '@odo/contract';
 
-import { distanceBetween } from './geo.ts';
+import { distanceBetween, trackLength } from './geo.ts';
 
 export type WayTags = Readonly<Record<string, string>>;
 
@@ -23,49 +23,6 @@ export type Line = {
 
 const samePlace = (a: LatLon, b: LatLon): boolean =>
   Math.abs(a.lat - b.lat) < 0.000002 && Math.abs(a.lon - b.lon) < 0.000002;
-
-/**
- * Generated waypoints rarely sit on a through road, so engines ride up to them
- * and straight back. This removes those spurs. `keep` protects one that leads
- * to a stop the rider asked for.
- */
-export const removeSpurs = (route: RawRoute, keep: LatLon | null): RawRoute => {
-  type Point = RawRoute['points'][number];
-  const points: Point[] = [];
-  const ways: WayTags[] = [];
-  let protectedLength = 0;
-  let closestToStop = Number.POSITIVE_INFINITY;
-  let stopIndex = -1;
-  if (keep !== null) {
-    for (const [index, point] of route.points.entries()) {
-      const distance = distanceBetween(point, keep);
-      if (distance < closestToStop) {
-        closestToStop = distance;
-        stopIndex = index;
-      }
-    }
-  }
-  for (const [index, point] of route.points.entries()) {
-    const beforeLast = points.at(-2);
-    const turnsBack =
-      beforeLast !== undefined && samePlace(beforeLast, point) && points.length > protectedLength;
-    if (turnsBack) {
-      points.pop();
-      ways.pop();
-    } else {
-      const way = route.ways[index - 1];
-      if (way !== undefined) {
-        ways.push(way);
-      }
-      points.push(point);
-    }
-    if (index === stopIndex) {
-      // Popping back past the stop would remove it, so freeze everything up to here.
-      protectedLength = points.length + 1;
-    }
-  }
-  return { junctions: route.junctions, points, ways };
-};
 
 export const toLine = (route: RawRoute): Line => {
   const track: TrackPoint[] = [];
@@ -108,4 +65,64 @@ export const overlapShare = (track: readonly TrackPoint[]): number => {
     previous = point;
   }
   return total > 0 ? repeated / total : 0;
+};
+
+/** A longer detour, as a share of the ride, is part of its shape. */
+const MAX_SPUR = 0.3;
+
+/** Whether a stretch that ends where it began came back mostly the way it went. */
+const isSpur = (points: RawRoute['points'], longest: number): boolean => {
+  const { track } = toLine({ junctions: [], points, ways: [] });
+  return trackLength(track) <= longest && overlapShare(track) > 0.25;
+};
+
+/**
+ * Generated waypoints rarely sit on a through road, so engines ride up to them
+ * and straight back, or back after a turn around the block. This removes those
+ * spurs. `keep` protects one that leads to a stop the rider asked for.
+ */
+export const removeSpurs = (route: RawRoute, keep: LatLon | null): RawRoute => {
+  type Point = RawRoute['points'][number];
+  const points: Point[] = [];
+  const ways: WayTags[] = [];
+  const longest = MAX_SPUR * trackLength(toLine(route).track);
+  let protectedLength = 0;
+  let closestToStop = Number.POSITIVE_INFINITY;
+  let stopIndex = -1;
+  if (keep !== null) {
+    for (const [index, point] of route.points.entries()) {
+      const distance = distanceBetween(point, keep);
+      if (distance < closestToStop) {
+        closestToStop = distance;
+        stopIndex = index;
+      }
+    }
+  }
+  for (const [index, point] of route.points.entries()) {
+    const beforeLast = points.at(-2);
+    const turnsBack =
+      beforeLast !== undefined && samePlace(beforeLast, point) && points.length > protectedLength;
+    if (turnsBack) {
+      points.pop();
+      ways.pop();
+    } else {
+      const way = route.ways[index - 1];
+      if (way !== undefined) {
+        ways.push(way);
+      }
+      points.push(point);
+      const fork = points.findLastIndex(
+        (earlier, at) => at > 0 && at < points.length - 1 && samePlace(earlier, point),
+      );
+      if (fork >= protectedLength - 1 && fork > 0 && isSpur(points.slice(fork), longest)) {
+        points.length = fork + 1;
+        ways.length = fork;
+      }
+    }
+    if (index === stopIndex) {
+      // Popping back past the stop would remove it, so freeze everything up to here.
+      protectedLength = points.length + 1;
+    }
+  }
+  return { junctions: route.junctions, points, ways };
 };
