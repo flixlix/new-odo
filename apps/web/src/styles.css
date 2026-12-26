@@ -208,3 +208,37 @@ dialog.sheet {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Only where there is room beside the content, so a phone does not even load it. */
+.map-backdrop {
+  display: none;
+}
+
+@media (width >= 64rem) {
+  .map-backdrop {
+    --clear: 20rem;
+    --fade: 16rem;
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background: url('/map-backdrop.svg') center / cover no-repeat;
+    opacity: 0.6;
+    pointer-events: none;
+    mask-image: linear-gradient(
+      to right,
+      black,
+      black calc(50% - var(--clear) - var(--fade)),
+      transparent calc(50% - var(--clear)),
+      transparent calc(50% + var(--clear)),
+      black calc(50% + var(--clear) + var(--fade)),
+      black
+    );
+  }
+}
+
+@media print, (prefers-contrast: more), (forced-colors: active) {
+  .map-backdrop {
+    display: none;
+  }
+}

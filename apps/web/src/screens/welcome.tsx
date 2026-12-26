@@ -4,6 +4,7 @@ import { useState } from 'react';
 import type { JSX } from 'react';
 
 import { Button, Field, Problem, Segmented } from '#web/components/controls.tsx';
+import { MapBackdrop } from '#web/components/map-backdrop.tsx';
 import { signIn, signUp } from '#web/lib/api.ts';
 import { riderQuery } from '#web/lib/queries.ts';
 
@@ -29,6 +30,7 @@ export const Welcome = (): JSX.Element => {
   });
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center px-6 py-10">
+      <MapBackdrop />
       <img src="/icon.svg" alt="" className="size-16 rounded-[18px]" />
       <h1 className="mt-6 text-[34px] leading-[1.1] font-bold text-balance">
         Rides that fit you and the moment.
