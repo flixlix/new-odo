@@ -288,9 +288,8 @@ const RideMap = ({
       // Home is where the ride ends. After a reroute it starts wherever the rider was.
       { ...toLatLon(pointAt(route.track, route.distance)), key: 'home', kind: 'home', label: 'Home' },
       ...route.stops.map((stop) => ({ ...stop, key: stop.label, kind: 'stop' as const })),
-      ...(fix === null ? [] : [{ key: 'rider', kind: 'rider' as const, lat: fix.lat, lon: fix.lon }]),
     ],
-    [route, fix],
+    [route],
   );
   return (
     <RouteMap

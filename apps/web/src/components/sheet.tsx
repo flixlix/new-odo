@@ -1,5 +1,5 @@
 import { X } from 'lucide-react';
-import { useEffect, useId, useRef } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { JSX, ReactNode } from 'react';
 
 type SheetProps = {
@@ -13,6 +13,11 @@ type SheetProps = {
 export const Sheet = ({ title, open, onClose, children }: SheetProps): JSX.Element => {
   const dialog = useRef<HTMLDialogElement>(null);
   const id = useId();
+  /** Outlives `open` until the sheet is gone, or it would shrink to its title on the way out. */
+  const [filled, setFilled] = useState(open);
+  if (open && !filled) {
+    setFilled(true);
+  }
   useEffect(() => {
     if (open && dialog.current?.open === false) {
       dialog.current.showModal();
@@ -20,8 +25,31 @@ export const Sheet = ({ title, open, onClose, children }: SheetProps): JSX.Eleme
       dialog.current?.close();
     }
   }, [open]);
+  useEffect(() => {
+    if (open || !filled) {
+      return;
+    }
+    let reopened = false;
+    const empty = async (): Promise<void> => {
+      await Promise.allSettled((dialog.current?.getAnimations() ?? []).map(async ({ finished }) => finished));
+      if (!reopened) {
+        setFilled(false);
+      }
+    };
+    void empty();
+    return () => {
+      reopened = true;
+    };
+  }, [open, filled]);
   return (
-    <dialog ref={dialog} className="sheet" aria-labelledby={id} closedby="any" onClose={onClose}>
+    <dialog
+      ref={dialog}
+      className="sheet"
+      aria-labelledby={id}
+      closedby="any"
+      inert={!open}
+      onClose={onClose}
+    >
       <header className="sticky -top-3 z-10 -mx-5 mb-3 flex items-center justify-between bg-canvas px-5 py-2">
         <h2 id={id} className="text-xl font-bold">
           {title}
@@ -35,7 +63,7 @@ export const Sheet = ({ title, open, onClose, children }: SheetProps): JSX.Eleme
           <X className="size-6" aria-hidden />
         </button>
       </header>
-      {open ? children : null}
+      {filled ? children : null}
     </dialog>
   );
 };

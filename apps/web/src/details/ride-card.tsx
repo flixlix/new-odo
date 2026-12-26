@@ -121,7 +121,7 @@ export const RideCard = ({
   mapClass,
 }: RideCardProps): JSX.Element => {
   const { track, distance } = route;
-  const { cursor, kind, stretch, point, reset } = focus;
+  const { cursor, stretch, point, reset } = focus;
   const samples = useMemo(() => sampleElevation(track, Math.max(50, distance / 600)), [track, distance]);
   const topics = useMemo(() => topicsOf(route, wind), [route, wind]);
   const paints = usePicked(route, topics, focus);
@@ -189,7 +189,6 @@ export const RideCard = ({
             shown={preview ? whole : (stretch ?? whole)}
             ground={focus.lens === 'climbs' && !preview ? GROUND : QUIET}
             areas={areas}
-            topic={preview ? 'preview' : `${focus.lens}-${kind ?? ''}`}
             ticks={desk ? 8 : 4}
             cursor={cursor}
             playing={playing}

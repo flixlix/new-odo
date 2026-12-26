@@ -20,7 +20,7 @@ export const Frame = ({
   readonly children: ReactNode;
 }): JSX.Element => (
   <div
-    className={`rounded-[28px] border border-black/10 p-1.5 shadow-float transition-[scale,opacity] duration-200 ease-swift ${
+    className={`rounded-[28px] border border-black/10 p-1.5 shadow-float transition-[scale,opacity] duration-200 ease-swift motion-reduce:transition-none ${
       active ? '' : 'max-lg:scale-[0.97]'
     }`}
     style={{ background: profile.color }}

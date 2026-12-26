@@ -108,8 +108,14 @@ const SaveButton = ({ route }: { readonly route: Route }): JSX.Element => {
           }
         }}
       >
-        <Bookmark className={`${icon} ${route.saved ? 'scale-50 -rotate-45 opacity-0' : ''}`} aria-hidden />
-        <Bike className={`${icon} ${route.saved ? '' : 'scale-50 rotate-45 opacity-0'}`} aria-hidden />
+        <Bookmark
+          className={`${icon} ${route.saved ? 'opacity-0 motion-safe:scale-50 motion-safe:-rotate-45' : ''}`}
+          aria-hidden
+        />
+        <Bike
+          className={`${icon} ${route.saved ? '' : 'opacity-0 motion-safe:scale-50 motion-safe:rotate-45'}`}
+          aria-hidden
+        />
       </button>
       <ReadySheet
         route={route}
@@ -136,7 +142,7 @@ const ViewSwitch = ({ view }: { readonly view: View }): JSX.Element => (
         search={(previous) => ({ ...previous, view: value })}
         replace
         aria-current={value === view ? 'page' : undefined}
-        className="press rounded-full px-5 py-3 text-[16px] transition-colors duration-200 aria-[current=page]:bg-tint aria-[current=page]:font-bold aria-[current=page]:text-primary"
+        className="press rounded-full px-5 py-3 text-[16px] aria-[current=page]:bg-tint aria-[current=page]:font-bold aria-[current=page]:text-primary"
       >
         {label}
       </Link>

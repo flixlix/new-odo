@@ -104,7 +104,7 @@ const WarningRow = ({
       <button
         type="button"
         aria-pressed={stretch?.from === from && stretch.to === to}
-        className={`press ${look} transition-colors duration-150 aria-pressed:bg-tint`}
+        className={`press ${look} aria-pressed:bg-tint`}
         onClick={() => {
           onStretch({ from, to });
         }}

@@ -5,6 +5,7 @@ import SwiftUI
 struct PreviewView: View {
     @Environment(OdoModel.self) private var odo
     @Environment(RouteFocus.self) private var focus
+    @Environment(\.accessibilityReduceMotion) private var calm
     let route: Route
     let conditions: Conditions?
     let ride: RideThrough
@@ -57,7 +58,7 @@ struct PreviewView: View {
         }
         .onChange(of: focus.section) { _, section in
             guard !swiped, card != section else { return }
-            withAnimation(.smooth(duration: 0.35)) { card = section }
+            withAnimation(calm ? nil : .smooth(duration: 0.35)) { card = section }
         }
         .padding(.top, 12)
         .padding(.bottom, 88)
