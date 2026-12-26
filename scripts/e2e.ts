@@ -120,7 +120,7 @@ const planRide = async (page: Page): Promise<void> => {
   await page.getByRole('heading', { name: 'Weather' }).waitFor({ timeout: 60_000 });
   await shoot(page, 'details');
 
-  await page.getByRole('button', { name: /^Climb 1/u }).click();
+  await page.getByRole('button', { name: /^Climb 1\b/u }).click();
   await shoot(page, 'details-climb');
   await page.getByRole('button', { name: 'Whole ride' }).click();
   for (const title of ['Terrain types', 'Weather', 'Wind (km/h)', 'Prepare']) {
