@@ -1,0 +1,40 @@
+import type { RideWishes } from '@odo/contract';
+import { describe, expect, it } from 'vite-plus/test';
+
+import { createBrouter } from './brouter.ts';
+
+const wishes: RideWishes = {
+  bike: null,
+  direction: 'any',
+  elevation: 'rolling',
+  length: { by: 'distance', km: 40 },
+  quiet: true,
+  stop: 'none',
+  surface: 'mixed',
+};
+
+const from = (lon: number): Parameters<ReturnType<ReturnType<typeof createBrouter>>>[0] => ({
+  avoid: null,
+  waypoints: [{ lat: 47, lon }],
+  wishes,
+});
+
+describe('the routing queue', () => {
+  it('lets a rider who needs a new way pass the rides that are only ideas', async () => {
+    const sent: string[] = [];
+    const engineFor = createBrouter('http://test', async (url) => {
+      sent.push(new URL(url).searchParams.get('lonlats')?.slice(0, 1) ?? '');
+      const coordinates = [
+        [9, 47],
+        [9, 47.1],
+      ];
+      return Response.json({ features: [{ geometry: { coordinates }, properties: {} }] });
+    });
+    const idea = engineFor('gravel');
+    const ideas = [1, 2, 3, 4, 5].map(async (lon) => idea(from(lon)));
+
+    await Promise.all([...ideas, engineFor('gravel', true)(from(9))]);
+
+    expect(sent).toStrictEqual(['1', '2', '3', '9', '4', '5']);
+  });
+});

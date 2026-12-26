@@ -14,7 +14,11 @@ export class UpstreamError extends Error {
 }
 
 export type Client = {
-  readonly get: <Schema extends z.ZodType>(url: URL, schema: Schema) => Promise<z.output<Schema>>;
+  readonly get: <Schema extends z.ZodType>(
+    url: URL,
+    schema: Schema,
+    turn?: number,
+  ) => Promise<z.output<Schema>>;
   readonly post: <Schema extends z.ZodType>(
     url: URL,
     body: URLSearchParams,
@@ -30,15 +34,21 @@ type ClientOptions = {
   readonly parallel: number;
 };
 
-/** Lets `parallel` tasks run at once and queues the others. */
-const limiter = (parallel: number): (<Result>(task: () => Promise<Result>) => Promise<Result>) => {
-  const waiting: (() => void)[] = [];
+/** Lets `parallel` tasks run at once and queues the others, those with the lowest turn first. */
+const limiter = (
+  parallel: number,
+): (<Result>(task: () => Promise<Result>, turn: number) => Promise<Result>) => {
+  const waiting: { readonly turn: number; readonly go: () => void }[] = [];
   let running = 0;
-  return async (task) => {
+  return async (task, rank) => {
     if (running >= parallel) {
       const turn = Promise.withResolvers<null>();
-      waiting.push(() => {
-        turn.resolve(null);
+      const behind = waiting.findIndex((other) => other.turn > rank);
+      waiting.splice(behind === -1 ? waiting.length : behind, 0, {
+        go: () => {
+          turn.resolve(null);
+        },
+        turn: rank,
       });
       await turn.promise;
     }
@@ -47,7 +57,7 @@ const limiter = (parallel: number): (<Result>(task: () => Promise<Result>) => Pr
       return await task();
     } finally {
       running -= 1;
-      waiting.shift()?.();
+      waiting.shift()?.go();
     }
   };
 };
@@ -58,6 +68,7 @@ export const createClient = ({ service, fetch, timeout, parallel }: ClientOption
     url: URL,
     init: RequestInit,
     schema: Schema,
+    turn = 0,
   ): Promise<z.output<Schema>> =>
     limit(async () => {
       const response = await fetch(url.href, {
@@ -76,9 +87,9 @@ export const createClient = ({ service, fetch, timeout, parallel }: ClientOption
       } catch (error) {
         throw new UpstreamError(service, response.status, `unexpected answer: ${String(error)}`);
       }
-    });
+    }, turn);
   return {
-    get: async (url, schema) => request(url, {}, schema),
+    get: async (url, schema, turn) => request(url, {}, schema, turn),
     post: async (url, body, schema) => request(url, { body, method: 'POST' }, schema),
   };
 };

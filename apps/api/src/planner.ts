@@ -127,7 +127,7 @@ export const createPlanner = ({ database, services, now }: Dependencies): Planne
       await checkAllowance(database, session.userId, now());
       const rider = await findRider(database, session);
       const { track, wishes, color, profileName, profileId, name, start } = planned.route;
-      const engine = engineOf(rider, wishes);
+      const engine = services.engineFor(wishes.bike ?? rider.bike, true);
       const goHome = reason === 'rain' || reason === 'tired';
       const line = goHome
         ? await generateReturn(position, start, { ...wishes, elevation: 'flat' }, engine).catch(explain)

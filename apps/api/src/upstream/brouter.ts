@@ -109,23 +109,29 @@ const askWithFallback = async (
   client: Client,
   url: (profile: string) => URL,
   profile: string,
+  turn: number,
 ): Promise<z.infer<typeof Answer>> => {
   try {
-    return await client.get(url(profile), Answer);
+    return await client.get(url(profile), Answer, turn);
   } catch (error) {
     if (isUnroutable(error) || profile === FALLBACK) {
       throw error;
     }
-    return client.get(url(FALLBACK), Answer);
+    return client.get(url(FALLBACK), Answer, turn);
   }
 };
 
-export type RouteEngineFor = (bike: Bike) => RouteEngine;
+/** `urgent` is for a rider who is out there waiting for a way. */
+export type RouteEngineFor = (bike: Bike, urgent?: boolean) => RouteEngine;
 
 export const createBrouter = (base: string, fetch: Fetch): RouteEngineFor => {
   const client = createClient({ fetch, parallel: 3, service: 'BRouter', timeout: 25_000 });
-  return (bike) =>
-    async ({ waypoints, wishes, avoid }) => {
+  let rides = 0;
+  return (bike, urgent = false) => {
+    // A ride takes several requests. The one that began first is finished first, or all would finish last.
+    rides += 1;
+    const turn = urgent ? 0 : rides;
+    return async ({ waypoints, wishes, avoid }) => {
       const url = (profile: string): URL => {
         const target = new URL('/brouter', base);
         target.searchParams.set('lonlats', waypoints.map(place).join('|'));
@@ -140,7 +146,7 @@ export const createBrouter = (base: string, fetch: Fetch): RouteEngineFor => {
         return target;
       };
       try {
-        return toRawRoute(await askWithFallback(client, url, profileFor(bike, wishes)));
+        return toRawRoute(await askWithFallback(client, url, profileFor(bike, wishes), turn));
       } catch (error) {
         if (isUnroutable(error)) {
           throw new NoRouteError('There is no road odo knows here', { cause: error });
@@ -148,4 +154,5 @@ export const createBrouter = (base: string, fetch: Fetch): RouteEngineFor => {
         throw error;
       }
     };
+  };
 };
