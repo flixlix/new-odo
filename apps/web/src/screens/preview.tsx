@@ -325,7 +325,7 @@ export const Preview = ({
           <li
             key={entry.from}
             aria-current={index === current ? 'step' : undefined}
-            className="max-h-[38dvh] w-[calc(100%-28px)] shrink-0 snap-center overflow-y-auto rounded-3xl border border-line bg-white p-4 transition-colors duration-200 aria-[current=step]:border-primary"
+            className="relative max-h-[38dvh] w-[calc(100%-28px)] shrink-0 snap-center overflow-y-auto rounded-3xl border border-line bg-white p-4 transition-colors duration-200 aria-[current=step]:border-primary"
           >
             <SectionCard
               route={route}
