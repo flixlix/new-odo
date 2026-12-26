@@ -1,0 +1,19 @@
+{
+  "name": "@odo/landing",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vp dev",
+    "build": "vp build",
+    "preview": "vp preview"
+  },
+  "dependencies": {
+    "@fontsource-variable/fira-code": "^6.0.0",
+    "@odo/engine": "workspace:*",
+    "@odo/map-style": "workspace:*"
+  },
+  "devDependencies": {
+    "vite-plus": "catalog:"
+  }
+}

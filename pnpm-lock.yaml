@@ -94,6 +94,22 @@ importers:
         specifier: 'catalog:'
         version: 1.12.0(@types/node@22.20.8)(@vitest/ui@5.1.2(vitest@5.1.2))(esbuild@0.28.2)(jiti@2.7.0)(playwright@1.66.1)(tsx@4.23.16)(typescript@7.1.2)
 
+  apps/landing:
+    dependencies:
+      '@fontsource-variable/fira-code':
+        specifier: ^6.0.0
+        version: 6.0.0
+      '@odo/engine':
+        specifier: workspace:*
+        version: link:../../packages/engine
+      '@odo/map-style':
+        specifier: workspace:*
+        version: link:../../packages/map-style
+    devDependencies:
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.12.0(@types/node@22.20.8)(@vitest/ui@5.1.2(vitest@5.1.2))(esbuild@0.28.2)(jiti@2.7.0)(playwright@1.66.1)(tsx@4.23.16)(typescript@7.1.2)
+
   apps/web:
     dependencies:
       '@fontsource-variable/fira-code':
