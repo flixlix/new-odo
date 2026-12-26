@@ -12,6 +12,7 @@ import { RouteMap } from '#web/components/map.tsx';
 import type { MapMarker } from '#web/components/map.tsx';
 import { Sheet } from '#web/components/sheet.tsx';
 import { profilesQuery, riderQuery, suggestionQuery } from '#web/lib/queries.ts';
+import { outlined } from '#web/lib/route-lines.ts';
 import { useDesk } from '#web/lib/use-media.ts';
 import { useVisible } from '#web/lib/use-visible.ts';
 
@@ -70,7 +71,7 @@ export const Home = (): JSX.Element => {
   const suggestions = useSuggestions(profiles, visible, start, desk);
   const route = suggestions[visible]?.data;
   const color = profiles[visible]?.color ?? '#088559';
-  const lines = useMemo(() => (route === undefined ? [] : [{ color, track: route.track }]), [route, color]);
+  const lines = useMemo(() => (route === undefined ? [] : outlined(route.track, color)), [route, color]);
   const markers = useMemo<MapMarker[]>(
     () => [
       ...(start === null ? [] : [{ ...start, key: 'start', kind: 'home' as const, label: 'Start' }]),

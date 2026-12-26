@@ -1,7 +1,7 @@
 import type { Rider, Route } from '@odo/contract';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { ChevronDown, ChevronLeft, Download, Ellipsis, Pencil, Share } from 'lucide-react';
+import { ChevronDown, ChevronLeft, Download, Ellipsis, Navigation, Pencil, Share } from 'lucide-react';
 import { useId, useState } from 'react';
 import type { JSX } from 'react';
 import { z } from 'zod';
@@ -12,6 +12,7 @@ import { request } from '#web/lib/api.ts';
 import { formatStart, toInputTime, toOffsetTime } from '#web/lib/format.ts';
 import { gpxHref, riderQuery } from '#web/lib/queries.ts';
 import type { RouteSource } from '#web/lib/queries.ts';
+import { useDesk } from '#web/lib/use-media.ts';
 
 import { CustomRide } from './custom-ride.tsx';
 
@@ -45,6 +46,7 @@ const Menu = ({
   readonly onEdit: () => void;
 }): JSX.Element => {
   const id = useId();
+  const desk = useDesk();
   const [note, setNote] = useState<string | null>(null);
   const share = async (): Promise<void> => {
     try {
@@ -67,12 +69,17 @@ const Menu = ({
       <div
         id={id}
         popover="auto"
-        className="inset-auto top-[calc(60px+env(safe-area-inset-top,0px))] right-3 m-0 overflow-hidden rounded-2xl border border-line bg-white py-1 shadow-float"
+        className="inset-auto top-[calc(60px+env(safe-area-inset-top,0px))] right-3 m-0 min-[1100px]:right-auto min-[1100px]:left-[150px] overflow-hidden rounded-2xl border border-line bg-white py-1 shadow-float"
       >
         {source.kind === 'own' ? (
           <button type="button" className={ITEM} popoverTarget={id} onClick={onEdit}>
             Edit Route <Pencil className="size-5" aria-hidden />
           </button>
+        ) : null}
+        {source.kind === 'own' && desk ? (
+          <Link className={ITEM} to="/ride/$id" params={{ id: route.id }}>
+            Start navigation <Navigation className="size-5" aria-hidden />
+          </Link>
         ) : null}
         <a className={ITEM} href={gpxHref(source)} download>
           Download GPX <Download className="size-5" aria-hidden />

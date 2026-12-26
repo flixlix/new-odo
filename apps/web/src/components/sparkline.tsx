@@ -1,5 +1,6 @@
 import type { JSX } from 'react';
 
+import { SMALLEST_SPAN } from '#web/details/scale.ts';
 import { formatMetres } from '#web/lib/format.ts';
 
 type SparklineProps = {
@@ -12,7 +13,7 @@ type SparklineProps = {
 /** The shape of the ride on a tile, between its highest and lowest point. */
 export const Sparkline = ({ heights, min, max, color }: SparklineProps): JSX.Element => {
   // Flat rides should look flat, not like a mountain range drawn from ten metres.
-  const span = Math.max(max - min, 80);
+  const span = Math.max(max - min, SMALLEST_SPAN);
   const points = heights.map((height, index) => {
     const x = (index / Math.max(1, heights.length - 1)) * 100;
     return `${x.toFixed(2)},${(36 - ((height - min) / span) * 32).toFixed(2)}`;

@@ -87,7 +87,7 @@ struct Sparkline: View {
                 let heights = route.sparkline
                 guard heights.count > 1 else { return }
                 // Flat rides should look flat, not like a mountain range drawn from ten metres.
-                let span = max(route.maxElevation - route.minElevation, 80)
+                let span = max(route.maxElevation - route.minElevation, Heights.smallestSpan)
                 func y(_ share: Double) -> Double { size.height * (0.9 - share * 0.8) }
                 for share in [0, 0.5, 1] {
                     context.stroke(.level(y(share), width: size.width), with: .color(Color(hex: "#D9E1DE")), style: .grid)

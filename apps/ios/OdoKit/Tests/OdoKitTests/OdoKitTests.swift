@@ -159,6 +159,72 @@ struct WordTests {
     }
 }
 
+@Suite("Along the way")
+struct AlongTests {
+    private let spans = [
+        WaySpan(from: 0, to: 4000, kind: Terrain.asphalt), WaySpan(from: 4000, to: 4050, kind: .gravel),
+        WaySpan(from: 4050, to: 8000, kind: .asphalt), WaySpan(from: 8000, to: 10_000, kind: .gravel),
+    ]
+
+    @Test func joinsSpecksForTheDrawingOnly() {
+        #expect(
+            joined(spans, speck: 100) == [
+                WaySpan(from: 0, to: 8000, kind: .asphalt), WaySpan(from: 8000, to: 10_000, kind: .gravel),
+            ]
+        )
+        #expect(joined(spans) == spans)
+    }
+
+    @Test func knowsWhatIsWhere() {
+        #expect(kind(in: spans, at: 4020) == .gravel)
+        #expect(kind(in: spans, at: 10_000) == .gravel)
+        #expect(clip(spans, to: Stretch(from: 7000, to: 9000)).map(\.kind) == [.asphalt, .gravel])
+        #expect(clip(spans, to: Stretch(from: 7000, to: 9000)).first?.from == 7000)
+    }
+
+    @Test func feelsTheWind() {
+        #expect([-8, -2.9, 0, 3].map { WindFeel(effect: $0) } == [.head, .side, .side, .tail])
+        let effects = [(0.0, 5.0), (500, 6), (1000, 0), (1500, 0)].map { WindEffect(at: $0.0, cross: 0, effect: $0.1) }
+        #expect(effects.spans == [WaySpan(from: 0, to: 1000, kind: .tail), WaySpan(from: 1000, to: 1500, kind: .side)])
+        #expect(effects.effect(at: 400) == 6)
+    }
+
+    @Test func readsHeights() {
+        let samples = outAndBack.elevations(step: 100)
+        #expect(abs(samples.elevation(at: 2500) - 450) < 2)
+        #expect(abs(samples.grade(at: 2500) - 2) < 0.1)
+        #expect(samples.grade(at: 7500) < 0)
+        #expect(abs(samples.ascent() - 100) < 5)
+    }
+
+    @Test func findsTheWayOutOfALoop() {
+        // One corner after the other: east along the north, down, west along the south, and up again.
+        let loop = [(9.0, 48.0), (9.1, 48.0), (9.1, 47.9), (9.0, 47.9), (9.0, 48.0)].enumerated().map { index, corner in
+            TrackPoint(lon: corner.0, lat: corner.1, elevation: 400, at: Double(index) * 1000)
+        }
+        let sides = (0..<4).map { loop.outside(of: Stretch(from: Double($0) * 1000, to: Double($0 + 1) * 1000)) }
+        #expect(sides.map { Int($0.x.rounded()) } == [0, 1, 0, -1])
+        #expect(sides.map { Int($0.y.rounded()) } == [-1, 0, 1, 0])
+        let bend = loop.outside(of: Stretch(from: 500, to: 2500))
+        #expect(bend.position.lon == 9.1)
+    }
+
+    @Test func placesRoundMarks() {
+        #expect(ticks(in: Stretch(from: 0, to: 32_000)) == [0, 10_000, 20_000, 30_000])
+        #expect(ticks(in: Stretch(from: 1250, to: 3100)) == [1500, 2000, 2500, 3000])
+        #expect(Format.mark(14_260) == "14.3 km")
+    }
+
+    @Test func followsARoute() throws {
+        let route: Route = try fixture("route")
+        #expect(route.time(at: route.distance) == route.startTime.addingTimeInterval(route.duration))
+        #expect(route.section(at: 0) == 0)
+        for (index, climb) in route.climbs.enumerated() {
+            #expect(route.hardestClimb(in: climb.stretch) == index)
+        }
+    }
+}
+
 @Suite("Pace")
 struct PaceTests {
     /// Computed with `expectedSpeed` of `packages/engine`, which holds the same numbers.

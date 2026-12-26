@@ -1,154 +1,98 @@
-import type { Conditions, Photo, Route, Section, SectionConditions, Traffic } from '@odo/contract';
-import { pointAt, toLatLon } from '@odo/engine';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Camera, ChevronDown } from 'lucide-react';
-import { useEffect, useState } from 'react';
-import type { JSX } from 'react';
+import type { Climb, Conditions, Photo, Route, Section, StopPoint } from '@odo/contract';
+import { ascentAndDescent, sampleElevation, sharesOf, sliceTrack, timeAt } from '@odo/engine';
+import { useQuery } from '@tanstack/react-query';
+import { useEffect, useRef, useState } from 'react';
+import type { JSX, ReactNode } from 'react';
 
-import { Problem, Spinner } from '#web/components/controls.tsx';
-import { ElevationChart } from '#web/details/elevation-chart.tsx';
-import type { Stretch } from '#web/details/elevation.tsx';
-import { SkyIcon } from '#web/details/sky-icon.tsx';
-import { formatRange } from '#web/lib/format.ts';
-import { sharePhoto } from '#web/lib/photo.ts';
+import { Sheet } from '#web/components/sheet.tsx';
+import { KIND_LABEL } from '#web/details/look.ts';
+import type { Focus } from '#web/details/use-focus.ts';
+import { clip } from '#web/lib/along.ts';
+import { formatClock, formatDistance, formatMark, formatMetres, formatPercent } from '#web/lib/format.ts';
 import { photosQuery } from '#web/lib/queries.ts';
 import type { RouteSource } from '#web/lib/queries.ts';
-import { useVisible } from '#web/lib/use-visible.ts';
 
-const TRAFFIC_COLOR: Readonly<Record<Traffic, string>> = {
-  high: '#d64545',
-  low: '#34a853',
-  medium: '#e6a23e',
+const STOP_LABEL: Readonly<Record<StopPoint['kind'], string>> = {
+  cafe: 'Café stop',
+  swim: 'Swim stop',
+  viewpoint: 'Viewpoint',
+  water: 'Drinking water',
 };
 
-const TRAFFIC_LEVEL: Readonly<Record<Traffic, number>> = { high: 3, low: 1, medium: 2 };
+/** Metres that a climb has to share with a section to count as part of it. */
+const OVERLAP = 100;
 
-const SectionWeather = ({ conditions }: { readonly conditions: SectionConditions }): JSX.Element => (
-  <div className="grid grid-cols-2 divide-x divide-line rounded-2xl border border-line bg-white py-4">
-    <div className="flex items-center gap-3 px-4">
-      {conditions.weather === null ? (
-        <span className="text-[15px] text-muted">No forecast yet</span>
-      ) : (
-        <>
-          <SkyIcon sky={conditions.weather.sky} night={conditions.weather.night} />
-          <span className="min-w-0">
-            <span className="block text-[15px] leading-tight font-bold">{conditions.weather.title}</span>
-            <span className="numbers block text-[14px] text-muted">{conditions.weather.temperature}°C</span>
-          </span>
-        </>
-      )}
-    </div>
-    <div className="flex items-center gap-3 px-4">
-      <span className="flex h-6 items-end gap-1" aria-hidden>
-        {[1, 2, 3].map((bar) => (
-          <span
-            key={bar}
-            className="w-1.5 rounded-full"
-            style={{
-              background:
-                bar <= TRAFFIC_LEVEL[conditions.traffic] ? TRAFFIC_COLOR[conditions.traffic] : '#dfe4e2',
-              height: `${bar * 33}%`,
-            }}
-          />
-        ))}
-      </span>
-      <span className="min-w-0">
-        <span className="block text-[15px] leading-tight font-bold">{conditions.trafficTitle}</span>
-        <span className="block text-[14px] font-normal text-muted">{conditions.trafficText}</span>
-      </span>
-    </div>
-  </div>
-);
+type Words = readonly [string, string];
 
-const SectionElevation = ({
-  route,
-  section,
-}: {
-  readonly route: Route;
-  readonly section: Section;
-}): JSX.Element => {
-  const climbs = route.climbs.filter((climb) => climb.to > section.from && climb.from < section.to);
-  return (
-    <details className="group mt-3 rounded-2xl border border-line bg-white px-4">
-      <summary className="flex min-h-15 cursor-pointer list-none items-center justify-between gap-3 py-3 [&::-webkit-details-marker]:hidden">
-        <span>
-          <span className="block font-bold">Elevation</span>
-          <span className="block text-[14px] font-normal text-muted">{section.elevationSummary}</span>
-        </span>
-        <ChevronDown
-          className="size-5 shrink-0 transition-transform duration-200 group-open:rotate-180"
-          aria-hidden
-        />
-      </summary>
-      <div className="pb-4">
-        <ElevationChart
-          track={route.track}
-          climbs={climbs}
-          from={section.from}
-          to={section.to}
-          className="h-28"
-        />
-      </div>
-    </details>
-  );
+const hardestIn = (route: Route, { from, to }: Section): Climb | undefined =>
+  route.climbs
+    .filter((climb) => Math.min(climb.to, to) - Math.max(climb.from, from) > OVERLAP)
+    .toSorted((a, b) => b.maxGrade - a.maxGrade)[0];
+
+const climbing = (route: Route, section: Section): Words => {
+  const { ascent } = ascentAndDescent(sampleElevation(sliceTrack(route.track, section.from, section.to)));
+  const climb = hardestIn(route, section);
+  return [
+    `+${formatMetres(ascent)}`,
+    climb === undefined
+      ? 'No climbs'
+      : `Up to ${Math.round(climb.maxGrade)} %, climb ${route.climbs.indexOf(climb) + 1}`,
+  ];
 };
 
-const Picture = ({ photo }: { readonly photo: Photo }): JSX.Element => (
-  <figure className="mt-3 overflow-hidden rounded-2xl bg-[#e9efec]">
-    <img
-      src={photo.url}
-      alt="Taken along this section"
-      loading="lazy"
-      className="aspect-[4/3] w-full object-cover"
-    />
-    <figcaption className="truncate bg-white px-3 py-2 text-[12px] font-normal text-muted">
-      {photo.creditUrl === null ? (
-        photo.credit
-      ) : (
-        <a href={photo.creditUrl} target="_blank" rel="noreferrer" className="underline underline-offset-2">
-          {photo.credit}
-        </a>
-      )}
-    </figcaption>
-  </figure>
+/** What is under the tyres, if it is anything but asphalt. */
+const ground = (route: Route, section: Section): string => {
+  const rough = sharesOf(clip(route.terrain, section)).find(({ kind }) => kind !== 'asphalt');
+  return rough === undefined || rough.share < 0.01
+    ? 'All asphalt'
+    : `${formatPercent(rough.share)} ${KIND_LABEL[rough.kind].toLowerCase()}`;
+};
+
+const Fact = ({ words: [title, text] }: { readonly words: Words }): JSX.Element => (
+  <li className="min-w-0">
+    <span className="block truncate text-[15px] font-bold">{title}</span>
+    <span className="block truncate text-[13px] text-muted">{text}</span>
+  </li>
 );
 
-const AddPhoto = ({ route, section }: { readonly route: Route; readonly section: Section }): JSX.Element => {
-  const client = useQueryClient();
-  const [state, setState] = useState<'busy' | 'failed' | 'idle'>('idle');
-  const share = async (file: File): Promise<void> => {
-    setState('busy');
-    try {
-      await sharePhoto(file, toLatLon(pointAt(route.track, (section.from + section.to) / 2)));
-      await client.invalidateQueries({ queryKey: ['photos'] });
-      setState('idle');
-    } catch {
-      setState('failed');
-    }
-  };
+const PhotoButton = ({ photo }: { readonly photo: Photo }): JSX.Element => {
+  const [open, setOpen] = useState(false);
   return (
     <>
-      <label className="press mt-3 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-tint px-4 text-[15px] font-bold text-primary has-focus-visible:outline-2 has-focus-visible:outline-primary">
-        {state === 'busy' ? <Spinner /> : <Camera className="size-5" aria-hidden />}
-        Add a photo
-        <input
-          type="file"
-          accept="image/*"
-          className="sr-only"
-          disabled={state === 'busy'}
-          onChange={(event) => {
-            const file = event.currentTarget.files?.item(0) ?? null;
-            if (file !== null) {
-              void share(file);
-            }
-          }}
-        />
-      </label>
-      {state === 'failed' ? (
-        <div className="mt-3">
-          <Problem>This photo could not be shared. Try another one.</Problem>
-        </div>
-      ) : null}
+      <button
+        type="button"
+        aria-label="Show the photo of this section"
+        className="press relative z-10 size-11 shrink-0 overflow-hidden rounded-xl bg-[#e9efec]"
+        onClick={() => {
+          setOpen(true);
+        }}
+      >
+        <img src={photo.url} alt="" loading="lazy" className="size-full object-cover" />
+      </button>
+      <Sheet
+        title="Along this section"
+        open={open}
+        onClose={() => {
+          setOpen(false);
+        }}
+      >
+        <figure>
+          <img
+            src={photo.url}
+            alt="Taken along this section"
+            className="max-h-[70dvh] w-full rounded-2xl bg-[#e9efec] object-contain"
+          />
+          <figcaption className="pt-3 text-[13px] text-muted">
+            {photo.creditUrl === null ? (
+              photo.credit
+            ) : (
+              <a href={photo.creditUrl} target="_blank" rel="noreferrer" className="underline">
+                {photo.credit}
+              </a>
+            )}
+          </figcaption>
+        </figure>
+      </Sheet>
     </>
   );
 };
@@ -157,60 +101,189 @@ type PreviewProps = {
   readonly route: Route;
   readonly source: RouteSource;
   readonly conditions: Conditions | undefined;
-  readonly onStretch: (stretch: Stretch | null) => void;
-  readonly className?: string;
+  readonly startTime: string;
+  readonly focus: Focus;
+  readonly onStop: () => void;
 };
 
-/** The ride told in sections. The one being read is the one lit up on the map. */
-export const Preview = ({
+/** Four answers about a part of the way: how hard, on what, in which weather, and whether there is a break. */
+const SectionCard = ({
+  route,
+  section,
+  index,
+  conditions,
+  startTime,
+  photo,
+  onShow,
+}: {
+  readonly route: Route;
+  readonly section: Section;
+  readonly index: number;
+  readonly conditions: Conditions | undefined;
+  readonly startTime: string;
+  readonly photo: Photo | undefined;
+  readonly onShow: () => void;
+}): JSX.Element => {
+  const { from, to } = section;
+  const { distance, duration } = route;
+  const clock = (at: number): string =>
+    formatClock(new Date(timeAt({ distance, duration, start: Date.parse(startTime) }, at)).toISOString());
+  const here = conditions?.sections[index];
+  const weather = here?.weather ?? null;
+  const stop = route.stops.find(({ at }) => at >= from && at <= to);
+  return (
+    <>
+      {/* As tall as a photo, so that nothing moves when the photos arrive. */}
+      <div className="flex min-h-11 items-center gap-3">
+        {photo === undefined ? null : <PhotoButton photo={photo} />}
+        <h3 className="min-w-0 flex-1 truncate text-[17px] font-bold">
+          <button type="button" className="outline-none after:absolute after:inset-0" onClick={onShow}>
+            {section.name}
+          </button>
+        </h3>
+        <span className="numbers shrink-0 text-[13px] text-muted">
+          {clock(from)} · {formatDistance(to - from)}
+        </span>
+      </div>
+      <ul className="mt-2.5 grid grid-cols-2 gap-x-4 gap-y-2">
+        <Fact words={climbing(route, section)} />
+        <Fact words={[ground(route, section), here?.trafficTitle ?? '']} />
+        <Fact
+          words={[
+            weather === null
+              ? 'No forecast yet'
+              : `${Math.round(weather.temperature)}° ${weather.title.toLowerCase()}`,
+            `Around ${clock((from + to) / 2)}`,
+          ]}
+        />
+        <Fact
+          words={
+            stop === undefined
+              ? ['No planned stop', 'Ride straight through']
+              : [`${STOP_LABEL[stop.kind]}, ${formatMark(stop.at)}`, stop.label]
+          }
+        />
+      </ul>
+    </>
+  );
+};
+
+const SectionCards = ({
   route,
   source,
   conditions,
-  onStretch,
-  className = '',
-}: PreviewProps): JSX.Element => {
+  startTime,
+  focus,
+  onShow,
+  cardClass,
+}: Omit<PreviewProps, 'onStop'> & {
+  readonly onShow: (index: number) => void;
+  readonly cardClass: string;
+}): ReactNode => {
   const { data: photos = [] } = useQuery(photosQuery(source));
-  const { scroller, visible } = useVisible(route.sections.length, '0px 0px -45% 0px');
-  const section = route.sections[visible];
-  useEffect(() => {
-    onStretch(section === undefined ? null : { from: section.from, to: section.to });
-  }, [section, onStretch]);
-  return (
-    <section
-      ref={scroller}
-      aria-label="Preview"
-      className={`relative overflow-y-auto overscroll-contain ${className}`}
+  return route.sections.map((section, index) => (
+    <li
+      key={section.from}
+      aria-current={index === focus.section ? 'step' : undefined}
+      className={`relative rounded-3xl border border-line bg-white p-4 transition-colors duration-200 has-focus-visible:outline-2 has-focus-visible:outline-primary aria-[current=step]:border-primary ${cardClass}`}
     >
-      <h2 className="mb-5 text-[26px] leading-none font-bold">Preview</h2>
-      <ol className="border-l-[3px] border-primary/25 pb-[30dvh]">
-        {route.sections.map((entry, index) => {
-          const weather = conditions?.sections[index];
-          const photo = photos.find(({ at }) => at >= entry.from && at < entry.to);
-          return (
-            <li key={entry.from} data-index={index} className="relative pb-8 pl-6">
-              <span
-                className={`absolute top-1 -left-[10.5px] size-[18px] rounded-full border-[4px] transition-colors duration-200 ${
-                  index === visible
-                    ? 'border-white bg-primary shadow-[0_0_0_2px_#088559]'
-                    : 'border-canvas bg-[#9ccdb9]'
-                }`}
-                aria-hidden
-              />
-              <div className="mb-3 flex items-baseline justify-between gap-3">
-                <h3 className="text-lg leading-tight font-bold">{entry.name}</h3>
-                <span className="numbers shrink-0 text-[13px] text-muted">
-                  {formatRange(entry.from, entry.to)}
-                </span>
-              </div>
-              {weather === undefined ? null : <SectionWeather conditions={weather} />}
-              <SectionElevation route={route} section={entry} />
-              {photo === undefined ? null : <Picture photo={photo} />}
-              {photo === undefined && source.kind === 'own' ? (
-                <AddPhoto route={route} section={entry} />
-              ) : null}
-            </li>
-          );
-        })}
+      <SectionCard
+        route={route}
+        section={section}
+        index={index}
+        conditions={conditions}
+        startTime={startTime}
+        photo={photos.find(({ at }) => at >= section.from && at < section.to)}
+        onShow={() => {
+          onShow(index);
+        }}
+      />
+    </li>
+  ));
+};
+
+/** On a phone: one card at a time, which turn with the ride. A finger on them takes over. */
+export const PreviewCards = (props: PreviewProps): JSX.Element => {
+  const { focus, onStop } = props;
+  const { section, showSection } = focus;
+  const cards = useRef<HTMLOListElement>(null);
+  /** Whether a finger moved the cards. Otherwise they follow the ride, and must not lead. */
+  const swiped = useRef(false);
+  const settling = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => {
+    const list = cards.current;
+    const card = list?.children.item(section);
+    if (list !== null && card instanceof HTMLElement && !swiped.current) {
+      list.scrollTo({ behavior: 'smooth', left: card.offsetLeft - 20 });
+    }
+    swiped.current = false;
+  }, [section]);
+  const settle = (): void => {
+    const list = cards.current;
+    if (list === null || !swiped.current) {
+      return;
+    }
+    const middle = list.scrollLeft + list.clientWidth / 2;
+    const index = [...list.children].findIndex(
+      (card) => card instanceof HTMLElement && card.offsetLeft + card.offsetWidth > middle,
+    );
+    if (index !== -1 && index !== section) {
+      showSection(index);
+    }
+  };
+  const lead = (): void => {
+    swiped.current = true;
+    onStop();
+  };
+  return (
+    <section aria-label="Preview" className="shrink-0 pt-3 pb-28">
+      <h2 className="sr-only">Preview</h2>
+      <ol
+        ref={cards}
+        className="no-scrollbar relative flex snap-x snap-mandatory scroll-px-5 items-stretch gap-3 overflow-x-auto overscroll-x-contain px-5"
+        onPointerDown={onStop}
+        onTouchMove={lead}
+        onWheel={lead}
+        onScroll={() => {
+          clearTimeout(settling.current);
+          settling.current = setTimeout(settle, 90);
+        }}
+      >
+        <SectionCards
+          {...props}
+          cardClass="w-[min(322px,calc(100%-24px))] shrink-0 snap-start"
+          onShow={(index) => {
+            swiped.current = false;
+            showSection(index);
+          }}
+        />
+      </ol>
+    </section>
+  );
+};
+
+/** On a desk there is room for all sections. The green one is the one that is green on the map. */
+export const PreviewList = ({
+  className,
+  ...props
+}: PreviewProps & { readonly className: string }): JSX.Element => {
+  const { focus, onStop } = props;
+  const list = useRef<HTMLOListElement>(null);
+  useEffect(() => {
+    list.current?.children.item(focus.section)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }, [focus.section]);
+  return (
+    <section aria-label="Preview" className={`relative overflow-y-auto overscroll-contain px-5 ${className}`}>
+      <h2 className="sr-only">Preview</h2>
+      <ol ref={list} className="space-y-3 pb-6">
+        <SectionCards
+          {...props}
+          cardClass="scroll-my-3"
+          onShow={(index) => {
+            onStop();
+            focus.showSection(index);
+          }}
+        />
       </ol>
     </section>
   );
