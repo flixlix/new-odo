@@ -79,6 +79,19 @@ describe('loop generation', () => {
     expect(overlapShare(loop.track)).toBeLessThan(0.1);
   });
 
+  it('fits the time they have, also where it is hillier than they hoped', async () => {
+    const wanted: RideWishes = { ...wishes, elevation: 'flat', length: { by: 'duration', minutes: 120 } };
+    const loop = await generateLoop(
+      { rider, seed: 4, start: START, wishes: wanted },
+      worldEngine,
+      async () => [],
+    );
+    const { duration } = describeRoute(loop, rider, wanted, null);
+
+    expect(duration / 60).toBeGreaterThan(120 * 0.8);
+    expect(duration / 60).toBeLessThan(120 * 1.2);
+  });
+
   it('rides towards the direction in the profile', async () => {
     const loop = await generateLoop(
       { rider, seed: 1, start: START, wishes: { ...wishes, direction: 'n' } },

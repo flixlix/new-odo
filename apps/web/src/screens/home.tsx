@@ -44,13 +44,13 @@ export const Home = (): JSX.Element => {
   const desk = useDesk();
   // The order suits the moment the app was opened, and stays put while it is open.
   const { data: profiles = [] } = useQuery({ ...profilesQuery, select: inOrder });
-  const { scroller, visible, setVisible } = useVisible(profiles.length, '0px');
+  const { scroller, visible, setVisible } = useVisible(profiles.length, '0px', !desk);
 
   // One ride ahead: enough for a swipe, without asking the routing service for rides nobody looks at.
   const suggestions = useQueries({
     queries: profiles.map((profile, index) => ({
       ...suggestionQuery(profile.id, start),
-      enabled: start !== null && Math.abs(index - visible) <= 1,
+      enabled: start !== null && (desk || Math.abs(index - visible) <= 1),
     })),
   });
   const route = suggestions[visible]?.data;
@@ -112,7 +112,7 @@ export const Home = (): JSX.Element => {
         <section
           ref={scroller}
           aria-label="Suggested rides"
-          className="no-scrollbar pointer-events-auto flex snap-x snap-mandatory gap-2 overflow-x-auto overscroll-x-contain px-5 pb-[calc(20px+env(safe-area-inset-bottom,0px))] lg:min-h-0 lg:flex-1 lg:snap-none lg:flex-col lg:gap-4 lg:overflow-x-hidden lg:overflow-y-auto lg:px-6"
+          className="no-scrollbar pointer-events-auto relative flex snap-x snap-mandatory gap-2 overflow-x-auto overscroll-x-contain px-5 pb-[calc(20px+env(safe-area-inset-bottom,0px))] lg:min-h-0 lg:flex-1 lg:snap-none lg:flex-col lg:gap-4 lg:overflow-x-hidden lg:overflow-y-auto lg:px-6"
         >
           {profiles.map((profile, index) => (
             // Pointing at a ride previews it on the map, as focusing its link does.

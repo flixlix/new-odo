@@ -40,8 +40,8 @@ const start = (
   return child;
 };
 
-const stop = ({ pid }: ChildProcess): void => {
-  if (pid !== undefined) {
+const stop = ({ exitCode, pid }: ChildProcess): void => {
+  if (pid !== undefined && exitCode === null) {
     process.kill(-pid);
   }
 };
@@ -66,8 +66,9 @@ const waitFor = async (url: string, attempts = 60): Promise<void> => {
 
 const shoot = async (page: Page, name: string): Promise<void> => {
   await wait(900);
-  await page.screenshot({ path: path.join(SHOTS, `${name}.png`) });
-  process.stdout.write(`  ${name}\n`);
+  const device = (page.viewportSize()?.width ?? 0) > 1000 ? 'desk' : 'phone';
+  await page.screenshot({ path: path.join(SHOTS, `${device}-${name}.png`) });
+  process.stdout.write(`  ${device}: ${name}\n`);
 };
 
 const signUp = async (page: Page, email: string): Promise<void> => {
@@ -186,6 +187,11 @@ const openContext = async (
     context.setDefaultTimeout(LIVE ? 60_000 : 12_000);
     const page = await context.newPage();
     const problems: string[] = [];
+    page.on('console', (message) => {
+      if (message.type() === 'error') {
+        process.stdout.write(`  ! ${message.text()}\n`);
+      }
+    });
     page.on('pageerror', (error) => problems.push(error.message));
     try {
       await run(page);
@@ -213,10 +219,10 @@ const onDesk = async (page: Page): Promise<void> => {
   await signUp(page, `desk-${Date.now()}@example.com`);
   await onboard(page);
   await page.getByRole('article').first().getByRole('heading', { level: 2 }).waitFor({ timeout: 90_000 });
-  await shoot(page, 'desk-home');
+  await shoot(page, 'home');
   await page.getByRole('article').first().getByRole('link').click();
   await page.getByRole('heading', { name: 'Weather' }).waitFor({ timeout: 60_000 });
-  await shoot(page, 'desk-planner');
+  await shoot(page, 'planner');
 };
 
 const data = await mkdtemp(path.join(tmpdir(), 'odo-e2e-'));
@@ -234,12 +240,21 @@ const servers = [
   start('pnpm', ['exec', 'vp', 'preview'], 'apps/web', {}),
 ];
 
+for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+  process.once(signal, () => {
+    for (const server of servers) {
+      stop(server);
+    }
+    process.exit(1);
+  });
+}
+
 try {
   await Promise.all([waitFor(`${API}/api/health`), waitFor(WEB)]);
-  process.stdout.write('On a phone\n');
-  await openContext(devices['iPhone 15'] ?? {}, onPhone);
-  process.stdout.write('On a desk\n');
-  await openContext({ deviceScaleFactor: 2, viewport: { height: 900, width: 1440 } }, onDesk);
+  await Promise.all([
+    openContext(devices['iPhone 15'] ?? {}, onPhone),
+    openContext({ deviceScaleFactor: 2, viewport: { height: 900, width: 1440 } }, onDesk),
+  ]);
   process.stdout.write('Everything works.\n');
 } finally {
   for (const server of servers) {

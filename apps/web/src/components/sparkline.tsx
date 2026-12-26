@@ -18,8 +18,8 @@ export const Sparkline = ({ heights, min, max, color }: SparklineProps): JSX.Ele
     return `${x.toFixed(2)},${(36 - ((height - min) / span) * 32).toFixed(2)}`;
   });
   return (
-    <div className="relative h-16">
-      <svg viewBox="0 0 100 40" preserveAspectRatio="none" className="absolute inset-0 size-full" aria-hidden>
+    <div className="flex h-16 gap-2">
+      <svg viewBox="0 0 100 40" preserveAspectRatio="none" className="h-full min-w-0 flex-1" aria-hidden>
         {[4, 20, 36].map((y) => (
           <line
             key={y}
@@ -43,12 +43,10 @@ export const Sparkline = ({ heights, min, max, color }: SparklineProps): JSX.Ele
           vectorEffect="non-scaling-stroke"
         />
       </svg>
-      <span className="numbers absolute top-0 right-0 bg-white/85 px-1 text-[11px] text-muted">
-        {formatMetres(max)}
-      </span>
-      <span className="numbers absolute right-0 bottom-0 bg-white/85 px-1 text-[11px] text-muted">
-        {formatMetres(min)}
-      </span>
+      <div className="numbers flex flex-col justify-between text-right text-[11px] text-muted">
+        <span>{formatMetres(max)}</span>
+        <span>{formatMetres(min)}</span>
+      </div>
     </div>
   );
 };

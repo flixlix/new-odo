@@ -139,7 +139,7 @@ const PhoneLayout = ({ route, source, view, startTime, onStartTime }: LayoutProp
           className={content}
         />
       ) : (
-        <div className={`overflow-y-auto overscroll-contain ${content}`}>
+        <div className={`relative overflow-y-auto overscroll-contain ${content}`}>
           <Stats route={route} />
           <Elevation
             route={route}
@@ -185,7 +185,7 @@ const DeskLayout = ({ route, source, startTime, onStartTime }: LayoutProps): JSX
             </div>
           ) : null}
         </div>
-        <div className="max-h-[55%] overflow-y-auto px-6 [&>section]:border-t-0">
+        <div className="relative max-h-[55%] overflow-y-auto px-6 [&>section]:border-t-0">
           <Elevation
             route={route}
             cursor={focus.cursor}
@@ -194,7 +194,7 @@ const DeskLayout = ({ route, source, startTime, onStartTime }: LayoutProps): JSX
           />
         </div>
       </div>
-      <div className="min-h-0 overflow-y-auto border-l border-line px-6 pb-10 [&>section:first-child]:border-t-0">
+      <div className="relative min-h-0 overflow-y-auto border-l border-line px-6 pb-10 [&>section:first-child]:border-t-0">
         <TerrainTypes route={route} />
         <RoadTypes route={route} />
         <ConditionParts conditions={conditions} problem={error} onStretch={focus.setStretch} />

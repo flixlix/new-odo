@@ -25,7 +25,8 @@ export const formatRange = (from: number, to: number): string =>
 
 export const formatMetres = (metres: number): string => `${Math.round(metres)} m`;
 
-export const formatPercent = (share: number): string => `${Math.round(share * 100)} %`;
+export const formatPercent = (share: number): string =>
+  share > 0 && share < 0.01 ? '<1 %' : `${Math.round(share * 100)} %`;
 
 export const formatClock = (time: string): string => {
   const date = new Date(time);

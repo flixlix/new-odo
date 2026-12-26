@@ -179,7 +179,7 @@ export const Preview = ({
     <section
       ref={scroller}
       aria-label="Preview"
-      className={`overflow-y-auto overscroll-contain ${className}`}
+      className={`relative overflow-y-auto overscroll-contain ${className}`}
     >
       <h2 className="mb-5 text-[26px] leading-none font-bold">Preview</h2>
       <ol className="border-l-[3px] border-primary/25 pb-[30dvh]">

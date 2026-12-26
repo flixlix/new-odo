@@ -7,6 +7,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 export const useVisible = (
   count: number,
   rootMargin: string,
+  /** Where everything is visible at once, scrolling says nothing about attention. */
+  enabled = true,
 ): {
   readonly scroller: React.RefObject<HTMLElement | null>;
   readonly visible: number;
@@ -26,7 +28,7 @@ export const useVisible = (
   }, []);
   useEffect(() => {
     const root = scroller.current;
-    if (root === null || count === 0) {
+    if (root === null || count === 0 || !enabled) {
       return;
     }
     const observer = new IntersectionObserver(read, { root, rootMargin, threshold: [0, 0.6] });
@@ -36,6 +38,6 @@ export const useVisible = (
     return () => {
       observer.disconnect();
     };
-  }, [count, read, rootMargin]);
+  }, [count, enabled, read, rootMargin]);
   return { scroller, setVisible, visible };
 };

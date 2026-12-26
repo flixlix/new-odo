@@ -39,7 +39,7 @@ export const Weather = ({ conditions }: { readonly conditions: Conditions }): JS
     }
   >
     {conditions.forecast === null ? null : (
-      <ul className="no-scrollbar flex overflow-x-auto overscroll-x-contain rounded-2xl border border-line">
+      <ul className="no-scrollbar relative flex overflow-x-auto overscroll-x-contain rounded-2xl border border-line">
         {conditions.forecast.tiles.map((tile, index) => (
           <Tile key={`${tile.type}-${tile.time}`} tile={tile} tinted={index % 2 === 0} />
         ))}

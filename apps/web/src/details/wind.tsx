@@ -15,7 +15,7 @@ const VIEWS = [
 ] as const;
 
 const Directions = ({ hours }: { readonly hours: readonly WindHour[] }): JSX.Element => (
-  <ul className="no-scrollbar flex overflow-x-auto overscroll-x-contain rounded-2xl border border-line">
+  <ul className="no-scrollbar relative flex overflow-x-auto overscroll-x-contain rounded-2xl border border-line">
     {hours.map((hour, index) => (
       <li
         key={hour.time}

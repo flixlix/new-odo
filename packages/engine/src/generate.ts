@@ -1,7 +1,7 @@
 import type { Direction, LatLon, Place, RideWishes, Stop, TrackPoint } from '@odo/contract';
 
 import type { RiderModel } from './effort.ts';
-import { distanceForDuration } from './effort.ts';
+import { distanceForDuration, estimateDuration } from './effort.ts';
 import { ascentAndDescent, sampleElevation } from './elevation.ts';
 import {
   bearingBetween,
@@ -139,7 +139,19 @@ const waypointsOf = (start: LatLon, candidate: Candidate): LatLon[] =>
     ? loopWaypoints(start, candidate.bearing, candidate.distance, candidate.clockwise, candidate.squash)
     : stopWaypoints(start, candidate.stop, candidate.distance, candidate.clockwise);
 
-export const scoreLine = (line: Line, request: GenerateRequest, target: number): number => {
+/**
+ * How long the ride is compared to what was asked, where 1 is exactly right.
+ * Hills are only known once there is a route, so time is measured on the route itself.
+ */
+export const fitOf = (line: Line, { wishes, rider }: GenerateRequest): number => {
+  if (wishes.length.by === 'distance') {
+    return trackLength(line.track) / (wishes.length.km * 1000);
+  }
+  const { ascent } = ascentAndDescent(sampleElevation(line.track));
+  return estimateDuration(rider, terrainSpans(line), ascent) / (wishes.length.minutes * 60);
+};
+
+export const scoreLine = (line: Line, request: GenerateRequest): number => {
   const distance = trackLength(line.track);
   const { wishes, rider } = request;
   const { ascent } = ascentAndDescent(sampleElevation(line.track));
@@ -159,7 +171,7 @@ export const scoreLine = (line: Line, request: GenerateRequest, target: number):
     wishes.surface === 'mixed' ? Math.abs(paved - pavedTarget) * 0.6 : Math.abs(paved - pavedTarget);
   const carPenalty = cars * ((wishes.quiet ? 2 : 0.8) - rider.calibration.trafficTolerance);
   return (
-    (Math.abs(distance - target) / target) * 3 +
+    Math.abs(fitOf(line, request) - 1) * 5 +
     climbPenalty +
     surfacePenalty +
     carPenalty +
@@ -232,9 +244,7 @@ export const generateLoop = async (
   const ride = async (candidate: Candidate): Promise<Loop | null> => {
     const raw = await engine({ avoid: null, waypoints: waypointsOf(start, candidate), wishes });
     const line = toLine(removeSpurs(raw, candidate.stop));
-    return usable(line, target)
-      ? { ...line, score: scoreLine(line, request, target), stop: candidate.stop }
-      : null;
+    return usable(line, target) ? { ...line, score: scoreLine(line, request), stop: candidate.stop } : null;
   };
   const attempts = async (
     candidates: readonly Candidate[],
@@ -260,16 +270,16 @@ export const generateLoop = async (
     throw error;
   });
 
-  for (let round = 0; round < 2; round += 1) {
+  for (let round = 0; round < 3; round += 1) {
     const [best] = found.toSorted((a, b) => a.loop.score - b.loop.score);
     if (best === undefined) {
       break;
     }
-    const actual = trackLength(best.loop.track);
-    if (Math.abs(actual - target) / target < 0.08) {
+    const fit = fitOf(best.loop, request);
+    if (Math.abs(fit - 1) < 0.08) {
       break;
     }
-    const resized = best.candidate.distance * Math.max(0.5, Math.min(1.8, target / actual));
+    const resized = best.candidate.distance * Math.max(0.5, Math.min(1.8, 1 / fit));
     const candidate: Candidate = { ...best.candidate, distance: resized };
     // Each round resizes what the last one found, so they cannot run side by side.
     // oxlint-disable-next-line no-await-in-loop

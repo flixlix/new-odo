@@ -198,7 +198,7 @@ export const RouteMap = ({
 
   return (
     <div className={`relative overflow-hidden ${className}`} style={{ background: colors.mapLand }}>
-      <section ref={container} className="absolute inset-0" aria-label={label} />
+      <section ref={container} className="size-full" aria-label={label} />
     </div>
   );
 };
