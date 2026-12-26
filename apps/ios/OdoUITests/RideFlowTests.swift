@@ -40,7 +40,8 @@ nonisolated final class RideFlowTests: XCTestCase {
         for _ in 0..<5 {
             if let later = [app, springboard].map({ $0.buttons["Not Now"] }).first(where: { $0.waitForExistence(timeout: 1) }) {
                 later.tap()
-                break
+                // A tap while the sheet still moves in does nothing.
+                if later.waitForNonExistence(timeout: 2) { break }
             }
         }
         shoot("02-onboarding")
