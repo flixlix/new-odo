@@ -1,5 +1,8 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { Line2 } from 'three/addons/lines/Line2.js';
+import { LineGeometry } from 'three/addons/lines/LineGeometry.js';
+import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 
 import { drawLand, flat, metresBetween, places } from './geo.ts';
 import type { Palette } from './geo.ts';
@@ -129,18 +132,6 @@ export const createScene = (host: HTMLElement, onLabels: (labels: Label[]) => vo
     const [x, z] = toWorld(s.lon, s.lat);
     return new THREE.Vector3(x, up(heightAt(s.lon, s.lat)) + 0.06, z);
   };
-  const strip = (quads: [THREE.Vector3, THREE.Vector3, THREE.Vector3, THREE.Vector3, string][]): THREE.BufferGeometry => {
-    const position: number[] = []; const colors: number[] = []; const color = new THREE.Color();
-    for (const [a, b, c, d, hex] of quads) {
-      color.set(hex);
-      for (const p of [a, b, c, a, c, d]) { position.push(p.x, p.y, p.z); colors.push(color.r, color.g, color.b); }
-    }
-    const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
-    geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-    return geometry;
-  };
-
   const resize = (): void => {
     const w = host.clientWidth; const h = host.clientHeight;
     if (w === 0 || h === 0) return;
@@ -189,12 +180,9 @@ export const createScene = (host: HTMLElement, onLabels: (labels: Label[]) => vo
       scene.remove(group);
       group.traverse((o) => { if (o instanceof THREE.Mesh) o.geometry.dispose(); });
       group = new THREE.Group();
-      const flatQuads: Parameters<typeof strip>[0] = [];
       const position: number[] = []; const colors: number[] = []; const base: number[] = []; const color = new THREE.Color();
       for (let i = 0; i < s.length - 1; i += 1) {
         const a = p[i]!; const b = p[i + 1]!;
-        const side = new THREE.Vector3(a.z - b.z, 0, b.x - a.x).normalize().multiplyScalar(0.055);
-        flatQuads.push([a.clone().add(side), b.clone().add(side), b.clone().sub(side), a.clone().sub(side), '#f4fbf7']);
         const one = wall(s[i]!); const two = wall(s[i + 1]!);
         if (one.height > 0) {
           color.set(one.color);
@@ -203,8 +191,10 @@ export const createScene = (host: HTMLElement, onLabels: (labels: Label[]) => vo
           for (const [v, lift] of quad) { position.push(v.x, v.y, v.z); base.push(lift); colors.push(color.r, color.g, color.b); }
         }
       }
-      const path = new THREE.Mesh(strip(flatQuads), new THREE.MeshBasicMaterial({ polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -60, side: THREE.DoubleSide, vertexColors: true }));
-      const ghost = new THREE.Mesh(path.geometry, new THREE.MeshBasicMaterial({ color: '#f4fbf7', depthTest: false, opacity: 0.22, side: THREE.DoubleSide, transparent: true }));
+      // A line that faces the camera keeps clean edges where the slope would cut into a flat ribbon.
+      const course = new LineGeometry().setPositions(p.flatMap((v) => [v.x, v.y, v.z]));
+      const path = new Line2(course, new LineMaterial({ color: '#f4fbf7', linewidth: 4, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -60 }));
+      const ghost = new Line2(course, new LineMaterial({ color: '#f4fbf7', depthTest: false, linewidth: 4, opacity: 0.22, transparent: true }));
       const geometry = new THREE.BufferGeometry();
       geometry.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
       geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
