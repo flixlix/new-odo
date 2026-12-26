@@ -1,0 +1,43 @@
+import { z } from 'zod';
+
+import type { LatLon, Place } from './geo.ts';
+
+/** What the place search service Photon answers, as far as odo reads it. */
+export const PhotonAnswer = z.object({
+  features: z.array(
+    z.object({
+      geometry: z.object({ coordinates: z.tuple([z.number(), z.number()]) }),
+      properties: z.object({
+        name: z.string().optional(),
+        street: z.string().optional(),
+        housenumber: z.string().optional(),
+        city: z.string().optional(),
+        county: z.string().optional(),
+        country: z.string().optional(),
+      }),
+    }),
+  ),
+});
+type Feature = z.infer<typeof PhotonAnswer>['features'][number];
+
+const toPlace = ({ geometry, properties }: Feature): Place => {
+  const { name, street, housenumber, city, county, country } = properties;
+  const address = street === undefined ? undefined : [street, housenumber].filter(Boolean).join(' ');
+  const parts = [name ?? address, name === undefined ? undefined : address, city ?? county, country];
+  const label = [...new Set(parts.filter((part) => part !== undefined && part !== ''))].join(', ');
+  const [lon, lat] = geometry.coordinates;
+  return { label: label === '' ? 'Unnamed place' : label.slice(0, 200), lat, lon };
+};
+
+/** The question to Photon for places that match a text, those close to `near` first. */
+export const photonSearch = (base: string, text: string, near: LatLon | null): URL => {
+  const url = new URL('/api', base);
+  url.search = new URLSearchParams({
+    limit: '6',
+    q: text,
+    ...(near === null ? {} : { lat: near.lat.toFixed(2), lon: near.lon.toFixed(2) }),
+  }).toString();
+  return url;
+};
+
+export const placesFrom = ({ features }: z.infer<typeof PhotonAnswer>): Place[] => features.map(toPlace);

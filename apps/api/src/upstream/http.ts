@@ -8,10 +8,22 @@ export class UpstreamError extends Error {
   public readonly status: number | null;
 
   public constructor(service: string, status: number | null, detail: string) {
-    super(`${service}: ${status === null ? '' : `${status} `}${detail.slice(0, 200)}`);
+    super(`${service}: ${status === null ? '' : `${status} `}${detail.slice(0, 400)}`);
     this.status = status;
   }
 }
+
+/** Node says only "fetch failed". Why it failed, such as a refused connection, is in the causes below. */
+const reasonOf = (error: unknown): string => {
+  if (!(error instanceof Error)) {
+    return String(error);
+  }
+  const code = 'code' in error && typeof error.code === 'string' ? ` (${error.code})` : '';
+  const below: readonly unknown[] = error instanceof AggregateError ? error.errors : [error.cause];
+  return [`${String(error)}${code}`, ...below.filter((cause) => cause !== undefined).map(reasonOf)].join(
+    ' < ',
+  );
+};
 
 export type Client = {
   readonly get: <Schema extends z.ZodType>(
@@ -76,7 +88,7 @@ export const createClient = ({ service, fetch, timeout, parallel }: ClientOption
         headers: { accept: 'application/json', 'user-agent': 'odo-route-planner/0.1' },
         signal: AbortSignal.timeout(timeout),
       }).catch((error: unknown) => {
-        throw new UpstreamError(service, null, String(error));
+        throw new UpstreamError(service, null, reasonOf(error));
       });
       const text = await response.text();
       if (!response.ok) {

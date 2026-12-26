@@ -97,6 +97,11 @@ const onboard = async (page: Page): Promise<void> => {
   await next.click();
   await page.getByText('Traffic').click();
   await next.click();
+  await page.getByRole('searchbox').fill('Stockach');
+  await page
+    .getByRole('button', { name: /Stockach/u })
+    .first()
+    .waitFor();
   await page.getByRole('button', { name: 'Use my location' }).click();
   await page.getByText('Home', { exact: true }).waitFor();
   await shoot(page, 'onboarding-summary');
@@ -198,6 +203,12 @@ const openContext = async (
       timezoneId: 'Europe/Berlin',
     });
     context.setDefaultTimeout(LIVE ? 60_000 : 12_000);
+    if (!LIVE) {
+      await context.route('https://photon.komoot.io/**', async (route) => {
+        const { pathname, search } = new URL(route.request().url());
+        await route.fulfill({ response: await context.request.get(`${FAKE}${pathname}${search}`) });
+      });
+    }
     const page = await context.newPage();
     const problems: string[] = [];
     page.on('console', (message) => {
