@@ -16,7 +16,6 @@ type RideGraphProps = {
   readonly shown: Stretch;
   readonly ground: string;
   readonly areas: readonly Area[];
-  readonly topic: string;
   readonly ticks: number;
   readonly cursor: number | null;
   readonly playing: boolean;
@@ -41,7 +40,6 @@ export const RideGraph = ({
   shown,
   ground,
   areas,
-  topic,
   ticks,
   cursor,
   playing,
@@ -65,14 +63,7 @@ export const RideGraph = ({
         onTouch={onTouch}
         className={className}
       >
-        <ProfileChart
-          samples={samples}
-          scale={scale}
-          shown={shown}
-          ground={ground}
-          areas={areas}
-          topic={topic}
-        />
+        <ProfileChart samples={samples} scale={scale} shown={shown} ground={ground} areas={areas} />
         {marked ? (
           <>
             <span

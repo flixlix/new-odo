@@ -9,6 +9,8 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { useEffect, useRef, useState } from 'react';
 import type { JSX } from 'react';
 
+import { abrupt, calm } from '#web/lib/motion.ts';
+
 setWorkerUrl(workerUrl);
 
 export type MapLine = {
@@ -43,7 +45,10 @@ type RouteMapProps = {
   readonly frame: readonly TrackPoint[] | null;
   readonly center: LatLon;
   readonly padding?: Padding;
+  /** Gets to the next frame sooner, for maps that change often. */
+  readonly brisk?: boolean;
   readonly interactive?: boolean;
+  /** Where the rider is. The map draws them, and stays with them. */
   readonly follow?: LatLon | null;
   /** The point being looked at. */
   readonly cursor?: LatLon | null;
@@ -67,6 +72,11 @@ const NO_PADDING: Padding = { bottom: 36, left: 36, right: 36, top: 36 };
 const CHASE_ZOOM = Math.log2(2.2);
 /** The share of the way to its goal that the camera covers in a frame. */
 const CHASE_PACE = 0.08;
+/** Milliseconds between two positions of the rider, within reason. */
+const STRIDE = { max: 1200, min: 250 };
+/** The same curve as `--ease-swift`. */
+const swift = (share: number): number => 1 - (1 - share) ** 5;
+const evenly = (share: number): number => share;
 /** Pixels between the mouse and the route within which it counts as pointed at. */
 const REACH = 16;
 const FADE = 0.38;
@@ -139,8 +149,6 @@ const createMarker = ({ kind, label, offset = [0, 0] }: MapMarker): Marker => {
   return new Marker({ element });
 };
 
-const calm = (): boolean => globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
 /** A dot that moves with the cursor, and with it the map if it should. */
 const useCursor = (
   map: MapLibre | null,
@@ -172,6 +180,46 @@ const useCursor = (
       });
     }
   }, [map, cursor, chased]);
+};
+
+/** The rider and the map move as one, at an even pace, for as long as it takes until the next position. */
+const useRider = (map: MapLibre | null, follow: LatLon | null): void => {
+  const rider = useRef<Marker>(null);
+  const seen = useRef(0);
+  useEffect(() => {
+    if (map === null || follow === null) {
+      rider.current?.remove();
+      rider.current = null;
+      return;
+    }
+    const zoom = Math.max(map.getZoom(), 15.5);
+    const now = performance.now();
+    const since = now - seen.current;
+    seen.current = now;
+    const dot = rider.current;
+    if (dot === null) {
+      rider.current = createMarker({ ...follow, key: 'rider', kind: 'rider', label: 'You' })
+        .setLngLat(follow)
+        .addTo(map);
+      map.easeTo({ center: follow, duration: calm() ? 0 : 600, zoom });
+      return;
+    }
+    const duration = calm() ? 0 : Math.max(STRIDE.min, Math.min(STRIDE.max, since));
+    map.easeTo({ center: follow, duration, easing: evenly, zoom });
+    const from = dot.getLngLat();
+    let frame = 0;
+    const step = (): void => {
+      const share = duration === 0 ? 1 : Math.min(1, (performance.now() - now) / duration);
+      dot.setLngLat([from.lng + (follow.lon - from.lng) * share, from.lat + (follow.lat - from.lat) * share]);
+      if (share < 1) {
+        frame = requestAnimationFrame(step);
+      }
+    };
+    step();
+    return () => {
+      cancelAnimationFrame(frame);
+    };
+  }, [map, follow]);
 };
 
 /** Tells where along the way the mouse is. Fingers have the graph for that. */
@@ -268,6 +316,7 @@ export const RouteMap = ({
   frame,
   center,
   padding = NO_PADDING,
+  brisk = false,
   interactive = true,
   follow = null,
   cursor = null,
@@ -311,18 +360,16 @@ export const RouteMap = ({
       // The box may just have changed with what it shows, and the map only notices later.
       map.resize();
       map.fitBounds(bounds(frame), {
-        duration: calm() ? 0 : 700,
+        ...(brisk ? { duration: 350, easing: swift } : { duration: 700 }),
+        ...(abrupt() ? { duration: 0 } : {}),
         maxZoom: 15,
         padding: { bottom, left, right, top },
       });
     }
-  }, [map, frame, chase, top, bottom, left, right]);
+  }, [map, frame, chase, brisk, top, bottom, left, right]);
 
-  useEffect(() => {
-    if (map !== null && follow !== null) {
-      map.easeTo({ center: follow, duration: calm() ? 0 : 600, zoom: Math.max(map.getZoom(), 15.5) });
-    }
-  }, [map, follow]);
+  // After the frame, so that the rider wins where both would move the map.
+  useRider(map, follow);
 
   return (
     <div className={`relative overflow-hidden ${className}`} style={{ background: colors.mapLand }}>

@@ -1,6 +1,8 @@
 import { useRef } from 'react';
 import type { RefObject } from 'react';
 
+import { scrolling } from '#web/lib/motion.ts';
+
 import type { Lens } from './lens.ts';
 
 /** Pixels below the top of the page at which a part counts as being read. */
@@ -33,7 +35,7 @@ export const useReading = (read: (lens: Lens) => void): Reading => {
     hush();
     const part = partOf(lens);
     wanted.current = part === null ? lens : null;
-    part?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    part?.scrollIntoView({ behavior: scrolling(), block: 'start' });
   };
   return {
     hush,

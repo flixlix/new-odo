@@ -33,7 +33,7 @@ export const Composition = ({
           <button
             type="button"
             aria-pressed={focus.lens === lens && focus.kind === kind}
-            className="press flex min-h-11 w-full items-center gap-3 rounded-2xl px-3 text-left transition-colors duration-150 aria-pressed:bg-tint"
+            className="press flex min-h-11 w-full items-center gap-3 rounded-2xl px-3 text-left aria-pressed:bg-tint"
             onClick={() => {
               focus.toggleKind(lens, kind);
             }}

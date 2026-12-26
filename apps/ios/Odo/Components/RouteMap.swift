@@ -1,5 +1,6 @@
 import MapLibre
 import OdoKit
+import QuartzCore
 import SwiftUI
 
 /// One line of a route. Later lines lie on top of earlier ones.
@@ -72,26 +73,76 @@ struct RouteMap: UIViewRepresentable {
 
     static func dismantleUIView(_ map: OdoMapView, coordinator: Coordinator) {
         map.delegate = nil
+        coordinator.halt()
     }
 
     final class Coordinator: NSObject, @MainActor MLNMapViewDelegate {
+        private static let rider = "rider"
+
         private var shown: RouteMap?
         private var annotations: [String: MarkerAnnotation] = [:]
         private var routes: MLNShapeSource?
         private var fade: MLNBackgroundStyleLayer?
+        private var glide: Glide?
+        private var link: CADisplayLink?
+        private var fixed: CFTimeInterval = 0
 
         func update(_ map: OdoMapView, to next: RouteMap) {
             let before = shown
             shown = next
             if before?.lines != next.lines { draw() }
+            let rider = annotations[Self.rider]?.coordinate
             if before?.markers != next.markers { place(next.markers, on: map) }
             if before?.faded != next.faded { pale() }
             if next.chase != nil {
                 chase(map)
+            } else if let follow = next.follow, let last = before?.follow, let rider, before?.padding == next.padding,
+                !UIAccessibility.isReduceMotionEnabled {
+                if follow != last { ride(map, from: rider, to: follow.coordinate) }
             } else if before?.frame != next.frame || before?.padding != next.padding || before?.follow != next.follow
                 || before?.chase != nil {
                 moveCamera(map, animated: before != nil && !UIAccessibility.isReduceMotionEnabled)
             }
+        }
+
+        /// The rider and the map move as one, at an even pace, for as long as it takes until the next position.
+        private func ride(_ map: OdoMapView, from rider: CLLocationCoordinate2D, to goal: CLLocationCoordinate2D) {
+            let now = CACurrentMediaTime()
+            glide = Glide(
+                map: map, began: now, duration: min(max(now - fixed, 0.25), 1.2),
+                rider: rider, center: map.centerCoordinate, zoom: map.zoomLevel, goal: goal
+            )
+            fixed = now
+            // Placed at the goal just now, but it has yet to get there.
+            annotations[Self.rider]?.coordinate = rider
+            guard link == nil else { return }
+            let link = CADisplayLink(target: self, selector: #selector(step))
+            link.add(to: .main, forMode: .common)
+            self.link = link
+        }
+
+        @objc private func step(_ link: CADisplayLink) {
+            guard let glide, let map = glide.map else { return halt() }
+            let share = min(1, max(0, (link.timestamp - glide.began) / glide.duration))
+            annotations[Self.rider]?.coordinate = glide.rider.toward(glide.goal, share)
+            // A finger on the map looks around, until the next position brings the map back.
+            if map.gestureRecognizers?.contains(where: { $0.state == .began || $0.state == .changed }) == true {
+                self.glide?.held = true
+            }
+            if self.glide?.held == false {
+                map.setCenter(
+                    glide.center.toward(glide.goal, share),
+                    zoomLevel: glide.zoom + (max(glide.zoom, 15.5) - glide.zoom) * share,
+                    animated: false
+                )
+            }
+            if share == 1 { halt() }
+        }
+
+        /// A display link keeps its target alive, so it has to end with the map.
+        func halt() {
+            link?.invalidate()
+            (link, glide) = (nil, nil)
         }
 
         func moveCamera(_ map: OdoMapView, animated: Bool) {
@@ -215,6 +266,27 @@ final class OdoMapView: MLNMapView {
             size = bounds.size
             onResize?()
         }
+    }
+}
+
+/// The way of the rider from one position to the next.
+private struct Glide {
+    weak var map: OdoMapView?
+    let began: CFTimeInterval
+    let duration: CFTimeInterval
+    let rider: CLLocationCoordinate2D
+    let center: CLLocationCoordinate2D
+    let zoom: Double
+    let goal: CLLocationCoordinate2D
+    var held = false
+}
+
+private extension CLLocationCoordinate2D {
+    func toward(_ goal: CLLocationCoordinate2D, _ share: Double) -> CLLocationCoordinate2D {
+        CLLocationCoordinate2D(
+            latitude: latitude + (goal.latitude - latitude) * share,
+            longitude: longitude + (goal.longitude - longitude) * share
+        )
     }
 }
 

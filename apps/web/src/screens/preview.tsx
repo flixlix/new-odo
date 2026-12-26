@@ -9,6 +9,7 @@ import { KIND_LABEL } from '#web/details/look.ts';
 import type { Focus } from '#web/details/use-focus.ts';
 import { clip } from '#web/lib/along.ts';
 import { formatClock, formatDistance, formatMark, formatMetres, formatPercent } from '#web/lib/format.ts';
+import { scrolling } from '#web/lib/motion.ts';
 import { photosQuery } from '#web/lib/queries.ts';
 import type { RouteSource } from '#web/lib/queries.ts';
 
@@ -214,7 +215,7 @@ export const PreviewCards = (props: PreviewProps): JSX.Element => {
     const list = cards.current;
     const card = list?.children.item(section);
     if (list !== null && card instanceof HTMLElement && !swiped.current) {
-      list.scrollTo({ behavior: 'smooth', left: card.offsetLeft - 20 });
+      list.scrollTo({ behavior: scrolling(), left: card.offsetLeft - 20 });
     }
     swiped.current = false;
   }, [section]);
@@ -270,7 +271,7 @@ export const PreviewList = ({
   const { focus, onStop } = props;
   const list = useRef<HTMLOListElement>(null);
   useEffect(() => {
-    list.current?.children.item(focus.section)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    list.current?.children.item(focus.section)?.scrollIntoView({ behavior: scrolling(), block: 'nearest' });
   }, [focus.section]);
   return (
     <section aria-label="Preview" className={`relative overflow-y-auto overscroll-contain px-5 ${className}`}>

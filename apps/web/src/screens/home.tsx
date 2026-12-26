@@ -4,7 +4,7 @@ import { useQueries, useQuery } from '@tanstack/react-query';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { LocateFixed, Plus, UserRound } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import type { JSX } from 'react';
 
 import { RoundButton } from '#web/components/controls.tsx';
@@ -20,6 +20,8 @@ import { CustomRide } from './custom-ride.tsx';
 import { StartSheet } from './start-sheet.tsx';
 import { Frame, TileBody } from './tile.tsx';
 
+/** Milliseconds that a mouse has to rest on a ride. One that passes by should not move the map. */
+const REST = 120;
 const LAKE_CONSTANCE: LatLon = { lat: 47.85, lon: 9.01 };
 
 const inOrder = (profiles: RouteProfile[]): RouteProfile[] => {
@@ -58,6 +60,25 @@ const useSuggestions = (
   });
 };
 
+/** Tells which ride a mouse has settled on. */
+const useResting = (
+  onRest: (index: number) => void,
+): { readonly rest: (index: number) => void; readonly leave: () => void } => {
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const leave = (): void => {
+    clearTimeout(timer.current);
+  };
+  return {
+    leave,
+    rest: (index) => {
+      leave();
+      timer.current = setTimeout(() => {
+        onRest(index);
+      }, REST);
+    },
+  };
+};
+
 /** Odo opens on the ride that fits the moment, and every swipe is another idea. */
 export const Home = (): JSX.Element => {
   const { data: rider } = useQuery(riderQuery);
@@ -67,6 +88,7 @@ export const Home = (): JSX.Element => {
   // The order suits the moment the app was opened, and stays put while it is open.
   const { data: profiles = [] } = useQuery({ ...profilesQuery, select: inOrder });
   const { scroller, visible, setVisible } = useVisible(profiles.length, '0px', !desk);
+  const { rest, leave } = useResting(setVisible);
 
   const suggestions = useSuggestions(profiles, visible, start, desk);
   const route = suggestions[visible]?.data;
@@ -96,6 +118,7 @@ export const Home = (): JSX.Element => {
         frame={route?.track ?? null}
         center={start ?? LAKE_CONSTANCE}
         padding={padding}
+        brisk
         creditsLift={desk ? 0 : 265}
       />
       <Link
@@ -140,9 +163,10 @@ export const Home = (): JSX.Element => {
               className="w-[calc(100%-28px)] max-w-[420px] shrink-0 snap-center lg:w-full"
               onPointerEnter={() => {
                 if (desk) {
-                  setVisible(index);
+                  rest(index);
                 }
               }}
+              onPointerLeave={leave}
               onFocus={() => {
                 setVisible(index);
               }}

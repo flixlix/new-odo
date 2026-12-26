@@ -65,10 +65,21 @@
 }
 
 @utility press {
-  transition: transform 140ms var(--ease-swift);
+  /* The colours belong here, because a second transition on the element would replace this one. */
+  transition:
+    transform 140ms var(--ease-swift),
+    opacity 140ms ease,
+    color 150ms ease,
+    background-color 150ms ease;
 
   &:active:not(:disabled) {
-    transform: scale(0.96);
+    @media (prefers-reduced-motion: no-preference) {
+      transform: scale(0.97);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      opacity: 0.75;
+    }
   }
 }
 
@@ -122,16 +133,33 @@
   }
 }
 
-/* Slow instead of still, so it remains clear that odo is at work. */
+/* Slow instead of still, so it remains clear that odo is at work. Words fade in without moving. */
 @media (prefers-reduced-motion: reduce) {
   .loop-trail,
   .loop-rider {
-    animation-duration: 12s !important;
+    animation-duration: 12s;
+  }
+
+  .phrase {
+    animation-name: appear;
+  }
+
+  .animate-spin {
+    animation-duration: 3s;
   }
 }
 
-/* Sheets: from the bottom on a phone, in the middle on a desk. */
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Sheets: from the bottom on a phone, in the middle on a desk. They leave sooner than they arrive. */
 dialog.sheet {
+  --away: translateY(100%);
+  --leave: 220ms;
+  --arrive: 320ms;
   position: fixed;
   inset: auto 0 0;
   width: 100%;
@@ -144,47 +172,68 @@ dialog.sheet {
   background: var(--color-canvas);
   color: var(--color-ink);
   padding: 12px 20px calc(20px + env(safe-area-inset-bottom, 0px));
-  transform: translateY(0);
-  transition:
-    transform 320ms var(--ease-swift),
-    opacity 200ms ease,
-    overlay 320ms allow-discrete,
-    display 320ms allow-discrete;
 
-  &:not([open]) {
-    transform: translateY(100%);
+  &,
+  &::backdrop {
+    transition:
+      transform var(--leave) var(--ease-swift),
+      opacity var(--leave) ease,
+      overlay var(--leave) allow-discrete,
+      display var(--leave) allow-discrete;
   }
 
-  @starting-style {
-    &[open] {
-      transform: translateY(100%);
-    }
+  &[open],
+  &[open]::backdrop {
+    transition-duration: var(--arrive);
   }
 
   &::backdrop {
     background: rgb(26 26 26 / 0.32);
   }
+
+  &:not([open]) {
+    transform: var(--away);
+    opacity: var(--faint, 1);
+    pointer-events: none;
+  }
+
+  &:not([open])::backdrop {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  @starting-style {
+    &[open] {
+      transform: var(--away);
+      opacity: var(--faint, 1);
+    }
+
+    &[open]::backdrop {
+      opacity: 0;
+    }
+  }
 }
 
 @media (min-width: 720px) {
   dialog.sheet {
+    --away: scale(0.97);
+    --faint: 0;
+    --leave: 160ms;
+    --arrive: 240ms;
     inset: 0;
     width: 480px;
     height: fit-content;
     margin: auto;
     border-radius: 28px;
+  }
+}
 
-    &:not([open]) {
-      opacity: 0;
-      transform: scale(0.97);
-    }
-
-    @starting-style {
-      &[open] {
-        opacity: 0;
-        transform: scale(0.97);
-      }
-    }
+@media (prefers-reduced-motion: reduce) {
+  dialog.sheet {
+    --away: none;
+    --faint: 0;
+    --leave: 160ms;
+    --arrive: 200ms;
   }
 }
 
@@ -196,17 +245,6 @@ dialog.sheet {
 .maplibregl-ctrl-attrib.maplibregl-compact {
   background: rgb(249 255 254 / 0.85);
   font-size: 10px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after,
-  *::backdrop {
-    animation-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-    transition-duration: 0.01ms !important;
-  }
 }
 
 /* Only where there is room beside the content, so a phone does not even load it. */
