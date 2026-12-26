@@ -7,6 +7,7 @@ import { useState } from 'react';
 import type { JSX, ReactNode } from 'react';
 
 import { Button, Choices, Problem, Slider } from '#web/components/controls.tsx';
+import { MapBackdrop } from '#web/components/map-backdrop.tsx';
 import { request } from '#web/lib/api.ts';
 import { formatDuration } from '#web/lib/format.ts';
 import { AVOIDANCES, BIKES, LEVELS, PRIORITIES } from '#web/lib/options.ts';
@@ -220,6 +221,7 @@ export const Onboarding = (): JSX.Element => {
   const last = index === STEPS.length - 1;
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col px-6 pt-[calc(16px+env(safe-area-inset-top,0px))] md:min-h-0 md:pt-[max(16px,(100dvh-630px)*0.35)] pb-[calc(20px+env(safe-area-inset-bottom,0px))]">
+      <MapBackdrop />
       <div className="flex h-11 items-center gap-3">
         <button
           type="button"
