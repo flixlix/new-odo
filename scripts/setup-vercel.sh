@@ -16,12 +16,27 @@ neon me
 npx -y vercel@69 whoami
 existing="$(vercel env ls)"
 
-neon connection-string --project-id "$NEON_PROJECT" --pooled | tr -d '\n' | add DATABASE_URL --force
+# Neon takes a few seconds, and Vercel does not wait for a value that comes late. So ask first, then pass it on.
+database_url="$(neon connection-string --project-id "$NEON_PROJECT" --pooled | tr -d '[:space:]')"
+if [[ "$database_url" != postgres*://* ]]; then
+  echo 'Neon did not answer with a database address, so nothing was changed.' >&2
+  exit 1
+fi
+printf '%s' "$database_url" | add DATABASE_URL --force
+unset database_url
 
 if grep -q BETTER_AUTH_SECRET <<<"$existing"; then
   echo 'BETTER_AUTH_SECRET is already set. It stays, as a new one would sign everyone out.'
 else
   openssl rand -base64 32 | tr -d '\n' | add BETTER_AUTH_SECRET
 fi
+
+listed="$(vercel env ls)"
+for name in DATABASE_URL BETTER_AUTH_SECRET; do
+  if ! grep -q "$name" <<<"$listed"; then
+    echo "$name did not arrive at Vercel. Nothing else needs undoing, please tell Claude." >&2
+    exit 1
+  fi
+done
 
 echo 'Done. The next deployment uses them.'
