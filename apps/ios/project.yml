@@ -57,6 +57,7 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
+        NSLocalNetworkUsageDescription: odo talks to its server on your own network while it is being developed.
         NSLocationWhenInUseUsageDescription: odo starts rides where you are and shows the way while you ride.
   OdoUITests:
     type: bundle.ui-testing
