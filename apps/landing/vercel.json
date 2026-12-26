@@ -4,6 +4,7 @@
   "installCommand": "cd ../.. && pnpm install --frozen-lockfile",
   "buildCommand": "pnpm build",
   "outputDirectory": "dist",
+  "git": { "deploymentEnabled": { "flixlix/project-thread-qtd2ch": false } },
   "routes": [
     {
       "src": "/assets/.*",
