@@ -73,12 +73,12 @@ trusts the address it was asked at.
 
 - **Routes, surfaces and elevation**: [BRouter](https://brouter.de) on OpenStreetMap
 - **Weather and wind**: [Open-Meteo](https://open-meteo.com)
-- **Drinking water and other stops**: [Overpass](https://overpass-api.de)
-- **Places**: [Photon](https://photon.komoot.io)
+- **Drinking water and other stops**: Overpass, run by [Private.coffee](https://overpass.private.coffee)
+- **Places**: [Photon](https://photon.komoot.io), asked by the web app itself because it does not answer cloud servers
 - **Photos**: riders, and [Wikimedia Commons](https://commons.wikimedia.org) where there are none
 - **Map**: [OpenFreeMap](https://openfreemap.org)
 
-These are free public services with fair-use limits. Host BRouter yourself before many people use odo.
+These are free public services with fair-use limits. Host BRouter and Photon yourself before many people use odo.
 
 ## Known limits
 

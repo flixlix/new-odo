@@ -1,4 +1,4 @@
-import { Conditions, Photo, PlaceResults, Rider, Route, RouteProfile, RouteSummary } from '@odo/contract';
+import { Conditions, Photo, Rider, Route, RouteProfile, RouteSummary } from '@odo/contract';
 import type { GenerateInput, LatLon, RouteProfileInput, RouteUpdate } from '@odo/contract';
 import { QueryClient, queryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
 import type { UseMutationResult } from '@tanstack/react-query';
@@ -6,6 +6,7 @@ import { z } from 'zod';
 
 import { ApiFailureError, request } from './api.ts';
 import { toOffsetTime } from './format.ts';
+import { searchPlaces } from './places.ts';
 
 export const queryClient = new QueryClient({
   defaultOptions: {
@@ -86,14 +87,7 @@ export const suggestionQuery = (profileId: string, start: LatLon | null) =>
 export const placesQuery = (text: string, near: LatLon | null) =>
   queryOptions({
     enabled: text.trim().length > 2,
-    queryFn: async () => {
-      const values = new URLSearchParams({ q: text.trim() });
-      if (near !== null) {
-        values.set('lat', near.lat.toFixed(2));
-        values.set('lon', near.lon.toFixed(2));
-      }
-      return request('GET', `/places?${values.toString()}`, PlaceResults);
-    },
+    queryFn: async ({ signal }) => searchPlaces(text.trim(), near, signal),
     queryKey: ['places', text.trim()],
   });
 

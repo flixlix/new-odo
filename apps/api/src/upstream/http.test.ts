@@ -22,4 +22,22 @@ describe('requests to a public service', () => {
 
     expect(sent).toStrictEqual(['/1a', '/1b', '/2a', '/2b']);
   });
+
+  it('say why they could not connect', async () => {
+    const client = createClient({
+      fetch: async () => {
+        const refused = Object.assign(new Error('connect ECONNREFUSED 192.0.2.1:443'), {
+          code: 'ECONNREFUSED',
+        });
+        throw new TypeError('fetch failed', { cause: new AggregateError([refused], 'No address answered') });
+      },
+      parallel: 1,
+      service: 'Test',
+      timeout: 1000,
+    });
+
+    await expect(client.get(new URL('http://test'), z.object({}))).rejects.toThrow(
+      /fetch failed.*ECONNREFUSED 192\.0\.2\.1:443/u,
+    );
+  });
 });

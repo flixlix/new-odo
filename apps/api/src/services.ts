@@ -22,7 +22,8 @@ export type ServiceUrls = {
 export const PUBLIC_SERVICES: ServiceUrls = {
   brouter: 'https://brouter.de',
   openMeteo: 'https://api.open-meteo.com',
-  overpass: 'https://overpass-api.de',
+  // Open to every project, unlike overpass-api.de, which turns away apps and cloud servers.
+  overpass: 'https://overpass.private.coffee',
   photon: 'https://photon.komoot.io',
   wikimedia: 'https://commons.wikimedia.org',
 };
