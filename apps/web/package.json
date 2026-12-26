@@ -9,15 +9,10 @@
   "scripts": {
     "dev": "vp dev",
     "build": "vp build",
-    "preview": "vp preview",
-    "prototype": "vp dev -c prototype/vite.config.ts prototype",
-    "compare": "vp dev -c prototype/compare/vite.config.ts prototype/compare",
-    "compare:build": "vp build -c prototype/compare/vite.config.ts prototype/compare",
-    "prototype:build": "vp build -c prototype/vite.config.ts prototype"
+    "preview": "vp preview"
   },
   "dependencies": {
     "@fontsource-variable/fira-code": "^6.0.0",
-    "@fontsource-variable/hanken-grotesk": "^6.0.0",
     "@odo/contract": "workspace:*",
     "@odo/engine": "workspace:*",
     "@odo/map-style": "workspace:*",
@@ -27,7 +22,6 @@
     "maplibre-gl": "^6.23.1",
     "react": "catalog:",
     "react-dom": "catalog:",
-    "three": "^0.188.0",
     "zod": "catalog:"
   },
   "devDependencies": {
@@ -35,7 +29,6 @@
     "@types/geojson": "^7946.0.16",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
-    "@types/three": "^0.188.0",
     "@vitejs/plugin-react": "^6.4.0",
     "tailwindcss": "^4.3.5",
     "vite-plus": "catalog:"

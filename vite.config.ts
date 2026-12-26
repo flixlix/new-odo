@@ -8,7 +8,7 @@ import { defineConfig } from 'vite-plus';
  */
 export default defineConfig({
   fmt: {
-    ignorePatterns: ['packages/db/migrations/**', 'apps/ios/**', 'pnpm-lock.yaml', 'apps/web/prototype/**'],
+    ignorePatterns: ['packages/db/migrations/**', 'apps/ios/**', 'pnpm-lock.yaml'],
     printWidth: 110,
     singleQuote: true,
     sortImports: {},
@@ -23,13 +23,7 @@ export default defineConfig({
       suspicious: 'error',
     },
     env: { browser: true, es2024: true, node: true },
-    ignorePatterns: [
-      '**/dist/**',
-      '**/.vercel/**',
-      'packages/db/migrations/**',
-      'apps/ios/**',
-      'apps/web/prototype/**',
-    ],
+    ignorePatterns: ['**/dist/**', '**/.vercel/**', 'packages/db/migrations/**', 'apps/ios/**'],
     options: { denyWarnings: true, reportUnusedDisableDirectives: 'error', typeAware: true, typeCheck: true },
     plugins: ['typescript', 'unicorn', 'oxc', 'import', 'promise', 'node', 'react', 'jsx-a11y', 'vitest'],
     rules: {
