@@ -60,6 +60,9 @@ as one function, into the same deployment. It needs two environment variables:
 | `DATABASE_URL`       | The pooled connection string of the Neon project       |
 | `BETTER_AUTH_SECRET` | A random secret, for example `openssl rand -base64 32` |
 
+`pnpm setup:vercel` copies the first from Neon and makes up the second. Run it yourself, as it uses your
+own sign-ins.
+
 Migrations are not applied by a deployment. Run `pnpm db:migrate` first.
 
 These have defaults and can point to your own instances: `BROUTER_URL`, `OPEN_METEO_URL`, `OVERPASS_URL`,
