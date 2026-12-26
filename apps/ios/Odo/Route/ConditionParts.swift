@@ -94,109 +94,21 @@ struct WeatherPart: View {
     }
 }
 
-struct WindPart: View {
-    private enum Mode: String, CaseIterable { case direction = "Direction", effect = "Effect" }
-
-    let forecast: Forecast
-    @State private var mode = Mode.direction
+/// How the wind turns and grows over the hours.
+struct WindHours: View {
+    let hours: [WindHour]
 
     var body: some View {
-        Part(title: "Wind (km/h)", text: forecast.windText) {
-            VStack(spacing: 16) {
-                Picker("Show wind by", selection: $mode) {
-                    ForEach(Mode.allCases, id: \.self) { Text($0.rawValue) }
-                }
-                .pickerStyle(.segmented)
-                switch mode {
-                case .direction: directions
-                case .effect: WindEffectChart(effects: forecast.windEffect)
-                }
-            }
-        }
-    }
-
-    private var directions: some View {
-        Strip(items: forecast.wind) { hour in
+        Strip(items: hours) { hour in
             // The arrow points where the wind blows to, the letters say where it comes from.
             Image(systemName: "arrow.up")
                 .font(.system(size: 20, weight: .semibold))
                 .rotationEffect(.degrees(hour.from + 180))
                 .accessibilityHidden(true)
             Text(hour.compass).font(.odo(13)).accessibilityLabel("Wind from \(hour.compass)")
-            Text("\(Int(hour.speed.rounded()))").font(.numbers(17))
+            Text("\(Int(hour.speed.rounded()))").font(.numbers(17)).accessibilityLabel(Format.speed(hour.speed))
             Text(Format.hour(hour.time)).font(.numbers(13)).foregroundStyle(Palette.textMuted)
         }
-    }
-}
-
-/// Green above the line pushes, red below it holds back.
-private struct WindEffectChart: View {
-    let effects: [WindEffect]
-
-    var body: some View {
-        let distance = max(1, effects.last?.at ?? 1)
-        let limit = max(8, effects.map { abs($0.effect) }.max() ?? 0) * 1.35
-        VStack(spacing: 5) {
-            GeometryReader { box in
-                let size = box.size
-                let points = effects.map {
-                    CGPoint(x: $0.at / distance * size.width, y: size.height / 2 * (1 - $0.effect / limit))
-                }
-                chart(points)
-                ForEach(peaks, id: \.self) { index in
-                    label(effects[index].effect)
-                        .position(
-                            x: max(20, min(size.width - 20, points[index].x)),
-                            y: points[index].y + (effects[index].effect > 0 ? -16 : 16)
-                        )
-                }
-                Text("Tailwind").font(.odo(12, style: .caption)).foregroundStyle(Palette.textMuted)
-                Text("Headwind")
-                    .font(.odo(12, style: .caption))
-                    .foregroundStyle(Palette.textMuted)
-                    .frame(maxHeight: .infinity, alignment: .bottom)
-            }
-            .frame(height: 176)
-            HStack {
-                Text("0 km")
-                Spacer()
-                Text(Format.distance(distance))
-            }
-            .font(.numbers(11, style: .caption2))
-            .foregroundStyle(Palette.textMuted)
-        }
-    }
-
-    private func chart(_ points: [CGPoint]) -> some View {
-        Canvas { context, size in
-            let middle = size.height / 2
-            let area = Path.area(under: points, to: middle)
-            for (top, color) in [(0, Palette.tailwind), (middle, Palette.headwind)] {
-                var half = context
-                half.clip(to: Path(CGRect(x: 0, y: top, width: size.width, height: middle)))
-                half.fill(area, with: .color(color.opacity(0.3)))
-            }
-            context.stroke(.level(middle, width: size.width), with: .color(Color(hex: "#B9C3BF")))
-            context.stroke(.line(through: points), with: .color(Palette.text), style: .init(lineWidth: 2, lineJoin: .round))
-        }
-        .accessibilityLabel("Tailwind and headwind along the route")
-    }
-
-    /// The strongest push and the strongest brake, if they are worth a number.
-    private var peaks: [Int] {
-        let strongest = effects.indices.max { effects[$0].effect < effects[$1].effect }
-        let weakest = effects.indices.min { effects[$0].effect < effects[$1].effect }
-        return Set([strongest, weakest].compactMap(\.self)).filter { abs(effects[$0].effect) >= 2 }.sorted()
-    }
-
-    private func label(_ effect: Double) -> some View {
-        Text("\(effect > 0 ? "+" : "−")\(abs(Int(effect.rounded())))")
-            .font(.numbers(12, style: .caption))
-            .foregroundStyle(effect > 0 ? Color(hex: "#1F7A37") : Palette.danger)
-            .padding(.horizontal, 6)
-            .padding(.vertical, 2)
-            .background(.white, in: .rect(cornerRadius: 6))
-            .shadow(color: .black.opacity(0.16), radius: 1.5, y: 1)
     }
 }
 
@@ -207,9 +119,20 @@ struct PreparePart: View {
         Part(title: "Prepare", text: "Here’s what you should take with you on your ride.") {
             VStack(alignment: .leading, spacing: 16) {
                 ForEach(items, id: \.kind) { item in
-                    AdviceRow(icon: item.kind.symbol, color: Palette.primary, background: Palette.primaryTint, text: item.text) {
-                        Text(item.title).font(.odo(17, bold: true))
+                    HStack(alignment: .top, spacing: 16) {
+                        Image(systemName: item.kind.symbol)
+                            .font(.system(size: 19, weight: .semibold))
+                            .foregroundStyle(Palette.primary)
+                            .frame(width: 44, height: 44)
+                            .background(Palette.primaryTint, in: .circle)
+                            .accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(item.title).font(.odo(17, bold: true))
+                            Text(item.text).font(.odo(15)).foregroundStyle(Palette.textMuted)
+                        }
+                        .padding(.top, 2)
                     }
+                    .accessibilityElement(children: .combine)
                 }
             }
         }
@@ -229,73 +152,48 @@ extension PrepareItem.Kind {
     }
 }
 
-private struct AdviceRow<Title: View>: View {
-    let icon: String
-    let color: Color
-    let background: Color
-    let text: String
-    @ViewBuilder let title: Title
-
-    var body: some View {
-        HStack(alignment: .top, spacing: 16) {
-            Image(systemName: icon)
-                .font(.system(size: 19, weight: .semibold))
-                .foregroundStyle(color)
-                .frame(width: 44, height: 44)
-                .background(background, in: .circle)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
-                title
-                Text(text).font(.odo(15)).foregroundStyle(Palette.textMuted)
-            }
-            .padding(.top, 2)
-        }
-    }
-}
-
-struct WarningsPart: View {
+/// First of all, because they can change whether to go at all. Tapping one shows the place.
+struct WarningList: View {
     @Environment(RouteFocus.self) private var focus
     let warnings: [OdoKit.Warning]
-    @State private var open = true
 
     var body: some View {
-        if !warnings.isEmpty {
-            Part(title: "Warnings", text: "Some things you might want to keep in mind.") {
-                if open {
-                    VStack(alignment: .leading, spacing: 16) {
-                        ForEach(warnings, id: \.self, content: row)
+        VStack(spacing: 0) {
+            ForEach(warnings, id: \.self) { warning in
+                if let stretch = warning.stretch {
+                    PickRow(on: focus.stretch == stretch, alignment: .top) {
+                        focus.toggle(stretch)
+                    } content: {
+                        row(warning)
                     }
+                } else {
+                    HStack(alignment: .top, spacing: 12) { row(warning) }.accessibilityElement(children: .combine)
                 }
-            } accessory: {
-                Button(open ? "Hide warnings" : "Show warnings", systemImage: "chevron.down") {
-                    withAnimation(.smooth(duration: 0.25)) { open.toggle() }
-                }
-                .labelStyle(.iconOnly)
-                .font(.system(size: 18, weight: .semibold))
-                .foregroundStyle(Palette.text)
-                .rotationEffect(.degrees(open ? 180 : 0))
-                .frame(width: 44, height: 44)
             }
         }
+        .padding(.bottom, 16)
     }
 
-    private func row(_ warning: OdoKit.Warning) -> some View {
-        AdviceRow(
-            icon: warning.kind.symbol,
-            color: warning.kind == .construction ? Palette.text : .white,
-            background: warning.kind.color,
-            text: warning.text
-        ) {
-            HStack(spacing: 6) {
-                Text(warning.title).font(.odo(17, bold: true))
+    @ViewBuilder private func row(_ warning: OdoKit.Warning) -> some View {
+        Image(systemName: warning.kind.symbol)
+            .font(.system(size: 16, weight: .semibold))
+            .foregroundStyle(warning.kind == .construction ? Palette.text : .white)
+            .frame(width: 36, height: 36)
+            .background(warning.kind.color, in: .circle)
+            .padding(.vertical, 10)
+            .accessibilityHidden(true)
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(warning.title).font(.odo(16, bold: true))
+                Spacer(minLength: 8)
                 if let stretch = warning.stretch {
-                    Button("(\(Format.range(stretch)))") { focus.stretch = stretch }
-                        .font(.numbers(13))
-                        .foregroundStyle(Palette.primary)
-                        .accessibilityHint("Shows this part on the map")
+                    Text(Format.range(stretch)).font(.numbers(13)).foregroundStyle(Palette.primary)
                 }
             }
+            Text(warning.text).font(.odo(15)).foregroundStyle(Palette.textMuted).multilineTextAlignment(.leading)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.vertical, 10)
     }
 }
 

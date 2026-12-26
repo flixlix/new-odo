@@ -78,20 +78,38 @@ nonisolated final class RideFlowTests: XCTestCase {
         wait(4)
         shoot("04-home")
         tile.tap()
-        XCTAssert(app.staticTexts["Details"].waitForExistence(timeout: 20))
+        XCTAssert(app.buttons["Details"].waitForExistence(timeout: 20))
         wait(3)
         shoot("05-details")
-        press("Show climbs")
-        for page in 6...10 {
-            app.scrollViews.firstMatch.swipeUp(velocity: .slow)
+        let details = app.scrollViews["details"]
+        let climb = app.buttons["climb-1"]
+        for _ in 0..<3 where !climb.isHittable { details.swipeUp(velocity: .slow) }
+        if climb.exists {
+            climb.tap()
+            wait(2)
+            shoot("06-climb")
+            press("Whole ride")
+        }
+        for page in 7...10 {
+            details.swipeUp(velocity: .slow)
+            wait(1)
             shoot("\(page < 10 ? "0" : "")\(page)-details")
         }
+        preview()
+    }
+
+    func preview() {
         press("Preview")
         wait(3)
         shoot("11-preview")
-        app.scrollViews.firstMatch.swipeUp()
+        app.scrollViews["sections"].swipeLeft()
         wait(2)
-        shoot("12-preview")
+        shoot("12-preview-section")
+        press("Ride through")
+        wait(6)
+        shoot("12-preview-riding")
+        press("Pause")
+        XCTAssert(app.buttons["Ride through"].waitForExistence(timeout: 5))
     }
 
     func ride() {
@@ -146,7 +164,7 @@ nonisolated final class RideFlowTests: XCTestCase {
         XCTAssert(app.buttons["Find my ride"].isHittable, "The search is out of view")
         wait(1)
         shoot("23-custom-searching")
-        XCTAssert(app.staticTexts["Details"].waitForExistence(timeout: 90))
+        XCTAssert(app.buttons["Details"].waitForExistence(timeout: 90))
     }
 
     /// Taps a button once it can be reached, as the keyboard or an animation may still be in the way.

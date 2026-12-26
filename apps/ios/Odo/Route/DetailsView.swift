@@ -1,311 +1,186 @@
 import OdoKit
 import SwiftUI
 
+/// Everything to know before setting out, the most important first.
 struct DetailsView: View {
     @Environment(RouteFocus.self) private var focus
     let route: Route
+    let topics: [Lens: Topic]
     let conditions: Loadable<Conditions>
+    @State private var reached: Set<Lens> = []
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 stats
-                ElevationPart(route: route)
-                CompositionPart(title: "Terrain types", text: route.texts.terrain, spans: route.terrain, distance: route.distance)
-                CompositionPart(title: "Road types", text: route.texts.roads, spans: route.roads, distance: route.distance)
+                if let warnings = conditions.value?.warnings, !warnings.isEmpty { WarningList(warnings: warnings) }
+                climbs.reading(.climbs, $reached)
+                composition(.surface, route.texts.terrain).reading(.surface, $reached)
+                composition(.roads, route.texts.roads).reading(.roads, $reached)
                 switch conditions {
                 case .loading: ProgressView().frame(maxWidth: .infinity).padding(40)
                 case .failed(let message): Problem(message: message).padding(.vertical, 24)
                 case .loaded(let conditions):
                     if let forecast = conditions.forecast {
+                        composition(.wind, forecast.windText, hours: forecast.wind).reading(.wind, $reached)
                         WeatherPart(forecast: forecast)
-                        WindPart(forecast: forecast)
                     }
                     PreparePart(items: conditions.prepare)
-                    WarningsPart(warnings: conditions.warnings)
                 }
             }
             .padding(.horizontal, 20)
-            .padding(.top, 22)
+            .padding(.top, 18)
             .padding(.bottom, 100)
         }
+        .accessibilityIdentifier("details")
+        // The map and the graph take on the topic of the part being read.
+        .onChange(of: reached) { focus.read(Lens.allCases.last(where: reached.contains) ?? .climbs) }
     }
 
+    // MARK: Numbers
+
+    /// The four numbers that decide whether this ride fits the day.
     private var stats: some View {
-        VStack(spacing: 20) {
-            HStack {
-                Text("Details").font(.odo(28, bold: true, style: .title)).accessibilityAddTraits(.isHeader)
-                Spacer()
-                DifficultyDots(difficulty: route.difficulty, labelFirst: true)
-            }
-            HStack(spacing: 0) {
-                stat("hourglass", "Duration", Format.duration(route.duration))
-                Divider()
-                stat("point.topleft.down.to.point.bottomright.curvepath", "Distance", Format.distance(route.distance))
-                Divider()
-                stat("mountain.2", "Ascent", Format.metres(route.ascent))
-                Divider()
-                stat(nil, "Average speed", "\(Int(route.averageSpeed.rounded())) km/h")
-            }
-            .fixedSize(horizontal: false, vertical: true)
+        HStack(alignment: .top, spacing: 12) {
+            stat("Time") { Text(Format.duration(route.duration)) }
+            Spacer(minLength: 0)
+            stat("Distance") { Text(Format.distance(route.distance)) }
+            Spacer(minLength: 0)
+            stat("Climbing") { Text(Format.metres(route.ascent)) }
+            Spacer(minLength: 0)
+            stat(route.difficulty.label) { DifficultyDots(difficulty: route.difficulty, labelled: false) }
         }
-        .padding(.bottom, 24)
+        .padding(.bottom, 20)
     }
 
-    private func stat(_ icon: String?, _ name: String, _ value: String) -> some View {
-        VStack(spacing: 8) {
-            Group {
-                if let icon { Image(systemName: icon) } else { Text(verbatim: "Ø") }
-            }
-            .font(.system(size: 20, weight: .medium))
-            .frame(height: 26)
-            Text(value).font(.numbers(14)).lineLimit(1).minimumScaleFactor(0.7)
+    private func stat(_ name: String, @ViewBuilder value: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            value().font(.numbers(17)).lineLimit(1).minimumScaleFactor(0.7).frame(minHeight: 24)
+            Text(name).font(.odo(13)).foregroundStyle(Palette.textMuted).lineLimit(1)
         }
-        .frame(maxWidth: .infinity)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(name): \(value)")
+        .accessibilityElement(children: .combine)
+    }
+
+    // MARK: Climbs
+
+    /// Every climb in the order of the ride. Tapping one takes the map and the graph there, and back again.
+    private var climbs: some View {
+        Part(title: Lens.climbs.label, text: route.texts.elevation) {
+            VStack(spacing: 0) {
+                ForEach(route.climbs.indices, id: \.self) { index in
+                    let climb = route.climbs[index]
+                    PickRow(on: focus.climb == index) {
+                        focus.toggle(climb: index)
+                    } content: {
+                        Text("\(index + 1)").foregroundStyle(Palette.textMuted).frame(width: 18, alignment: .leading)
+                        Text("at \(Format.mark(climb.from))").frame(maxWidth: .infinity, alignment: .leading)
+                        DifficultyDots(difficulty: climb.difficulty, labelled: false)
+                        Text("+\(Format.metres(climb.ascent))").frame(width: 62, alignment: .trailing)
+                        Text("\(Int(climb.averageGrade.rounded())) %")
+                            .foregroundStyle(Palette.textMuted)
+                            .frame(width: 42, alignment: .trailing)
+                    }
+                    .font(.numbers(14))
+                    .accessibilityLabel(
+                        "Climb \(index + 1) at \(Format.mark(climb.from)), \(climb.difficulty.label), "
+                            + "\(Format.metres(climb.ascent)) up at \(Int(climb.averageGrade.rounded())) %"
+                    )
+                    .accessibilityIdentifier("climb-\(index + 1)")
+                }
+            }
+        }
+    }
+
+    // MARK: Surface, roads and wind
+
+    /// How much there is of each kind. Tapping one shows where it is, on the graph and on the map.
+    private func composition(_ lens: Lens, _ text: String, hours: [WindHour] = []) -> some View {
+        let entries = topics[lens]?.entries ?? []
+        return Part(title: lens.label, text: text) {
+            VStack(spacing: 0) {
+                ShareBar(entries: entries).frame(height: 10).padding(.bottom, 6)
+                ForEach(entries, id: \.kind) { entry in
+                    PickRow(on: focus.lens == lens && focus.kind == entry.kind) {
+                        focus.toggle(entry.kind, of: lens)
+                    } content: {
+                        Swatch(color: entry.kind.color, radius: 6).frame(width: 20, height: 20)
+                        Text(entry.kind.label).font(.odo(16)).frame(maxWidth: .infinity, alignment: .leading)
+                        Text(Format.distance(entry.distance)).font(.numbers(14))
+                        Text(Format.percent(entry.share))
+                            .font(.numbers(14))
+                            .foregroundStyle(Palette.textMuted)
+                            .frame(width: 48, alignment: .trailing)
+                    }
+                }
+                if !hours.isEmpty { WindHours(hours: hours).padding(.top, 16) }
+            }
+        }
+    }
+}
+
+private extension View {
+    /// Notes when a part has come up far enough to count as being read.
+    func reading(_ lens: Lens, _ reached: Binding<Set<Lens>>) -> some View {
+        onGeometryChange(for: Bool.self) { $0.frame(in: .scrollView(axis: .vertical)).minY < 130 } action: { up in
+            if up { reached.wrappedValue.insert(lens) } else { reached.wrappedValue.remove(lens) }
+        }
+    }
+}
+
+private struct ShareBar: View {
+    let entries: [Topic.Entry]
+
+    var body: some View {
+        GeometryReader { box in
+            HStack(spacing: 2) {
+                ForEach(entries, id: \.kind) { entry in
+                    let room = box.size.width - 2 * Double(entries.count - 1)
+                    entry.kind.color.frame(width: max(2, room * entry.share))
+                }
+            }
+        }
+        .clipShape(.capsule)
+        .accessibilityHidden(true)
+    }
+}
+
+/// A row that points something out on the map, and stays tinted while it does.
+struct PickRow<Content: View>: View {
+    let on: Bool
+    var alignment = VerticalAlignment.center
+    let action: () -> Void
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        Button(action: action) {
+            HStack(alignment: alignment, spacing: 12) { content }
+                .foregroundStyle(Palette.text)
+                .padding(.horizontal, 12)
+                .frame(minHeight: 44)
+                .background(on ? Palette.primaryTint : .clear, in: .rect(cornerRadius: 16))
+                .contentShape(.rect)
+        }
+        .buttonStyle(.press)
+        .padding(.horizontal, -12)
+        .accessibilityAddTraits(on ? .isSelected : [])
+        .accessibilityHint("Shows it on the map")
     }
 }
 
 /// One part of the details: a title, a sentence that says it all, and the evidence.
-struct Part<Content: View, Accessory: View>: View {
+struct Part<Content: View>: View {
     let title: String
     let text: String
     @ViewBuilder let content: Content
-    @ViewBuilder let accessory: Accessory
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .center) {
-                Text(title).font(.odo(21, bold: true, style: .title3)).accessibilityAddTraits(.isHeader)
-                Spacer()
-                accessory
-            }
-            .frame(minHeight: 34)
-            Text(text).foregroundStyle(Palette.textMuted).padding(.bottom, 16)
+            Text(title).font(.odo(20, bold: true, style: .title3)).accessibilityAddTraits(.isHeader)
+            Text(text).foregroundStyle(Palette.textMuted).padding(.top, 4).padding(.bottom, 14)
             content
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.vertical, 22)
         .overlay(alignment: .top) { Palette.line.frame(height: 1) }
-    }
-}
-
-extension Part where Accessory == EmptyView {
-    init(title: String, text: String, @ViewBuilder content: () -> Content) {
-        self.init(title: title, text: text, content: content, accessory: { EmptyView() })
-    }
-}
-
-// MARK: Elevation
-
-private struct ElevationPart: View {
-    @Environment(RouteFocus.self) private var focus
-    let route: Route
-    @State private var selected: Int?
-
-    var body: some View {
-        Part(title: "Elevation", text: route.texts.elevation) {
-            VStack(spacing: 18) {
-                ElevationChart(
-                    track: route.track, climbs: route.climbs, selected: selected, cursor: cursor, onSelect: select
-                )
-                .frame(height: 170)
-                if let selected { details(selected) }
-            }
-        } accessory: {
-            if !route.climbs.isEmpty {
-                Button("Show climbs", systemImage: "chevron.down") { select(selected == nil ? 0 : nil) }
-                    .labelStyle(.iconOnly)
-                    .font(.system(size: 18, weight: .semibold))
-                    .foregroundStyle(Palette.text)
-                    .rotationEffect(.degrees(selected == nil ? 0 : 180))
-                    .frame(width: 44, height: 44)
-            }
-        }
-    }
-
-    private var cursor: Binding<Double?> {
-        Binding(get: { focus.cursor }, set: { focus.cursor = $0 })
-    }
-
-    private func select(_ index: Int?) {
-        withAnimation(.smooth(duration: 0.25)) { selected = index }
-        focus.stretch = index.map { route.climbs[$0].stretch }
-    }
-
-    private func details(_ index: Int) -> some View {
-        let climb = route.climbs[index]
-        return VStack(spacing: 16) {
-            HStack {
-                step("Previous climb", "chevron.left", to: index - 1)
-                Spacer()
-                Text("Climb \(index + 1)/\(route.climbs.count)").font(.odo(17, bold: true)).monospacedDigit()
-                Spacer()
-                step("Next climb", "chevron.right", to: index + 1)
-            }
-            Grid(alignment: .leading, horizontalSpacing: 24, verticalSpacing: 14) {
-                GridRow {
-                    fact("Difficulty") { DifficultyDots(difficulty: climb.difficulty) }
-                    fact("Distance") { Text(Format.distance(climb.to - climb.from)) }
-                }
-                GridRow {
-                    fact("Total Asc.") { Text(Format.metres(climb.ascent)) }
-                    fact("Avg. Grade") { Text(String(format: "%.1f %%", climb.averageGrade)) }
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            ElevationChart(track: route.track, climbs: [climb], selected: 0, stretch: climb.stretch).frame(height: 180)
-        }
-        .padding(16)
-        .card()
-    }
-
-    private func step(_ label: String, _ icon: String, to index: Int) -> some View {
-        Button(label, systemImage: icon) { select(index) }
-            .labelStyle(.iconOnly)
-            .foregroundStyle(Palette.text)
-            .frame(width: 44, height: 44)
-            .disabled(!route.climbs.indices.contains(index))
-            .opacity(route.climbs.indices.contains(index) ? 1 : 0.3)
-    }
-
-    private func fact(_ title: String, @ViewBuilder value: () -> some View) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text(title).font(.odo(14)).foregroundStyle(Palette.textMuted)
-            value().font(.numbers(15))
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-}
-
-// MARK: Terrain and roads
-
-nonisolated protocol SurfaceKind: Codable, Hashable, Sendable {
-    var label: String { get }
-    var color: Color { get }
-    var pattern: SurfacePattern? { get }
-}
-
-nonisolated enum SurfacePattern { case dots, bricks }
-
-nonisolated extension Terrain: SurfaceKind {
-    var color: Color {
-        switch self {
-        case .asphalt: Palette.terrainAsphalt
-        case .gravel: Palette.terrainGravel
-        case .cobblestones: Palette.terrainCobblestones
-        case .dirt: Palette.terrainDirt
-        case .unknown: Palette.terrainUnknown
-        }
-    }
-
-    var pattern: SurfacePattern? {
-        switch self {
-        case .gravel, .dirt: .dots
-        case .cobblestones: .bricks
-        case .asphalt, .unknown: nil
-        }
-    }
-}
-
-nonisolated extension RoadType: SurfaceKind {
-    var color: Color {
-        switch self {
-        case .cycleway: Palette.roadCycleway
-        case .backroad: Palette.roadBackroad
-        case .street: Palette.roadStreet
-        case .countryRoad: Palette.roadCountry
-        case .path: Palette.roadPath
-        }
-    }
-
-    var pattern: SurfacePattern? { nil }
-}
-
-/// What the route is made of: how much of it, or where along the way.
-private struct CompositionPart<Kind: SurfaceKind>: View {
-    private enum Mode: String, CaseIterable { case percentage = "Percentage", location = "Location" }
-
-    let title: String
-    let text: String
-    let spans: [WaySpan<Kind>]
-    let distance: Double
-    @State private var mode = Mode.percentage
-
-    var body: some View {
-        let shares = shares(of: spans)
-        Part(title: title, text: text) {
-            VStack(alignment: .leading, spacing: 14) {
-                Picker(title, selection: $mode) {
-                    ForEach(Mode.allCases, id: \.self) { Text($0.rawValue) }
-                }
-                .pickerStyle(.segmented)
-                bar(shares).frame(height: 48).clipShape(.rect(cornerRadius: 12)).accessibilityHidden(true)
-                if mode == .location {
-                    HStack {
-                        Text("0 km")
-                        Spacer()
-                        Text(Format.distance(distance))
-                    }
-                    .font(.numbers(11, style: .caption2))
-                    .foregroundStyle(Palette.textMuted)
-                    .padding(.top, -8)
-                }
-                ForEach(shares, id: \.kind) { share in
-                    HStack(spacing: 12) {
-                        Swatch(kind: share.kind).frame(width: 20, height: 20).clipShape(.rect(cornerRadius: 6))
-                        Text("\(share.kind.label):")
-                        Text("\(Format.distance(share.distance)) – \(Format.percent(share.share))").font(.numbers(15))
-                    }
-                    .accessibilityElement(children: .combine)
-                }
-            }
-        }
-    }
-
-    private func bar(_ shares: [Share<Kind>]) -> some View {
-        let gap = mode == .percentage ? 2.0 : 0
-        let pieces = mode == .percentage
-            ? shares.map { ($0.kind, $0.share) }
-            : spans.map { ($0.kind, ($0.to - $0.from) / max(1, distance)) }
-        return GeometryReader { box in
-            HStack(spacing: gap) {
-                ForEach(pieces.indices, id: \.self) { index in
-                    let room = box.size.width - gap * Double(pieces.count - 1)
-                    Swatch(kind: pieces[index].0).frame(width: max(0, room * pieces[index].1))
-                }
-            }
-        }
-    }
-}
-
-private struct Swatch<Kind: SurfaceKind>: View {
-    let kind: Kind
-
-    var body: some View {
-        Canvas { context, size in
-            context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(kind.color))
-            switch kind.pattern {
-            case .dots:
-                for row in 0...Int(size.height / 7) {
-                    for column in 0...Int(size.width / 8) {
-                        let x = Double(column) * 8 + (row.isMultiple(of: 2) ? 2 : 6)
-                        let dot = CGRect(x: x, y: Double(row) * 7 + 3, width: 2, height: 2)
-                        context.fill(Path(ellipseIn: dot), with: .color(.white.opacity(0.4)))
-                    }
-                }
-            case .bricks:
-                for row in 0...Int(size.height / 8) {
-                    let y = Double(row) * 8
-                    context.stroke(.level(y, width: size.width), with: .color(.white.opacity(0.35)))
-                    for column in 0...Int(size.width / 11) {
-                        let x = Double(column) * 11 + (row.isMultiple(of: 2) ? 0 : 5.5)
-                        let joint = Path { $0.addLines([CGPoint(x: x, y: y), CGPoint(x: x, y: y + 8)]) }
-                        context.stroke(joint, with: .color(.white.opacity(0.35)))
-                    }
-                }
-            case nil: break
-            }
-        }
     }
 }

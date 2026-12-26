@@ -1,13 +1,6 @@
 import OdoKit
 import SwiftUI
 
-/// What the reader is looking at, so that the map can show the same thing.
-@Observable
-final class RouteFocus {
-    var cursor: Double?
-    var stretch: Stretch?
-}
-
 /// A ride in all its details, or as a preview of the way.
 struct RouteView: View {
     @Environment(OdoModel.self) private var odo
@@ -48,30 +41,59 @@ private struct LoadedRouteView: View {
     @Environment(OdoModel.self) private var odo
     let route: Route
     @Binding var path: [Screen]
-    @State private var focus = RouteFocus()
+    @State private var focus: RouteFocus
+    @State private var ride: RideThrough
+    @State private var topics: [Lens: Topic]
+    @State private var size = CGSize.zero
     @State private var tab = Tab.details
     @State private var conditions: Loadable<Conditions> = .loading
     @State private var sheet: Sheet?
     @State private var shared: SharedItem?
     @State private var riding = false
     @State private var problem: String?
+    private let samples: [ElevationSample]
+
+    init(route: Route, path: Binding<[Screen]>) {
+        self.route = route
+        _path = path
+        let focus = RouteFocus(route: route)
+        _focus = State(initialValue: focus)
+        _ride = State(initialValue: RideThrough(route: route, focus: focus))
+        _topics = State(initialValue: Topic.all(of: route, wind: []))
+        samples = route.track.elevations(step: max(50, route.distance / 600))
+    }
 
     var body: some View {
         VStack(spacing: 0) {
-            map
-            ZStack {
-                switch tab {
-                case .details: DetailsView(route: route, conditions: conditions)
-                case .preview: PreviewView(route: route, conditions: conditions.value)
-                }
+            RideCard(
+                route: route,
+                wind: wind,
+                topics: topics,
+                samples: samples,
+                ride: ride,
+                preview: tab == .preview,
+                mapHeight: tab == .preview ? nil : size.height < 620 ? 170 : 216
+            )
+            switch tab {
+            case .details: DetailsView(route: route, topics: topics, conditions: conditions)
+            case .preview: PreviewView(route: route, conditions: conditions.value, ride: ride, width: size.width)
             }
-            .environment(focus)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .environment(focus)
+        .onGeometryChange(for: CGSize.self, of: \.size) { size = $0 }
         .overlay(alignment: .bottom) { bar }
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { header }
         .task(id: route.startTime) { await loadConditions() }
-        .onChange(of: tab) { focus.stretch = nil }
+        // Details and Preview ask different questions, so neither starts with the answers of the other.
+        .onChange(of: tab) {
+            ride.stop()
+            focus.reset()
+        }
+        .onChange(of: wind) { topics = Topic.all(of: route, wind: wind) }
+        .onChange(of: riding) { ride.stop() }
+        .onDisappear(perform: ride.stop)
         .sheet(item: $sheet) { sheet in
             switch sheet {
             case .time:
@@ -119,30 +141,7 @@ private struct LoadedRouteView: View {
         return Place(lat: route.start.lat, lon: route.start.lon, label: atHome ? home?.label ?? "Home" : "Start of this route")
     }
 
-    // MARK: Map
-
-    private var map: some View {
-        let part = focus.stretch.map { route.track.slice($0) }
-        return RouteMap(
-            lines: [MapLine(track: route.track, ghost: part != nil)] + (part.map { [MapLine(track: $0)] } ?? []),
-            markers: markers,
-            frame: tab == .preview ? part ?? route.track : route.track,
-            center: route.start
-        )
-        .containerRelativeFrame(.vertical) { height, _ in height * 0.32 }
-        .clipShape(.rect(cornerRadius: 24))
-        .padding(.horizontal, 12)
-        .accessibilityLabel("Map of \(route.name)")
-    }
-
-    private var markers: [MapMarker] {
-        var markers = [MapMarker(id: "start", kind: .start, position: route.start, label: "Start")]
-        markers += route.stops.map(MapMarker.init(stop:))
-        if let cursor = focus.cursor {
-            markers.append(MapMarker(id: "cursor", kind: .cursor, position: route.track.point(at: cursor).position))
-        }
-        return markers
-    }
+    private var wind: [WindEffect] { conditions.value?.forecast?.windEffect ?? [] }
 
     // MARK: Header
 
@@ -193,7 +192,7 @@ private struct LoadedRouteView: View {
     private func tabButton(_ title: String, _ value: Tab) -> some View {
         let on = tab == value
         return Button {
-            withAnimation(.smooth(duration: 0.2)) { tab = value }
+            tab = value
         } label: {
             Text(title)
                 .font(.odo(16, bold: on))
@@ -201,6 +200,7 @@ private struct LoadedRouteView: View {
                 .padding(.horizontal, 20)
                 .frame(minHeight: 48)
                 .background(on ? Palette.primaryTint : .clear, in: .capsule)
+                .animation(.smooth(duration: 0.2), value: on)
         }
         .buttonStyle(.press)
         .accessibilityAddTraits(on ? .isSelected : [])

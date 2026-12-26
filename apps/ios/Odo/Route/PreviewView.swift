@@ -1,284 +1,198 @@
-import ImageIO
 import OdoKit
-import PhotosUI
 import SwiftUI
 
-/// The way in sections. The one being read is highlighted on the map.
+/// The way in sections, one card at a time, which turn with the ride. A finger on them takes over.
 struct PreviewView: View {
     @Environment(OdoModel.self) private var odo
     @Environment(RouteFocus.self) private var focus
     let route: Route
     let conditions: Conditions?
+    let ride: RideThrough
+    let width: CGFloat
     @State private var photos: [Photo] = []
+    @State private var card: Int?
+    /// Whether a finger moved the cards. Otherwise they follow the ride, and must not lead.
+    @State private var swiped = false
+    @State private var photo: Photo?
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                Text("Preview")
-                    .font(.odo(28, bold: true, style: .title))
-                    .accessibilityAddTraits(.isHeader)
-                    .padding(.bottom, 18)
-                VStack(spacing: 0) {
-                    ForEach(route.sections.indices, id: \.self) { index in
-                        SectionRow(
-                            route: route,
-                            section: route.sections[index],
-                            conditions: conditions?.sections.indices.contains(index) == true ? conditions?.sections[index] : nil,
-                            photo: photo(in: route.sections[index]),
-                            active: focus.stretch == route.sections[index].stretch,
-                            last: index == route.sections.count - 1,
-                            onShared: { await loadPhotos() }
-                        )
+        let cardWidth = min(322, width - 44)
+        ScrollView(.horizontal) {
+            HStack(spacing: 12) {
+                ForEach(route.sections.indices, id: \.self) { index in
+                    SectionCard(
+                        route: route,
+                        index: index,
+                        conditions: conditions?.sections.indices.contains(index) == true ? conditions?.sections[index] : nil,
+                        photo: photos.first { route.sections[index].from <= $0.at && $0.at < route.sections[index].to },
+                        active: focus.section == index,
+                        onPhoto: { photo = $0 }
+                    )
+                    .frame(width: max(0, cardWidth))
+                    .contentShape(.rect)
+                    .onTapGesture {
+                        ride.stop()
+                        focus.show(section: index)
                     }
                 }
-                .scrollTargetLayout()
             }
-            .padding(.horizontal, 20)
-            .padding(.top, 22)
-            // Room for the last section to reach the top, where it counts as being read.
-            .padding(.bottom, 220)
+            .fixedSize(horizontal: false, vertical: true)
+            .scrollTargetLayout()
         }
-        .onScrollTargetVisibilityChange(idType: Int.self, threshold: 0.35) { visible in
-            if let first = visible.min() { focus.stretch = route.sections[first].stretch }
+        .accessibilityIdentifier("sections")
+        .scrollIndicators(.hidden)
+        .scrollTargetBehavior(.viewAligned)
+        .scrollPosition(id: $card, anchor: .leading)
+        .contentMargins(.leading, 20, for: .scrollContent)
+        // The last card has to reach the same place as the others.
+        .contentMargins(.trailing, max(20, width - cardWidth - 20), for: .scrollContent)
+        .onScrollPhaseChange { _, phase in
+            if phase == .interacting {
+                swiped = true
+                ride.stop()
+            } else if phase == .idle, swiped {
+                swiped = false
+                if let card, card != focus.section { focus.show(section: card) }
+            }
         }
-        .onAppear { focus.stretch = route.sections.first?.stretch }
-        .task { await loadPhotos() }
-    }
-
-    private func photo(in section: RouteSection) -> Photo? {
-        let inside = photos.filter { $0.at >= section.from && $0.at < section.to }
-        return inside.first { $0.source == .rider } ?? inside.first
-    }
-
-    /// Photos are a nice extra, so the preview says nothing when there are none.
-    private func loadPhotos() async {
-        photos = (try? await odo.client.photos(route: route.id)) ?? photos
+        .onChange(of: focus.section) { _, section in
+            guard !swiped, card != section else { return }
+            withAnimation(.smooth(duration: 0.35)) { card = section }
+        }
+        .padding(.top, 12)
+        .padding(.bottom, 88)
+        .task { photos = (try? await odo.client.photos(route: route.id)) ?? [] }
+        .sheet(item: $photo) { PhotoSheet(photo: $0) }
     }
 }
 
-private struct SectionRow: View {
+/// Four answers about a part of the way: how hard, on what, in which weather, and whether there is a break.
+private struct SectionCard: View {
+    @Environment(OdoModel.self) private var odo
     let route: Route
-    let section: RouteSection
+    let index: Int
     let conditions: SectionConditions?
     let photo: Photo?
     let active: Bool
-    let last: Bool
-    let onShared: () async -> Void
-    @State private var open = false
+    let onPhoto: (Photo) -> Void
+
+    private var section: RouteSection { route.sections[index] }
 
     var body: some View {
-        HStack(alignment: .top, spacing: 16) {
-            timeline
-            VStack(alignment: .leading, spacing: 12) {
-                HStack(alignment: .firstTextBaseline) {
-                    Text(section.name).font(.odo(19, bold: true)).accessibilityAddTraits(.isHeader)
-                    Spacer()
-                    Text(Format.range(section.stretch)).font(.numbers(13)).foregroundStyle(Palette.textMuted)
-                }
-                if let conditions { ConditionsCard(conditions: conditions) }
-                elevation
-                if let photo { PhotoCard(photo: photo) }
-                AddPhotoButton(position: route.track.point(at: (section.from + section.to) / 2).position, onShared: onShared)
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 12) {
+                if let photo { thumbnail(photo) }
+                Text(section.name).font(.odo(17, bold: true)).lineLimit(1).accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 0)
+                Text("\(Format.clock(route.time(at: section.from))) · \(Format.distance(section.to - section.from))")
+                    .font(.numbers(13))
+                    .foregroundStyle(Palette.textMuted)
+                    .fixedSize()
             }
-            .padding(.bottom, 34)
-        }
-    }
-
-    private var timeline: some View {
-        ZStack(alignment: .top) {
-            if !last { Palette.primary.opacity(0.35).frame(width: 3).padding(.top, 14) }
-            Circle()
-                .fill(active ? Palette.primary : Color(hex: "#8FC7B2"))
-                .frame(width: 12, height: 12)
-                .overlay {
-                    if active { Circle().stroke(Palette.primary, lineWidth: 2).padding(-5) }
+            .frame(minHeight: 24)
+            Grid(alignment: .topLeading, horizontalSpacing: 16, verticalSpacing: 8) {
+                GridRow {
+                    fact(climbing)
+                    fact((ground, conditions?.trafficTitle ?? " "))
                 }
-                .background { Circle().fill(Palette.background).padding(-4) }
-                .padding(.top, 7)
-        }
-        .frame(width: 22)
-        .animation(.smooth(duration: 0.2), value: active)
-        .accessibilityHidden(true)
-    }
-
-    private var elevation: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Button {
-                withAnimation(.smooth(duration: 0.25)) { open.toggle() }
-            } label: {
-                HStack {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Elevation").font(.odo(16, bold: true))
-                        Text(section.elevationSummary)
-                            .font(.odo(14))
-                            .foregroundStyle(Palette.textMuted)
-                            .multilineTextAlignment(.leading)
-                    }
-                    Spacer()
-                    Image(systemName: "chevron.down").rotationEffect(.degrees(open ? 180 : 0))
+                GridRow {
+                    fact(weather)
+                    fact(stop)
                 }
-                .contentShape(.rect)
             }
-            .buttonStyle(.press)
-            .accessibilityValue(open ? "Open" : "Closed")
-            if open {
-                ElevationChart(
-                    track: route.track,
-                    climbs: route.climbs.filter { $0.to > section.from && $0.from < section.to },
-                    stretch: section.stretch
-                )
-                .frame(height: 130)
-            }
+            Spacer(minLength: 0)
         }
         .padding(16)
-        .card(radius: 18)
+        .frame(maxHeight: .infinity, alignment: .top)
+        .background(.white, in: .rect(cornerRadius: 24))
+        .overlay { RoundedRectangle(cornerRadius: 24).strokeBorder(active ? Palette.primary : Palette.line) }
+        .animation(.smooth(duration: 0.2), value: active)
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+        .accessibilityElement(children: .contain)
     }
-}
 
-private struct ConditionsCard: View {
-    let conditions: SectionConditions
-
-    var body: some View {
-        HStack(spacing: 0) {
-            Group {
-                if let weather = conditions.weather {
-                    half(weather.title, "\(Int(weather.temperature.rounded()))°C") {
-                        SkyIcon(sky: weather.sky, night: weather.night)
-                    }
-                } else {
-                    Text("No forecast yet").font(.odo(15)).foregroundStyle(Palette.textMuted)
+    private func thumbnail(_ photo: Photo) -> some View {
+        Button {
+            onPhoto(photo)
+        } label: {
+            Color(hex: "#E9EFEC")
+                .overlay {
+                    AsyncImage(url: odo.client.resolve(photo.url)) { $0.resizable().scaledToFill() } placeholder: { Color.clear }
                 }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            Divider().padding(.trailing, 14)
-            half(conditions.trafficTitle, conditions.trafficText) { bars }.frame(maxWidth: .infinity, alignment: .leading)
+                .frame(width: 44, height: 44)
+                .clipShape(.rect(cornerRadius: 12))
         }
-        .fixedSize(horizontal: false, vertical: true)
-        .padding(14)
-        .card(radius: 18)
+        .buttonStyle(.press)
+        .accessibilityLabel("Show the photo of this section")
     }
 
-    private func half(_ title: String, _ text: String, @ViewBuilder icon: () -> some View) -> some View {
-        HStack(spacing: 10) {
-            icon()
-            VStack(alignment: .leading, spacing: 1) {
-                Text(title).font(.odo(15, bold: true)).fixedSize(horizontal: false, vertical: true)
-                Text(text).font(.odo(14)).foregroundStyle(Palette.textMuted)
-            }
+    private func fact(_ words: (title: String, text: String)) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(words.title).font(.odo(15, bold: true))
+            Text(words.text).font(.odo(13)).foregroundStyle(Palette.textMuted)
         }
+        .lineLimit(1)
+        .minimumScaleFactor(0.85)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
     }
 
-    private var bars: some View {
-        let level = conditions.traffic.level
-        let color = [Palette.roadCycleway, Color(hex: "#E6A23E"), Palette.climbExtreme][level - 1]
-        return HStack(alignment: .bottom, spacing: 4) {
-            ForEach(1...3, id: \.self) { bar in
-                Capsule().fill(bar <= level ? color : Color(hex: "#DFE4E2")).frame(width: 6, height: Double(bar) * 8)
-            }
+    private var climbing: (String, String) {
+        let ascent = route.track.slice(section.stretch).ascent
+        guard let index = route.hardestClimb(in: section.stretch) else { return ("+\(Format.metres(ascent))", "No climbs") }
+        return ("+\(Format.metres(ascent))", "Up to \(Int(route.climbs[index].maxGrade.rounded())) %, climb \(index + 1)")
+    }
+
+    /// What is under the tyres, if it is anything but asphalt.
+    private var ground: String {
+        let rough = shares(of: clip(route.terrain, to: section.stretch)).first { $0.kind != .asphalt }
+        guard let rough, rough.share >= 0.01 else { return "All asphalt" }
+        return "\(Format.percent(rough.share)) \(rough.kind.label.lowercased())"
+    }
+
+    private var weather: (String, String) {
+        let around = "Around \(Format.clock(route.time(at: (section.from + section.to) / 2)))"
+        guard let weather = conditions?.weather else { return ("No forecast yet", around) }
+        return ("\(Int(weather.temperature.rounded()))° \(weather.title.lowercased())", around)
+    }
+
+    private var stop: (String, String) {
+        guard let stop = route.stops.first(where: { $0.at >= section.from && $0.at <= section.to }) else {
+            return ("No planned stop", "Ride straight through")
         }
-        .accessibilityHidden(true)
+        let name = switch stop.kind {
+        case .swim: "Swim stop"
+        case .cafe: "Café stop"
+        case .viewpoint, .water, .none: stop.kind.label
+        }
+        return ("\(name), \(Format.mark(stop.at))", stop.label)
     }
 }
 
-private struct PhotoCard: View {
+private struct PhotoSheet: View {
     @Environment(OdoModel.self) private var odo
     let photo: Photo
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Color(hex: "#E9EFEC")
-                .aspectRatio(4 / 3, contentMode: .fit)
-                .overlay {
-                    AsyncImage(url: odo.client.resolve(photo.url)) { image in
-                        image.resizable().scaledToFill()
-                    } placeholder: {
-                        ProgressView()
+        SheetPage(title: "Along this section") {
+            VStack(alignment: .leading, spacing: 12) {
+                AsyncImage(url: odo.client.resolve(photo.url)) { image in
+                    image.resizable().scaledToFit()
+                } placeholder: {
+                    ProgressView().frame(maxWidth: .infinity, minHeight: 240)
+                }
+                .clipShape(.rect(cornerRadius: 16))
+                .accessibilityLabel("Photo taken along this section")
+                Group {
+                    if let source = photo.creditUrl.flatMap(URL.init(string:)) {
+                        Link(photo.credit, destination: source)
+                    } else {
+                        Text(photo.credit)
                     }
                 }
-                .clipped()
-                .accessibilityLabel("Photo taken along this section")
-            Group {
-                if let source = photo.creditUrl.flatMap(URL.init(string:)) {
-                    Link(photo.credit, destination: source)
-                } else {
-                    Text(photo.credit)
-                }
+                .font(.odo(13))
+                .foregroundStyle(Palette.textMuted)
             }
-            .font(.odo(12, style: .caption))
-            .foregroundStyle(Palette.textMuted)
-            .lineLimit(1)
-            .padding(12)
         }
-        .background(.white)
-        .clipShape(.rect(cornerRadius: 18))
-    }
-}
-
-private struct AddPhotoButton: View {
-    @Environment(OdoModel.self) private var odo
-    let position: LatLon
-    let onShared: () async -> Void
-    @State private var choosing = false
-    @State private var picked: PhotosPickerItem?
-    @State private var busy = false
-    @State private var problem: String?
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Button {
-                choosing = true
-            } label: {
-                HStack(spacing: 8) {
-                    if busy { ProgressView() } else { Image(systemName: "camera") }
-                    Text("Add a photo")
-                }
-                .font(.odo(15, bold: true))
-                .foregroundStyle(Palette.primary)
-                .padding(.horizontal, 16)
-                .frame(minHeight: 44)
-                .background(Palette.primaryTint, in: .capsule)
-            }
-            .buttonStyle(.press)
-            .disabled(busy)
-            .photosPicker(isPresented: $choosing, selection: $picked, matching: .images)
-            Problem(message: problem)
-        }
-        .onChange(of: picked) {
-            guard let picked else { return }
-            Task { await share(picked) }
-        }
-    }
-
-    private func share(_ item: PhotosPickerItem) async {
-        busy = true
-        defer {
-            busy = false
-            picked = nil
-        }
-        do {
-            guard let data = try await item.loadTransferable(type: Data.self), let small = Self.shrink(data) else {
-                problem = "This photo could not be read. Try another one."
-                return
-            }
-            try await odo.client.share(PhotoInput(position: position, jpeg: small))
-            problem = nil
-            await onShared()
-        } catch {
-            problem = error.localizedDescription
-        }
-    }
-
-    /// Redraws a photo small enough to share. That also drops its metadata, such as where else it was taken.
-    private static func shrink(_ data: Data) -> Data? {
-        let options: [CFString: Any] = [
-            kCGImageSourceCreateThumbnailFromImageAlways: true,
-            kCGImageSourceCreateThumbnailWithTransform: true,
-            kCGImageSourceThumbnailMaxPixelSize: 1600,
-        ]
-        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
-            let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
-        else { return nil }
-        return UIImage(cgImage: image).jpegData(compressionQuality: 0.8)
     }
 }

@@ -4,11 +4,13 @@ import SwiftUI
 /// The end of one ride and the start of better ones.
 struct FeedbackView: View {
     @Environment(OdoModel.self) private var odo
+    private let route: Route
     private let onDone: () -> Void
     @State private var feedback: FeedbackInput
     @State private var problem: String?
 
     init(route: Route, minutes: Int?, onDone: @escaping () -> Void) {
+        self.route = route
         self.onDone = onDone
         var feedback = FeedbackInput(routeId: route.id)
         feedback.minutes = minutes
@@ -27,6 +29,7 @@ struct FeedbackView: View {
                 )
                 Choices("What you liked", options: Options.tags, selection: $feedback.liked)
                 Choices("What you did not", options: Options.tags, selection: $feedback.disliked)
+                AddPhoto(route: route)
                 Problem(message: problem)
                 WideButton("Finish") {
                     do {

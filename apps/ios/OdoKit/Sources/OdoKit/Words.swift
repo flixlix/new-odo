@@ -20,6 +20,11 @@ public enum Format {
         metres < 1000 ? "\(Int((metres / 10).rounded()) * 10) m" : "\(kilometres(metres)) km"
     }
 
+    /// A point along the way, always to the hundred metres.
+    public static func mark(_ metres: Double) -> String {
+        "\((metres / 1000).formatted(.number.precision(.fractionLength(1)).locale(Locale(identifier: "en_US")))) km"
+    }
+
     public static func range(_ stretch: Stretch) -> String {
         "\(kilometres(stretch.from))–\(kilometres(stretch.to)) km"
     }

@@ -87,10 +87,8 @@ struct RideView: View {
             markers.append(MapMarker(id: "rider", kind: .rider, position: position, label: "You"))
         }
         return RouteMap(
-            lines: [
-                MapLine(track: route.track.slice(Stretch(from: 0, to: at)), ghost: true),
-                MapLine(track: route.track.slice(Stretch(from: at, to: route.track.length))),
-            ],
+            lines: [MapLine(track: route.track.slice(Stretch(from: 0, to: at)), color: Palette.surface, width: 5)]
+                + .outlined(route.track.slice(Stretch(from: at, to: route.track.length)), color: Palette.primary),
             markers: markers,
             frame: route.track,
             center: route.start,
