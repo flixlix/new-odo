@@ -12,7 +12,7 @@ struct ElevationChart: View {
     var cursor: Binding<Double?>?
     var onSelect: ((Int) -> Void)?
 
-    private struct Scale {
+    private nonisolated struct Scale {
         let from: Double
         let to: Double
         let low: Double
@@ -37,7 +37,7 @@ struct ElevationChart: View {
                     profile(samples, scale)
                         .contentShape(.rect)
                         .onTapGesture { point in tap(scale.at(point.x)) }
-                        .simultaneousGesture(scrub(scale))
+                        .gesture(SidewaysPan { x in cursor?.wrappedValue = x.map(scale.at) })
                         .overlay { mark(samples, scale) }
                 }
                 axis(shown)
@@ -77,17 +77,6 @@ struct ElevationChart: View {
         }
     }
 
-    /// Only sideways, so that the page still scrolls under the finger.
-    private func scrub(_ scale: Scale) -> some Gesture {
-        DragGesture(minimumDistance: 10)
-            .onChanged { drag in
-                if abs(drag.translation.width) > abs(drag.translation.height) {
-                    cursor?.wrappedValue = scale.at(drag.location.x)
-                }
-            }
-            .onEnded { _ in cursor?.wrappedValue = nil }
-    }
-
     private func tap(_ at: Double) {
         if let index = climbs.firstIndex(where: { $0.from <= at && $0.to >= at }) { onSelect?(index) }
     }
@@ -122,7 +111,8 @@ struct ElevationChart: View {
         return GeometryReader { box in
             ForEach(ticks, id: \.self) { tick in
                 let x = (tick - shown.from) / max(1, shown.to - shown.from) * box.size.width
-                Text(Format.kilometres(tick))
+                // Marks can be 200 m apart, so they are not rounded like distances.
+                Text((tick / 1000).formatted(.number.locale(Locale(identifier: "en_US"))))
                     .fixedSize()
                     .position(x: max(5, min(box.size.width - 8, x)), y: 7)
             }
@@ -130,6 +120,36 @@ struct ElevationChart: View {
         .font(.numbers(11, style: .caption2))
         .foregroundStyle(Palette.textMuted)
         .frame(height: 15)
+    }
+}
+
+/// Follows a finger that moves sideways, and leaves every other drag to the page, so that it still scrolls.
+/// A SwiftUI `DragGesture` would hold on to both.
+private struct SidewaysPan: UIGestureRecognizerRepresentable {
+    /// Gets where the finger is, and `nil` once it is gone.
+    let onMove: (Double?) -> Void
+
+    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
+            guard let pan = recognizer as? UIPanGestureRecognizer else { return true }
+            let velocity = pan.velocity(in: pan.view)
+            return abs(velocity.x) > abs(velocity.y)
+        }
+    }
+
+    func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator() }
+
+    func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
+        let pan = UIPanGestureRecognizer()
+        pan.delegate = context.coordinator
+        return pan
+    }
+
+    func handleUIGestureRecognizerAction(_ recognizer: UIPanGestureRecognizer, context: Context) {
+        switch recognizer.state {
+        case .began, .changed: onMove(context.converter.localLocation.x)
+        default: onMove(nil)
+        }
     }
 }
 

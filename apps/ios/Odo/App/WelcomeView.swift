@@ -42,6 +42,8 @@ struct WelcomeView: View {
             .padding(.top, 40)
         }
         .scrollBounceBehavior(.basedOnSize)
+        // Keeps the clock readable when the keyboard pushes the page up.
+        .overlay(alignment: .top) { Palette.background.frame(height: 0).ignoresSafeArea(edges: .top) }
         .scrollDismissesKeyboard(.interactively)
         .onChange(of: mode) { problem = nil }
     }

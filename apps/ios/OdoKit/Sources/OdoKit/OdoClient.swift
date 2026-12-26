@@ -2,7 +2,7 @@ import Foundation
 
 public struct OdoError: LocalizedError, Equatable, Sendable {
     public enum Code: String, Sendable {
-        case invalid, unauthorized, upstream, internal
+        case invalid, unauthorized, upstream, `internal`
         case notFound = "not_found"
         case noRoute = "no_route"
         case tooMany = "too_many"

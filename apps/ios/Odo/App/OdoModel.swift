@@ -155,16 +155,18 @@ final class OdoModel {
         default: break
         }
         suggestions[profile.id] = .loading
-        do {
-            let route = try await client.suggestion(profile: profile.id, start: start.position, refresh: refresh)
-            guard start == self.start else { return }
-            remember(route)
-            suggestions[profile.id] = .loaded(route)
-        } catch is CancellationError {
-            suggestions[profile.id] = nil
-        } catch {
-            suggestions[profile.id] = .failed(error.localizedDescription)
-        }
+        // Finding a ride takes a while, so it goes on in a task of its own when the rider swipes to the next tile.
+        await Task {
+            do {
+                let route = try await client.suggestion(profile: profile.id, start: start.position, refresh: refresh)
+                guard start == self.start else { return }
+                remember(route)
+                suggestions[profile.id] = .loaded(route)
+            } catch {
+                guard start == self.start else { return }
+                suggestions[profile.id] = .failed(error.localizedDescription)
+            }
+        }.value
     }
 
     func generate(_ input: GenerateInput) async throws -> Route {

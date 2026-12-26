@@ -151,7 +151,7 @@ struct Choices<Value: Hashable>: View {
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 8)
-            .frame(maxWidth: .infinity, minHeight: 50, alignment: columns > 2 ? .center : .leading)
+            .frame(maxWidth: .infinity, minHeight: 50, maxHeight: .infinity, alignment: columns > 2 ? .center : .leading)
             .background(on ? Palette.primaryTint : .white, in: .rect(cornerRadius: 16))
             .overlay {
                 RoundedRectangle(cornerRadius: 16)

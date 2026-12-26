@@ -9,7 +9,7 @@ struct MapLine: Equatable {
     var ghost = false
 }
 
-struct MapMarker: Equatable, Identifiable {
+nonisolated struct MapMarker: Equatable, Identifiable {
     enum Kind { case home, start, stop, rider, cursor }
 
     var id: String
@@ -28,6 +28,8 @@ struct RouteMap: UIViewRepresentable {
     var padding = UIEdgeInsets(top: 32, left: 32, bottom: 32, right: 32)
     /// Keeps this place in the middle, close enough to see the next turn.
     var follow: LatLon?
+    /// How far the button with the map's sources sits from the bottom left, where the top is taken.
+    var sourcesAboveBottom: CGFloat?
 
     func makeCoordinator() -> Coordinator { Coordinator() }
 
@@ -38,7 +40,12 @@ struct RouteMap: UIViewRepresentable {
         map.setCenter(center.coordinate, zoomLevel: 11, animated: false)
         map.logoView.isHidden = true
         map.compassView.isHidden = true
-        map.attributionButtonPosition = .topLeft
+        if let sourcesAboveBottom {
+            map.attributionButtonPosition = .bottomLeft
+            map.attributionButtonMargins = CGPoint(x: 16, y: sourcesAboveBottom)
+        } else {
+            map.attributionButtonPosition = .topLeft
+        }
         map.isRotateEnabled = false
         map.isPitchEnabled = false
         map.tintColor = UIColor(Palette.primary)
@@ -172,7 +179,7 @@ final class OdoMapView: MLNMapView {
     }
 }
 
-private final class MarkerAnnotation: MLNPointAnnotation {
+private nonisolated final class MarkerAnnotation: MLNPointAnnotation {
     let marker: MapMarker
 
     init(_ marker: MapMarker) {
@@ -221,7 +228,7 @@ private final class MarkerView: MLNAnnotationView {
     required init?(coder: NSCoder) { nil }
 }
 
-extension LatLon {
+nonisolated extension LatLon {
     var coordinate: CLLocationCoordinate2D { CLLocationCoordinate2D(latitude: lat, longitude: lon) }
 
     init(_ coordinate: CLLocationCoordinate2D) {

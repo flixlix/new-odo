@@ -219,13 +219,16 @@ private struct AddPhotoButton: View {
     @Environment(OdoModel.self) private var odo
     let position: LatLon
     let onShared: () async -> Void
+    @State private var choosing = false
     @State private var picked: PhotosPickerItem?
     @State private var busy = false
     @State private var problem: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            PhotosPicker(selection: $picked, matching: .images) {
+            Button {
+                choosing = true
+            } label: {
                 HStack(spacing: 8) {
                     if busy { ProgressView() } else { Image(systemName: "camera") }
                     Text("Add a photo")
@@ -236,7 +239,9 @@ private struct AddPhotoButton: View {
                 .frame(minHeight: 44)
                 .background(Palette.primaryTint, in: .capsule)
             }
+            .buttonStyle(.press)
             .disabled(busy)
+            .photosPicker(isPresented: $choosing, selection: $picked, matching: .images)
             Problem(message: problem)
         }
         .onChange(of: picked) {

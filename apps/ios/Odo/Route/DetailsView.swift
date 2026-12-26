@@ -150,7 +150,7 @@ private struct ElevationPart: View {
                 }
                 GridRow {
                     fact("Total Asc.") { Text(Format.metres(climb.ascent)) }
-                    fact("Avg. Grade") { Text("\(climb.averageGrade, specifier: "%.1f") %") }
+                    fact("Avg. Grade") { Text(String(format: "%.1f %%", climb.averageGrade)) }
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -180,15 +180,15 @@ private struct ElevationPart: View {
 
 // MARK: Terrain and roads
 
-protocol SurfaceKind: Codable, Hashable, Sendable {
+nonisolated protocol SurfaceKind: Codable, Hashable, Sendable {
     var label: String { get }
     var color: Color { get }
     var pattern: SurfacePattern? { get }
 }
 
-enum SurfacePattern { case dots, bricks }
+nonisolated enum SurfacePattern { case dots, bricks }
 
-extension Terrain: @MainActor SurfaceKind {
+nonisolated extension Terrain: SurfaceKind {
     var color: Color {
         switch self {
         case .asphalt: Palette.terrainAsphalt
@@ -208,7 +208,7 @@ extension Terrain: @MainActor SurfaceKind {
     }
 }
 
-extension RoadType: @MainActor SurfaceKind {
+nonisolated extension RoadType: SurfaceKind {
     var color: Color {
         switch self {
         case .cycleway: Palette.roadCycleway

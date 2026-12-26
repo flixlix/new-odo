@@ -80,7 +80,8 @@ struct RideView: View {
     private var map: some View {
         let route = tracker.route
         let at = ((tracker.guidance?.at ?? 0) / 25).rounded() * 25
-        var markers = [MapMarker(id: "home", kind: .home, position: route.track[0].position, label: "Start")]
+        // Home is where the ride ends. After a reroute it starts wherever the rider was.
+        var markers = route.track.last.map { [MapMarker(id: "home", kind: .home, position: $0.position, label: "Home")] } ?? []
         markers += route.stops.map(MapMarker.init(stop:))
         if let position = tracker.position {
             markers.append(MapMarker(id: "rider", kind: .rider, position: position, label: "You"))
@@ -94,7 +95,8 @@ struct RideView: View {
             frame: route.track,
             center: route.start,
             padding: UIEdgeInsets(top: 160, left: 40, bottom: 180, right: 40),
-            follow: tracker.position
+            follow: tracker.position,
+            sourcesAboveBottom: 110
         )
         .ignoresSafeArea()
         .accessibilityLabel("Navigation map")

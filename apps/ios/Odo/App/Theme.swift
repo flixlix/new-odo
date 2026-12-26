@@ -2,7 +2,7 @@ import CoreText
 import SwiftUI
 import UIKit
 
-extension Color {
+nonisolated extension Color {
     /// `#RRGGBB`, the way colours travel in the API and the design tokens.
     init(hex: String) {
         let value = UInt32(hex.trimmingCharacters(in: ["#"]), radix: 16) ?? 0
@@ -30,6 +30,19 @@ enum Typeface {
         }
         hasText = UIFont(name: "Satoshi-Medium", size: 17) != nil
         hasNumbers = UIFont(name: "FiraCode-Regular", size: 17) != nil
+        styleBars()
+    }
+
+    /// Titles and segmented controls are drawn by UIKit, which does not know the font of the views around them.
+    private static func styleBars() {
+        let color = UIColor(Palette.text)
+        if let title = UIFont(name: "Satoshi-Bold", size: 17), let large = UIFont(name: "Satoshi-Bold", size: 32) {
+            UINavigationBar.appearance().titleTextAttributes = [.font: title, .foregroundColor: color]
+            UINavigationBar.appearance().largeTitleTextAttributes = [.font: large, .foregroundColor: color]
+        }
+        if let segment = UIFont(name: "Satoshi-Medium", size: 14) {
+            UISegmentedControl.appearance().setTitleTextAttributes([.font: segment], for: .normal)
+        }
     }
 
     static func text(_ size: CGFloat, bold: Bool, style: Font.TextStyle) -> Font {
@@ -57,7 +70,8 @@ extension Font {
 
 extension View {
     func floating() -> some View {
-        shadow(color: .black.opacity(0.14), radius: 12, y: 5)
+        // As one shape, or everything drawn inside would get a shadow of its own.
+        compositingGroup().shadow(color: .black.opacity(0.14), radius: 12, y: 5)
     }
 
     /// White, rounded and outlined, like the cards in the design.
