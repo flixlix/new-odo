@@ -67,6 +67,9 @@ export const terrainOf = (tags: WayTags): Terrain => {
   return PAVED_BY_DEFAULT.has(highway) ? 'asphalt' : 'unknown';
 };
 
+/** A boat, not a road: nobody pedals there, and it runs when it likes. */
+export const isFerry = (tags: WayTags): boolean => tags['route'] === 'ferry';
+
 const BIKES_WELCOME = new Set(['designated', 'official']);
 const hasOwnLane = (tags: WayTags): boolean =>
   ['cycleway', 'cycleway:right', 'cycleway:left', 'cycleway:both'].some((key) => tags[key] === 'track') ||

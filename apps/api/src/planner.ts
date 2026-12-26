@@ -59,6 +59,9 @@ const explain = (error: unknown): never => {
   throw error;
 };
 
+/** Raised when the search gets better in a way that rides found earlier should not keep missing. */
+const SEARCH = 2;
+
 const WEEK = 7 * 24 * 60 * 60 * 1000;
 
 /** A ride stays the suggestion until it was ridden or a week has passed, so odo opens without a search. */
@@ -162,7 +165,7 @@ export const createPlanner = ({ database, services, now }: Dependencies): Planne
         profile.id,
         start.lat.toFixed(2),
         start.lon.toFixed(2),
-        seedOf(JSON.stringify([profile.wishes, rider.bike, rider.level, rider.averageSpeed])),
+        seedOf(JSON.stringify([SEARCH, profile.wishes, rider.bike, rider.level, rider.averageSpeed])),
       ].join('|');
       const { latest, made } = await findSuggested(database, session.userId, key);
       if (latest !== null && !refresh && isFresh(latest, now())) {

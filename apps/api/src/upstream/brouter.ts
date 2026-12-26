@@ -149,6 +149,8 @@ export const createBrouter = (base: string, fetch: Fetch): RouteEngineFor => {
         target.searchParams.set('profile', profile);
         target.searchParams.set('alternativeidx', '0');
         target.searchParams.set('format', 'geojson');
+        // A loop is ridden, so around the lake instead of across it.
+        target.searchParams.set('profile:allow_ferries', '0');
         // Any turn instruction mode adds the junctions to the answer.
         target.searchParams.set('timode', '2');
         if (avoid !== null) {

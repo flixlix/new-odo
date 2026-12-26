@@ -83,6 +83,24 @@ describe('loop generation', () => {
     expect(overlapShare(loop.track)).toBeLessThan(0.1);
   });
 
+  it('never crosses a lake by ferry, even when the routing service suggests it', async () => {
+    let asked = 0;
+    const loop = await generateLoop(
+      { rider, seed: 4, start: START, wishes },
+      async (request) => {
+        const route = await worldEngine(request);
+        asked += 1;
+        return asked === 1
+          ? { ...route, ways: route.ways.map((way, index) => (index === 90 ? { route: 'ferry' } : way)) }
+          : route;
+      },
+      async () => [],
+    );
+
+    expect(asked).toBeGreaterThan(1);
+    expect(loop.ways.filter((way) => way['route'] === 'ferry')).toHaveLength(0);
+  });
+
   it('fits the time they have, also where it is hillier than they hoped', async () => {
     const wanted: RideWishes = { ...wishes, elevation: 'flat', length: { by: 'duration', minutes: 120 } };
     const loop = await generateLoop(
