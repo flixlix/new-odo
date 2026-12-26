@@ -25,6 +25,8 @@ export const createAuth = (database: Database, { secret, baseUrl, limitAttempts 
     ...(baseUrl === null ? {} : { baseURL: baseUrl }),
     database: drizzleAdapter(database, { provider: 'pg', schema }),
     emailAndPassword: { autoSignIn: true, enabled: true, minPasswordLength: 8 },
+    // Without a base URL it warns that it uses the one of the request, which is what odo wants.
+    logger: { level: 'error' },
     plugins: [bearer()],
     rateLimit: { enabled: limitAttempts },
     secret,

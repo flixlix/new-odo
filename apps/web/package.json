@@ -1,0 +1,36 @@
+{
+  "name": "@odo/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#web/*": "./src/*"
+  },
+  "scripts": {
+    "dev": "vp dev",
+    "build": "vp build",
+    "preview": "vp preview"
+  },
+  "dependencies": {
+    "@fontsource-variable/fira-code": "^6.0.0",
+    "@odo/contract": "workspace:*",
+    "@odo/engine": "workspace:*",
+    "@odo/map-style": "workspace:*",
+    "@tanstack/react-query": "^5.108.10",
+    "@tanstack/react-router": "^1.172.1",
+    "lucide-react": "^1.96.0",
+    "maplibre-gl": "^6.23.1",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/geojson": "^7946.0.16",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@vitejs/plugin-react": "^6.4.0",
+    "tailwindcss": "^4.3.5",
+    "vite-plus": "catalog:"
+  }
+}

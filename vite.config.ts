@@ -25,18 +25,7 @@ export default defineConfig({
     env: { browser: true, es2024: true, node: true },
     ignorePatterns: ['**/dist/**', '**/.vercel/**', 'packages/db/migrations/**', 'apps/ios/**'],
     options: { denyWarnings: true, reportUnusedDisableDirectives: 'error', typeAware: true, typeCheck: true },
-    plugins: [
-      'typescript',
-      'unicorn',
-      'oxc',
-      'import',
-      'promise',
-      'node',
-      'react',
-      'jsx-a11y',
-      'react-perf',
-      'vitest',
-    ],
+    plugins: ['typescript', 'unicorn', 'oxc', 'import', 'promise', 'node', 'react', 'jsx-a11y', 'vitest'],
     rules: {
       // Strictness on top of the categories.
       complexity: ['error', { max: 20 }],
@@ -78,6 +67,12 @@ export default defineConfig({
       'no-magic-numbers': 'off',
       'id-length': 'off',
       // Taste: Oxfmt owns the layout, and the remaining order carries meaning.
+      // Fires on plain functions that return null; components here are arrow functions anyway.
+      'react/function-component-definition': 'off',
+      'no-void': ['error', { allowAsStatement: true }],
+      // `noImplicitReturns` covers this, and knows that an effect may return nothing.
+      'typescript/consistent-return': 'off',
+      'import/max-dependencies': ['error', { max: 25 }],
       'one-var': ['error', 'never'],
       'unicorn/number-literal-case': 'off',
       'sort-vars': 'off',
@@ -96,13 +91,38 @@ export default defineConfig({
     },
     overrides: [
       {
+        files: ['apps/web/**/*.tsx'],
+        rules: {
+          'react/jsx-filename-extension': ['error', { extensions: ['.tsx'] }],
+          'react/jsx-max-depth': ['error', { max: 9 }],
+          'jsx-a11y/label-has-associated-control': ['error', { depth: 4 }],
+          'import/no-unassigned-import': ['error', { allow: ['**/*.css'] }],
+          'react/forbid-component-props': 'off',
+          // A value that is fixed when a screen opens needs no setter.
+          'react/hook-use-state': 'off',
+          'typescript/only-throw-error': [
+            'error',
+            { allow: [{ from: 'package', name: 'Redirect', package: '@tanstack/router-core' }] },
+          ],
+          // A state setter is a fine handler.
+          'react/jsx-handler-names': 'off',
+          // Odo speaks one language for now.
+          'react/jsx-no-literals': 'off',
+          // The automatic runtime imports what JSX needs.
+          'react/react-in-jsx-scope': 'off',
+          // Small parts live next to the only component that uses them.
+          'react/no-multi-comp': 'off',
+          // Controls pass native attributes on to the element they wrap.
+          'react/jsx-props-no-spreading': 'off',
+        },
+      },
+      {
         // Node runs these, and only as ES modules.
         files: ['packages/db/**', 'apps/api/**', 'scripts/**'],
         rules: {
           'import/no-namespace': 'off',
           'import/no-nodejs-modules': 'off',
           'node/no-top-level-await': 'off',
-          'react/function-component-definition': 'off',
           // Hono's own methods return its base class.
           'typescript/no-unsafe-class-instance-assignment': 'off',
           'unicorn/prefer-export-from': 'off',

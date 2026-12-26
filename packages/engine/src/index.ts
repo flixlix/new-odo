@@ -3,6 +3,7 @@ export * from './defaults.ts';
 export * from './describe-route.ts';
 export * from './effort.ts';
 export * from './elevation.ts';
+export * from './follow.ts';
 export * from './generate.ts';
 export * from './geo.ts';
 export * from './gpx.ts';

@@ -17,3 +17,4 @@ DerivedData
 # Satoshi's licence forbids redistribution, so scripts/fetch-ios-fonts.sh downloads it.
 apps/ios/Odo/Resources/Fonts/*.ttf
 apps/ios/Odo/Resources/Fonts/*.otf
+e2e-screenshots/

@@ -92,7 +92,7 @@ export type Nearest = { readonly at: number; readonly offset: number };
 export const nearestOnTrack = (track: readonly TrackPoint[], position: LatLon): Nearest => {
   const metresPerDegree = (Math.PI * EARTH_RADIUS) / HALF_TURN;
   const lonScale = metresPerDegree * Math.cos(radians(position.lat));
-  let best: Nearest = { at: 0, offset: distanceBetween(toLatLon(at(track, 0)), position) };
+  let best: Nearest = { at: at(track, 0)[3], offset: distanceBetween(toLatLon(at(track, 0)), position) };
   for (let index = 1; index < track.length; index += 1) {
     const a = at(track, index - 1);
     const b = at(track, index);

@@ -1,0 +1,115 @@
+import type { Rider } from '@odo/contract';
+import { createRootRoute, createRoute, createRouter, redirect } from '@tanstack/react-router';
+import { z } from 'zod';
+
+import { ApiFailureError } from './lib/api.ts';
+import { queryClient, riderQuery } from './lib/queries.ts';
+import { Home } from './screens/home.tsx';
+import { Broken, Lost } from './screens/lost.tsx';
+import { Onboarding } from './screens/onboarding.tsx';
+import { ProfileScreen } from './screens/profile.tsx';
+import { RideScreen } from './screens/ride.tsx';
+import { RouteScreen } from './screens/route.tsx';
+import { Welcome } from './screens/welcome.tsx';
+import { You } from './screens/you.tsx';
+
+const signedInRider = async (): Promise<Rider> => {
+  try {
+    return await queryClient.query({ ...riderQuery, staleTime: 'static' });
+  } catch (error) {
+    if (error instanceof ApiFailureError && error.code === 'unauthorized') {
+      throw redirect({ to: '/welcome' });
+    }
+    throw error;
+  }
+};
+
+const requireOnboarded = async (): Promise<void> => {
+  const rider = await signedInRider();
+  if (!rider.onboarded) {
+    throw redirect({ to: '/onboarding' });
+  }
+};
+
+// Zod's `catch` is a fallback value, not a promise.
+// oxlint-disable-next-line promise/prefer-await-to-then, unicorn/prefer-top-level-await
+const View = z.object({ view: z.enum(['details', 'preview']).catch('details').default('details') });
+
+const root = createRootRoute({ errorComponent: Broken, notFoundComponent: Lost });
+const home = createRoute({
+  beforeLoad: requireOnboarded,
+  component: Home,
+  getParentRoute: () => root,
+  path: '/',
+});
+const welcome = createRoute({ component: Welcome, getParentRoute: () => root, path: '/welcome' });
+const onboarding = createRoute({
+  beforeLoad: signedInRider,
+  component: Onboarding,
+  getParentRoute: () => root,
+  path: '/onboarding',
+});
+const you = createRoute({
+  beforeLoad: requireOnboarded,
+  component: You,
+  getParentRoute: () => root,
+  path: '/you',
+});
+
+const profile = createRoute({
+  beforeLoad: requireOnboarded,
+  component: () => {
+    const { id } = profile.useParams();
+    return <ProfileScreen key={id} id={id} />;
+  },
+  getParentRoute: () => root,
+  path: '/profile/$id',
+});
+
+const route = createRoute({
+  beforeLoad: requireOnboarded,
+  component: () => {
+    const { id } = route.useParams();
+    const { view } = route.useSearch();
+    return <RouteScreen key={id} source={{ id, kind: 'own' }} view={view} />;
+  },
+  getParentRoute: () => root,
+  path: '/route/$id',
+  validateSearch: View,
+});
+
+const ride = createRoute({
+  beforeLoad: requireOnboarded,
+  component: () => {
+    const { id } = ride.useParams();
+    return <RideScreen id={id} />;
+  },
+  getParentRoute: () => root,
+  path: '/ride/$id',
+});
+
+/** A shared ride opens for anyone with the link. */
+const shared = createRoute({
+  component: () => {
+    const { shareId } = shared.useParams();
+    const { view } = shared.useSearch();
+    return <RouteScreen source={{ id: shareId, kind: 'shared' }} view={view} />;
+  },
+  getParentRoute: () => root,
+  path: '/r/$shareId',
+  validateSearch: View,
+});
+
+export const router = createRouter({
+  defaultPreload: false,
+  routeTree: root.addChildren([home, welcome, onboarding, you, profile, route, ride, shared]),
+  scrollRestoration: true,
+});
+
+declare module '@tanstack/react-router' {
+  // Merging into the router's own declaration only works with an interface.
+  // oxlint-disable-next-line typescript/consistent-type-definitions
+  interface Register {
+    router: typeof router;
+  }
+}

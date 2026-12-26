@@ -1,4 +1,4 @@
-import type { Onboarding, RideWishes, RouteProfile, TrackPoint } from '@odo/contract';
+import type { Onboarding, RideWishes, Route, RouteProfile, TrackPoint } from '@odo/contract';
 import { describe, expect, it } from 'vite-plus/test';
 
 import type { Line, RoutingRequest, RiderModel, WeatherHour, WeatherStation } from './index.ts';
@@ -9,11 +9,13 @@ import {
   buildSections,
   defaultProfiles,
   describeClimbs,
+  describeRoute,
   difficultyFor,
   distanceBetween,
   estimateDuration,
   findClimbs,
   findTurns,
+  guide,
   generateLoop,
   generateRejoin,
   generateReturn,
@@ -151,6 +153,43 @@ const corner = (turnLat: number): Line => {
   const way = { highway: 'residential' };
   return toLine({ junctions: [{ exit: null, lat: 47, lon: 9.002 }], points, ways: [way, way] });
 };
+
+const plannedRide = async (): Promise<Route> => {
+  const loop = await generateLoop({ rider, seed: 4, start: START, wishes }, worldEngine, async () => []);
+  const facts = describeRoute(loop, rider, wishes, null);
+  return {
+    ...facts,
+    color: '#088559',
+    createdAt: '',
+    id: '',
+    name: '',
+    profileId: null,
+    profileName: '',
+    ridden: false,
+    saved: false,
+    shareId: null,
+    startTime: '',
+  };
+};
+
+describe('navigation', () => {
+  it('does not mistake the start of a loop for its end', async () => {
+    const route = await plannedRide();
+    const start = guide(route, START, 0);
+    const end = guide(route, START, route.distance - 50);
+
+    expect(start.arrived).toBe(false);
+    expect(start.remaining).toBeCloseTo(route.distance, -2);
+    expect(end.arrived).toBe(true);
+  });
+
+  it('notices when the rider leaves the route', async () => {
+    const route = await plannedRide();
+    const [first] = route.track;
+
+    expect(guide(route, { lat: (first?.[1] ?? 0) - 0.02, lon: first?.[0] ?? 0 }, 0).offRoute).toBe(true);
+  });
+});
 
 describe('turns', () => {
   it('tells left from right, at the junction', () => {

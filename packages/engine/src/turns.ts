@@ -38,9 +38,7 @@ export const findTurns = ({ track, junctions }: Line): Turn[] => {
   const turns: Turn[] = [];
   let from = 0;
   for (const junction of junctions) {
-    const index = track.findIndex(
-      (point, position) => position >= from && distanceBetween(toLatLon(point), junction) < 12,
-    );
+    const index = indexNear(track, junction, from);
     const at = track[index]?.[3];
     const previous = turns.at(-1)?.at ?? 0;
     if (at !== undefined && at - previous > 15) {
