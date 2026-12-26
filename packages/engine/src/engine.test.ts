@@ -202,6 +202,17 @@ describe('navigation', () => {
 
     expect(guide(route, { lat: (first?.[1] ?? 0) - 0.02, lon: first?.[0] ?? 0 }, 0).offRoute).toBe(true);
   });
+
+  it('does not jump ahead to the next point where points are far apart', () => {
+    const line: TrackPoint[] = [
+      [9, 48, 400, 0],
+      [9.0134, 48, 400, 1000],
+      [9.0268, 48, 400, 2000],
+    ];
+    const route = { duration: 400, track: line, turns: [{ at: 1000, exit: null, kind: 'left' as const }] };
+
+    expect(guide(route, { lat: 48, lon: 9.0132 }, 950).nextIn).toBeCloseTo(15, -1);
+  });
 });
 
 describe('turns', () => {
@@ -235,6 +246,32 @@ describe('spurs', () => {
     expect(clean.ways).toHaveLength(2);
   });
 
+  it('removes one that turns around the block at its end', () => {
+    const [stem, tip] = [place(47.02, 9.01), place(47.03, 9.01)];
+    const points = [
+      place(47, 9),
+      place(47, 9.01),
+      place(47.01, 9.01),
+      stem,
+      tip,
+      place(47.03, 9.012),
+      stem,
+      place(47.01, 9.01),
+      place(47, 9.01),
+      place(47, 9.1),
+      place(47.1, 9.1),
+    ];
+    const clean = removeSpurs({ junctions: [], points, ways: points.slice(1).map(() => ({})) }, null);
+
+    expect(clean.points.map(({ lat, lon }) => [lat, lon])).toStrictEqual([
+      [47, 9],
+      [47, 9.01],
+      [47, 9.1],
+      [47.1, 9.1],
+    ]);
+    expect(clean.ways).toHaveLength(3);
+  });
+
   it('keeps the one that leads to a wanted stop', () => {
     expect(removeSpurs(route, { lat: 47.01, lon: 9.01 }).points).toHaveLength(5);
   });
@@ -258,7 +295,7 @@ describe('elevation', () => {
     expect(climbs[0]?.ascent).toBeGreaterThan(105);
     expect(climbs[0]?.averageGrade).toBeCloseTo(6, 0);
     expect(climbs[0]?.pieces.at(0)?.from).toBeCloseTo(climbs[0]?.from ?? 0, 5);
-    expect(describeClimbs(climbs, 160, 12_000)).toBe('Two climbs, all of them gentle.');
+    expect(describeClimbs(climbs, 160, 12_000)).toBe('Two climbs, both gentle.');
   });
 
   it('does not count noise as ascent', () => {

@@ -1,6 +1,6 @@
 import type { LatLon, Route, TrackPoint, Turn } from '@odo/contract';
 
-import { nearestOnTrack, trackLength } from './geo.ts';
+import { nearestOnTrack, sliceTrack, trackLength } from './geo.ts';
 import type { Nearest } from './geo.ts';
 
 /** Further from the line than this, and the rider has left the route. */
@@ -11,9 +11,10 @@ const OFF_ROUTE = 60;
  * start, so the stretch just ahead of the last known spot wins if it fits.
  */
 export const followTrack = (track: readonly TrackPoint[], position: LatLon, previous: number): Nearest => {
-  const ahead = track.filter((point) => point[3] >= previous - 150 && point[3] <= previous + 1500);
-  const near = ahead.length > 1 ? nearestOnTrack(ahead, position) : null;
-  return near !== null && near.offset <= OFF_ROUTE ? near : nearestOnTrack(track, position);
+  // Cut to size, as points can be far apart on straight roads.
+  const ahead = sliceTrack(track, Math.max(0, previous - 150), Math.min(trackLength(track), previous + 1500));
+  const near = nearestOnTrack(ahead, position);
+  return near.offset <= OFF_ROUTE ? near : nearestOnTrack(track, position);
 };
 
 export type Guidance = {

@@ -34,11 +34,10 @@ public struct Guidance: Hashable, Sendable {
     /// Loops cross themselves and end where they start, so the stretch just
     /// ahead of the last known spot wins if it fits.
     static func follow(_ track: [TrackPoint], position: LatLon, previous: Double) -> Nearest {
-        let ahead = track.filter { $0.at >= previous - 150 && $0.at <= previous + 1500 }
-        if ahead.count > 1 {
-            let near = ahead.nearest(to: position)
-            if near.offset <= offRouteDistance { return near }
-        }
+        // Cut to size, as points can be far apart on straight roads.
+        let ahead = track.slice(Stretch(from: max(0, previous - 150), to: min(track.length, previous + 1500)))
+        let near = ahead.nearest(to: position)
+        if near.offset <= offRouteDistance { return near }
         return track.nearest(to: position)
     }
 }
