@@ -40,6 +40,25 @@ describe('the routing queue', () => {
 });
 
 describe('the public routing server', () => {
+  it('is asked for an all-round way when the one for the bike takes a ferry', async () => {
+    const engineFor = createBrouter('http://test', async (url) => {
+      const way = new URL(url).searchParams.get('profile') === 'gravel' ? 'route=ferry' : 'highway=track';
+      const messages = [
+        ['Longitude', 'Latitude', 'WayTags'],
+        ['9000000', '47100000', way],
+      ];
+      const coordinates = [
+        [9, 47],
+        [9, 47.1],
+      ];
+      return Response.json({ features: [{ geometry: { coordinates }, properties: { messages } }] });
+    });
+
+    const { ways } = await engineFor('gravel', true)(from(9));
+
+    expect(ways).toStrictEqual([{ highway: 'track' }]);
+  });
+
   it('is asked for ways without ferries', async () => {
     const ferries: (string | null)[] = [];
     const engineFor = createBrouter('http://test', async (url) => {

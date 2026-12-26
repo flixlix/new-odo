@@ -1,5 +1,5 @@
 import type { Bike, LatLon, RideWishes } from '@odo/contract';
-import { NoRouteError } from '@odo/engine';
+import { NoRouteError, isFerry } from '@odo/engine';
 import type { RawRoute, RouteEngine, WayTags } from '@odo/engine';
 import { z } from 'zod';
 
@@ -159,7 +159,12 @@ export const createBrouter = (base: string, fetch: Fetch): RouteEngineFor => {
         return target;
       };
       try {
-        return toRawRoute(await askWithFallback(client, url, profileFor(bike, wishes), turn));
+        const profile = profileFor(bike, wishes);
+        const route = toRawRoute(await askWithFallback(client, url, profile, turn));
+        // The gravel profile takes ferries whatever it is told. The all-round one listens.
+        return profile !== FALLBACK && route.ways.some(isFerry)
+          ? toRawRoute(await client.get(url(FALLBACK), Answer, turn))
+          : route;
       } catch (error) {
         if (isUnroutable(error)) {
           throw new NoRouteError('There is no road odo knows here', { cause: error });
