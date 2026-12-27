@@ -22,7 +22,8 @@ struct YouView: View {
                         group("How you ride") { settings(rider) }
                         group("Account") { account(rider) }
                     }
-                    .padding(20)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 20)
                 }
             }
             .onChange(of: placesShowing) {

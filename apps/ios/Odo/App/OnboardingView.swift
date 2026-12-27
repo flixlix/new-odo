@@ -47,6 +47,7 @@ struct OnboardingView: View {
                         question
                     }
                     .padding(.top, 28)
+                    .padding(.bottom, 20)
                     .id(step)
                     .transition(.opacity)
                 }
@@ -70,19 +71,21 @@ struct OnboardingView: View {
 
     private var progress: some View {
         HStack(spacing: 6) {
-            Button("Back", systemImage: "chevron.left") {
-                step = Step(rawValue: step.rawValue - 1) ?? .level
+            if step != .level {
+                Button("Back", systemImage: "chevron.left") {
+                    step = Step(rawValue: step.rawValue - 1) ?? .level
+                }
+                .labelStyle(.iconOnly)
+                .font(.system(size: 20, weight: .semibold))
+                .foregroundStyle(Palette.text)
+                .frame(width: 44, height: 44, alignment: .leading)
+                .contentShape(.rect)
             }
-            .labelStyle(.iconOnly)
-            .font(.system(size: 20, weight: .semibold))
-            .foregroundStyle(Palette.text)
-            .frame(width: 44, height: 44, alignment: .leading)
-            .opacity(step == .level ? 0 : 1)
-            .disabled(step == .level)
             ForEach(Step.allCases, id: \.self) { each in
                 Capsule().fill(each.rawValue <= step.rawValue ? Palette.primary : Color(hex: "#D5DCD6")).frame(height: 5)
             }
         }
+        .frame(height: 44)
         .accessibilityElement(children: .contain)
     }
 

@@ -80,6 +80,8 @@ const evenly = (share: number): number => share;
 /** Pixels between the mouse and the route within which it counts as pointed at. */
 const REACH = 16;
 const FADE = 0.38;
+/** Pixels between the middles of two marks below which one hides the other. */
+const CLEAR = 19;
 
 const HOUSE =
   '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>';
@@ -147,6 +149,25 @@ const createMarker = ({ kind, label, offset = [0, 0] }: MapMarker): Marker => {
     element.title = label;
   }
   return new Marker({ element });
+};
+
+type Shown = { readonly marker: Marker; readonly kind: MapMarker['kind'] };
+
+/** Leaves out the numbers of climbs that would lie on another mark. Those that come first stay. */
+const declutter = (map: MapLibre, shown: readonly Shown[]): void => {
+  const placed = shown
+    .filter(({ kind }) => kind !== 'climb')
+    .map(({ marker }) => map.project(marker.getLngLat()));
+  for (const { marker, kind } of shown) {
+    if (kind === 'climb') {
+      const place = map.project(marker.getLngLat()).add(marker.getOffset());
+      const free = placed.every((other) => other.dist(place) >= CLEAR);
+      marker.getElement().style.visibility = free ? '' : 'hidden';
+      if (free) {
+        placed.push(place);
+      }
+    }
+  }
 };
 
 /** A dot that moves with the cursor, and with it the map if it should. */
@@ -347,9 +368,18 @@ export const RouteMap = ({
     if (map === null) {
       return;
     }
-    const shown = markers.map((marker) => createMarker(marker).setLngLat(marker).addTo(map));
+    const shown = markers.map((marker) => ({
+      kind: marker.kind,
+      marker: createMarker(marker).setLngLat(marker).addTo(map),
+    }));
+    const tidy = (): void => {
+      declutter(map, shown);
+    };
+    tidy();
+    map.on('move', tidy);
     return () => {
-      for (const marker of shown) {
+      map.off('move', tidy);
+      for (const { marker } of shown) {
         marker.remove();
       }
     };

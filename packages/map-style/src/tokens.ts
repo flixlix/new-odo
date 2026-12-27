@@ -3,6 +3,10 @@ export const colors = {
   background: '#F4F6F2',
   primary: '#088559',
   primaryTint: '#E1F2EA',
+  /** Words on the tint, where the primary green would be too light to read. */
+  primaryDeep: '#06704A',
+  /** The way that comes after the next few hundred metres. */
+  routeLater: '#8CCDB3',
   surface: '#FFFFFF',
   text: '#16201C',
   textMuted: '#5F6A65',

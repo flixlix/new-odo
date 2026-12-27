@@ -21,6 +21,8 @@ import type { Focus } from './use-focus.ts';
 const NOTABLE = 40;
 /** Pixels between the route and the middle of a climb's number, which must not hide how steep it is. */
 const BESIDE = 20;
+/** Room for the map credits below a phone's little map. */
+const PHONE_PADDING = { bottom: 44, left: 36, right: 36, top: 30 };
 const QUIET = '#E6EBE5';
 const GROUND = '#DDEFE6';
 /** The green of the current section, light enough to read the line above it. */
@@ -44,22 +46,25 @@ const useMarkers = (route: Route, focus: Focus, preview: boolean): MapMarker[] =
     () => [
       { ...route.start, key: 'start', kind: 'start', label: 'Start' },
       ...route.stops.map((stop) => ({ ...stop, key: stop.label, kind: 'stop' as const })),
-      ...route.climbs.flatMap((climb, index) => {
-        const shown = chosen === null ? climb.ascent >= NOTABLE : chosen === index;
-        if (!shown || lens !== 'climbs' || preview) {
-          return [];
-        }
-        const { position, x, y } = outsideOf(route.track, climb);
-        return [
-          {
-            ...position,
-            key: `climb-${index}`,
-            kind: 'climb' as const,
-            label: String(index + 1),
-            offset: [x * BESIDE, y * BESIDE] satisfies [number, number],
-          },
-        ];
-      }),
+      // The longest way up first, because where two numbers collide on the map, the first one stays.
+      ...[...route.climbs.entries()]
+        .toSorted(([, a], [, b]) => b.ascent - a.ascent)
+        .flatMap(([index, climb]) => {
+          const shown = chosen === null ? climb.ascent >= NOTABLE : chosen === index;
+          if (!shown || lens !== 'climbs' || preview) {
+            return [];
+          }
+          const { position, x, y } = outsideOf(route.track, climb);
+          return [
+            {
+              ...position,
+              key: `climb-${index}`,
+              kind: 'climb' as const,
+              label: String(index + 1),
+              offset: [x * BESIDE, y * BESIDE] satisfies [number, number],
+            },
+          ];
+        }),
     ],
     [route, lens, chosen, preview],
   );
@@ -165,6 +170,7 @@ export const RideCard = ({
           track={track}
           {...(playing ? {} : { onPoint: point })}
           faded={!preview}
+          {...(desk ? {} : { padding: PHONE_PADDING })}
           className="absolute! inset-0"
         />
         {stretch === null || preview ? null : (
@@ -182,7 +188,7 @@ export const RideCard = ({
           {switcher}
           {readout}
         </div>
-        <div className="mt-1 flex items-center gap-3.5">
+        <div className={`flex items-center gap-3.5 ${desk ? 'mt-1' : 'mt-2'}`}>
           {preview || desk ? <PlayButton playing={playing} onToggle={playing ? onStop : onPlay} /> : null}
           <RideGraph
             samples={samples}

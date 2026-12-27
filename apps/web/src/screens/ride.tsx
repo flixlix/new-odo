@@ -1,6 +1,6 @@
 import { Conditions, Route } from '@odo/contract';
 import type { HazardKind, LatLon, RerouteReason } from '@odo/contract';
-import { guide, pointAt, sliceTrack, toLatLon } from '@odo/engine';
+import { distanceBetween, guide, pointAt, sliceTrack, toLatLon } from '@odo/engine';
 import type { Guidance } from '@odo/engine';
 import { colors } from '@odo/map-style';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -34,10 +34,15 @@ import { formatDistance, formatDuration, toOffsetTime } from '#web/lib/format.ts
 import { watchPosition } from '#web/lib/position.ts';
 import type { Fix } from '#web/lib/position.ts';
 import { rememberRoute, routeQuery } from '#web/lib/queries.ts';
-import { outlined } from '#web/lib/route-lines.ts';
+import { CORE, outlined } from '#web/lib/route-lines.ts';
 import { turnText } from '#web/lib/turns.ts';
 
 import { Feedback } from './feedback.tsx';
+
+/** Metres of the way ahead that stand out from the rest of it. */
+const NEXT = 500;
+/** Metres from home within which its mark would lie under the rider. */
+const DOORSTEP = 100;
 
 type Tracking = {
   readonly fix: Fix | null;
@@ -282,17 +287,25 @@ const RideMap = ({
   const lines = useMemo(
     () => [
       { color: colors.recess, track: sliceTrack(route.track, 0, at), width: 5 },
-      ...outlined(sliceTrack(route.track, at, route.distance), colors.primary),
+      ...outlined(sliceTrack(route.track, at, route.distance), colors.routeLater),
+      // Where a loop meets itself, only the stronger green tells which way to go.
+      {
+        color: colors.primary,
+        track: sliceTrack(route.track, at, Math.min(route.distance, at + NEXT)),
+        width: CORE,
+      },
     ],
     [route, at],
   );
+  const home = useMemo(() => toLatLon(pointAt(route.track, route.distance)), [route]);
+  const atHome = fix !== null && distanceBetween(fix, home) < DOORSTEP;
   const markers = useMemo<MapMarker[]>(
     () => [
       // Home is where the ride ends. After a reroute it starts wherever the rider was.
-      { ...toLatLon(pointAt(route.track, route.distance)), key: 'home', kind: 'home', label: 'Home' },
+      ...(atHome ? [] : [{ ...home, key: 'home', kind: 'home' as const, label: 'Home' }]),
       ...route.stops.map((stop) => ({ ...stop, key: stop.label, kind: 'stop' as const })),
     ],
-    [route],
+    [route, home, atHome],
   );
   return (
     <RouteMap

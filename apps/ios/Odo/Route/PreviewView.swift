@@ -105,7 +105,8 @@ private struct SectionCard: View {
             // Next to a photo, the words would rather shrink than take the height they need.
             .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(16)
+        .padding([.horizontal, .bottom], 16)
+        .padding(.top, 8)
         .frame(maxHeight: .infinity, alignment: .top)
         .card()
         .overlay { RoundedRectangle(cornerRadius: 24).strokeBorder(active ? Palette.primary : .clear, lineWidth: 2) }

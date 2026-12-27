@@ -140,7 +140,7 @@ const ViewSwitch = ({ view }: { readonly view: View }): JSX.Element => (
         search={(previous) => ({ ...previous, view: value })}
         replace
         aria-current={value === view ? 'page' : undefined}
-        className="press rounded-full px-5 py-3 text-[16px] aria-[current=page]:bg-tint aria-[current=page]:font-bold aria-[current=page]:text-primary"
+        className="press rounded-full px-5 py-3 text-[16px] aria-[current=page]:bg-tint aria-[current=page]:font-bold aria-[current=page]:text-deep"
       >
         {label}
       </Link>
@@ -158,7 +158,7 @@ export const RouteBar = ({
   readonly view: View;
   readonly own: boolean;
 }): JSX.Element => (
-  <div className="pointer-events-none fixed inset-x-0 bottom-0 z-10 mx-auto flex max-w-2xl items-center justify-between bg-linear-to-t from-canvas from-35% to-canvas/0 px-5 pt-10 pb-[calc(20px+env(safe-area-inset-bottom,0px))]">
+  <div className="pointer-events-none fixed inset-x-0 bottom-0 z-10 mx-auto flex max-w-2xl items-center justify-between bg-linear-to-t from-canvas from-70% to-canvas/0 px-5 pt-10 pb-[calc(20px+env(safe-area-inset-bottom,0px))]">
     <nav aria-label="Route" className="pointer-events-auto flex rounded-full bg-white p-1.5 shadow-float">
       <ViewSwitch view={view} />
     </nav>
@@ -174,7 +174,7 @@ export const RouteBar = ({
 export const DeskViews = ({ view }: { readonly view: View }): JSX.Element => (
   <nav
     aria-label="Route"
-    className="mx-5 mt-1 mb-3 flex rounded-full bg-recess p-0.5 *:flex-1 *:py-2 *:text-center *:text-[15px] *:aria-[current=page]:bg-white *:aria-[current=page]:text-ink *:aria-[current=page]:shadow-knob"
+    className="mx-5 mt-1 flex rounded-full bg-recess p-0.5 *:flex-1 *:py-2 *:text-center *:text-[15px] *:aria-[current=page]:bg-white *:aria-[current=page]:text-ink *:aria-[current=page]:shadow-knob"
   >
     <ViewSwitch view={view} />
   </nav>

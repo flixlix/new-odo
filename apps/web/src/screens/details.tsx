@@ -47,7 +47,7 @@ export const Details = ({
   return (
     <div
       ref={reading.page}
-      className={`relative overflow-y-auto overscroll-contain px-5 ${className}`}
+      className={`relative overflow-y-auto overscroll-contain ${className}`}
       onScroll={reading.onScroll}
     >
       <h2 className="sr-only">Details</h2>

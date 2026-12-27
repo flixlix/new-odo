@@ -91,9 +91,9 @@ const Opinions = ({
 }): JSX.Element => (
   <section>
     <h3 className="mb-2.5 text-[15px] font-bold">What stood out?</h3>
-    <ul className="card divide-y divide-line pr-2 pl-4">
+    <ul className="card divide-y divide-line px-4">
       {TAGS.map(({ label, value }) => (
-        <li key={value} className="flex min-h-13 items-center gap-1.5">
+        <li key={value} className="flex min-h-13 items-center gap-1.5 *:last:-mr-2">
           <span className="flex-1">{label}</span>
           {THUMBS.map(([opinion, Icon, name, look]) => {
             const on = opinions.get(value) === opinion;
@@ -149,7 +149,7 @@ const AddPhoto = ({ route }: { readonly route: Route }): JSX.Element => {
             </option>
           ))}
         </select>
-        <label className="press flex h-12 shrink-0 cursor-pointer items-center gap-2 rounded-full bg-tint px-4 font-bold text-primary has-focus-visible:outline-2 has-focus-visible:outline-primary">
+        <label className="press flex h-12 shrink-0 cursor-pointer items-center gap-2 rounded-full bg-tint px-4 font-bold text-deep has-focus-visible:outline-2 has-focus-visible:outline-primary">
           {share.isPending ? <Spinner /> : <Camera className="size-5" aria-hidden />}
           Add a photo
           <input

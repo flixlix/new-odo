@@ -56,7 +56,7 @@ export const Button = ({
   const look = {
     danger: 'bg-danger text-white',
     primary: 'bg-primary text-white',
-    quiet: 'bg-tint text-primary',
+    quiet: 'bg-tint text-deep',
   }[tone];
   return (
     <button
@@ -170,7 +170,7 @@ const picked = <Value extends string>(values: readonly Value[], value: Value, mu
   return values.includes(value) ? values.filter((entry) => entry !== value) : [...values, value];
 };
 
-const CHOSEN = 'has-checked:bg-tint has-checked:text-primary has-checked:shadow-chosen';
+const CHOSEN = 'has-checked:bg-tint has-checked:text-deep has-checked:shadow-chosen';
 
 /** Short answers side by side, as wide as their words. */
 export const Chips = <Value extends string>({

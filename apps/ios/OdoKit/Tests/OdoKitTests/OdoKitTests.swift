@@ -259,6 +259,9 @@ struct AlongTests {
         #expect(ticks(in: Stretch(from: 0, to: 32_000)) == [0, 10_000, 20_000, 30_000])
         #expect(ticks(in: Stretch(from: 1250, to: 3100)) == [1500, 2000, 2500, 3000])
         #expect(Format.mark(14_260) == "14.3 km")
+        #expect(Format.end(14_260) == "14.3 km")
+        #expect(Format.end(9_000) == "9 km")
+        #expect(Format.end(48_700) == "49 km")
     }
 
     @Test func followsARoute() throws {

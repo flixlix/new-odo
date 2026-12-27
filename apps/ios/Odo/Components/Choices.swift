@@ -99,7 +99,7 @@ struct Choices<Value: Hashable>: View {
                     Text(option.label).font(.odo(16, bold: on)).fixedSize()
                 }
             }
-            .foregroundStyle(on ? Palette.primary : Palette.text)
+            .foregroundStyle(on ? Palette.primaryDeep : Palette.text)
             .padding(.horizontal, 16)
             .frame(minHeight: 44)
             .modifier(Chosen(on: on, shape: .capsule))

@@ -49,6 +49,10 @@ struct RideView: View {
             .padding(.horizontal, 16)
             .padding(.bottom, 8)
         }
+        // Keeps the clock readable above the names on the map.
+        .overlay(alignment: .top) {
+            Rectangle().fill(.ultraThinMaterial).ignoresSafeArea(edges: .top).frame(height: 0).allowsHitTesting(false)
+        }
         .animation(.smooth(duration: 0.25), value: tracker.guidance?.offRoute)
         .task { await tracker.follow() }
         .task(id: tracker.route.id) { await watchForRain() }
@@ -82,13 +86,19 @@ struct RideView: View {
         let at = ((tracker.guidance?.at ?? 0) / 25).rounded() * 25
         // Home is where the ride ends. After a reroute it starts wherever the rider was.
         var markers = route.track.last.map { [MapMarker(id: "home", kind: .home, position: $0.position, label: "Home")] } ?? []
+        // On the doorstep, its mark would lie under the rider.
+        if let position = tracker.position { markers.removeAll { $0.position.distance(to: position) < 100 } }
         markers += route.stops.map(MapMarker.init(stop:))
         if let position = tracker.position {
             markers.append(MapMarker(id: "rider", kind: .rider, position: position, label: "You"))
         }
+        // Where a loop meets itself, only the stronger green tells which way to go.
+        let next = Stretch(from: at, to: min(route.track.length, at + 500))
+        let ahead = MapLine(track: route.track.slice(next), color: Palette.primary, width: [MapLine].core)
         return RouteMap(
             lines: [MapLine(track: route.track.slice(Stretch(from: 0, to: at)), color: Palette.recess, width: 5)]
-                + .outlined(route.track.slice(Stretch(from: at, to: route.track.length)), color: Palette.primary),
+                + .outlined(route.track.slice(Stretch(from: at, to: route.track.length)), color: Palette.routeLater)
+                + [ahead],
             markers: markers,
             frame: route.track,
             center: route.start,

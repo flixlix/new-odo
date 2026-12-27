@@ -121,7 +121,19 @@ struct CustomRideView: View {
         .padding(.horizontal, 24)
         .padding(.top, 14)
         .padding(.bottom, 8)
-        .background(Palette.background)
+        .background(alignment: .top) {
+            // The wishes fade out above the button instead of being cut.
+            Palette.background
+                .overlay(alignment: .top) {
+                    LinearGradient(
+                        colors: [Palette.background.opacity(0), Palette.background], startPoint: .top, endPoint: .bottom
+                    )
+                    .frame(height: 24)
+                    .offset(y: -24)
+                    .allowsHitTesting(false)
+                }
+                .ignoresSafeArea(edges: .bottom)
+        }
         .animation(.smooth(duration: 0.25), value: searching)
     }
 

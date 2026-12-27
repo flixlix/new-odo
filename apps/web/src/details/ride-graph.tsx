@@ -4,7 +4,7 @@ import type { JSX } from 'react';
 
 import { elevationAt, ticksBetween } from '#web/lib/along.ts';
 import type { Stretch } from '#web/lib/along.ts';
-import { formatMetres } from '#web/lib/format.ts';
+import { formatEnd, formatMetres } from '#web/lib/format.ts';
 
 import { ProfileChart } from './profile-chart.tsx';
 import type { Area } from './profile-chart.tsx';
@@ -90,7 +90,7 @@ export const RideGraph = ({
       </Scrubber>
       <div className="numbers relative mt-1 h-3.5 text-[12px] leading-none text-muted" aria-hidden>
         {ticksBetween(shown, ticks)
-          .filter((tick) => scale.x(tick) < 91)
+          .filter((tick) => scale.x(tick) < 86)
           .map((tick) => (
             <span
               key={tick}
@@ -100,7 +100,7 @@ export const RideGraph = ({
               {tick / 1000}
             </span>
           ))}
-        <span className="absolute top-0 right-0">km</span>
+        <span className="absolute top-0 right-0">{formatEnd(shown.to)}</span>
       </div>
     </div>
   );

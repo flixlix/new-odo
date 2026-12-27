@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { formatDuration, formatPercent, formatRange, formatStart } from './format.ts';
+import { formatDuration, formatEnd, formatPercent, formatRange, formatStart } from './format.ts';
 
 const NOW = new Date(2026, 4, 7, 23, 30);
 const at = (...parts: readonly [number, number, number, number, number]): string =>
@@ -21,6 +21,12 @@ describe('shares', () => {
 describe('ranges', () => {
   it('are one number where both ends round to the same', () => {
     expect([formatRange(5200, 7700), formatRange(18_900, 19_100)]).toStrictEqual(['5.2–7.7 km', '19 km']);
+  });
+});
+
+describe('the end of an axis', () => {
+  it('is only as exact as the ride is short', () => {
+    expect([14_260, 9000, 48_700].map(formatEnd)).toStrictEqual(['14.3 km', '9 km', '49 km']);
   });
 });
 

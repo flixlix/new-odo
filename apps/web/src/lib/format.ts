@@ -96,3 +96,9 @@ export const ROAD_LABEL: Readonly<Record<RoadType, string>> = {
   path: 'Path',
   street: 'Street',
 };
+
+/** The end of an axis, which gives the numbers before it their unit. */
+export const formatEnd = (metres: number): string => {
+  const km = metres / 1000;
+  return `${km < 20 ? Math.round(km * 10) / 10 : Math.round(km)} km`;
+};

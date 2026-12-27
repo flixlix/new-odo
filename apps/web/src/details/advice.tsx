@@ -41,12 +41,12 @@ export const Prepare = ({ conditions }: { readonly conditions: Conditions }): JS
         const Icon = PREPARE_ICON[item.kind];
         return (
           <li key={item.kind} className="flex items-start gap-4">
-            <span className="grid size-11 shrink-0 place-items-center rounded-full bg-tint text-primary">
+            <span className="grid size-11 shrink-0 place-items-center rounded-full bg-tint text-deep">
               <Icon className="size-5.5" aria-hidden />
             </span>
             <span className="pt-0.5">
               <span className="block font-bold">{item.title}</span>
-              <span className="block text-[15px] font-normal text-muted">{item.text}</span>
+              <span className="block text-[15px] font-normal text-pretty text-muted">{item.text}</span>
             </span>
           </li>
         );
@@ -99,7 +99,7 @@ const WarningRow = ({
       </span>
       <div className="min-w-0 flex-1">
         <h3 className="font-bold">{warning.title}</h3>
-        <p className="text-[15px] text-muted">{warning.text}</p>
+        <p className="text-[15px] text-pretty text-muted">{warning.text}</p>
         {places.length === 0 ? null : (
           <ul className="mt-2 flex flex-wrap gap-1.5">
             {places.map((place) => (

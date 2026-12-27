@@ -187,7 +187,7 @@ const SectionCards = ({
     <li
       key={section.from}
       aria-current={index === focus.section ? 'step' : undefined}
-      className={`relative card p-4 transition-shadow duration-200 has-focus-visible:outline-2 has-focus-visible:outline-primary aria-[current=step]:shadow-chosen ${cardClass}`}
+      className={`relative card p-4 pt-2 transition-shadow duration-200 has-focus-visible:outline-2 has-focus-visible:outline-primary aria-[current=step]:shadow-chosen ${cardClass}`}
     >
       <SectionCard
         route={route}
@@ -277,7 +277,7 @@ export const PreviewList = ({
   return (
     <section aria-label="Preview" className={`relative overflow-y-auto overscroll-contain px-5 ${className}`}>
       <h2 className="sr-only">Preview</h2>
-      <ol ref={list} className="space-y-3 pt-0.5 pb-6">
+      <ol ref={list} className="space-y-3 pt-3 pb-6">
         <SectionCards
           {...props}
           cardClass="scroll-my-3"

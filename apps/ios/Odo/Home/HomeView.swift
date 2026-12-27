@@ -18,6 +18,7 @@ struct HomeView: View {
     @State private var path: [Screen] = []
     @State private var visible: String?
     @State private var sheet: Sheet?
+    @State private var tilesHeight: CGFloat = 190
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -25,7 +26,7 @@ struct HomeView: View {
                 map
                 VStack(spacing: 14) {
                     buttons
-                    tiles
+                    tiles.onGeometryChange(for: CGFloat.self, of: \.size.height) { tilesHeight = $0 }
                 }
                 .padding(.bottom, 12)
             }
@@ -92,7 +93,9 @@ struct HomeView: View {
             markers: markers,
             frame: route?.track,
             center: odo.start?.position ?? LatLon(lat: 47.85, lon: 9.01),
-            padding: UIEdgeInsets(top: 120, left: 44, bottom: 370, right: 44)
+            padding: UIEdgeInsets(top: 120, left: 44, bottom: 370, right: 44),
+            // Across from the button for a custom ride. The top belongs to the start.
+            sourcesAboveBottom: tilesHeight + 38
         )
         .ignoresSafeArea()
         .accessibilityLabel("Map with the suggested ride")

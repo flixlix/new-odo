@@ -34,7 +34,7 @@ struct RideCard: View {
             )
             .frame(minHeight: mapHeight ?? 0, maxHeight: mapHeight ?? .infinity)
             .overlay(alignment: .topTrailing) { wholeRide }
-            VStack(spacing: 4) {
+            VStack(spacing: 8) {
                 Readout(route: route, wind: wind, topics: topics, samples: samples, preview: preview)
                 HStack(alignment: .top, spacing: 14) {
                     if preview { playButton }
@@ -73,7 +73,8 @@ struct RideCard: View {
         var markers = [MapMarker(id: "start", kind: .start, position: route.start, label: "Start")]
         markers += route.stops.map(MapMarker.init(stop:))
         guard focus.lens == .climbs, !preview else { return markers }
-        for (index, climb) in route.climbs.enumerated()
+        // The longest way up first, because where two numbers collide on the map, the first one stays.
+        for (index, climb) in route.climbs.enumerated().sorted(by: { $0.element.ascent > $1.element.ascent })
         where focus.climb.map({ $0 == index }) ?? (climb.ascent >= Self.notable) {
             let side = route.track.outside(of: climb.stretch)
             markers.append(

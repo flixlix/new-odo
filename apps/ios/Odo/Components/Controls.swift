@@ -57,7 +57,7 @@ struct WideButton: View {
         .buttonStyle(.press)
     }
 
-    private var foreground: Color { tone == .quiet ? Palette.primary : .white }
+    private var foreground: Color { tone == .quiet ? Palette.primaryDeep : .white }
 
     private var background: Color {
         switch tone {

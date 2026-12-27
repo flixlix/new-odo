@@ -25,6 +25,15 @@ public enum Format {
         "\((metres / 1000).formatted(.number.precision(.fractionLength(1)).locale(Locale(identifier: "en_US")))) km"
     }
 
+    /// The end of an axis, which gives the numbers before it their unit.
+    public static func end(_ metres: Double) -> String {
+        let digits = metres < 20_000 ? 1 : 0
+        let km = (metres / 1000).formatted(
+            .number.precision(.fractionLength(0...digits)).locale(Locale(identifier: "en_US"))
+        )
+        return "\(km) km"
+    }
+
     public static func range(_ stretch: Stretch) -> String {
         let (from, to) = (kilometres(stretch.from), kilometres(stretch.to))
         return from == to ? "\(from) km" : "\(from)–\(to) km"

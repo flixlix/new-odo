@@ -28,9 +28,17 @@ struct DetailsView: View {
                     PreparePart(items: conditions.prepare)
                 }
             }
-            .padding(.horizontal, 20)
+            .padding(.horizontal, 12)
             .padding(.top, 16)
             .padding(.bottom, 116)
+        }
+        // Below a card with round corners, the page fades out instead of being cut.
+        .mask {
+            VStack(spacing: 0) {
+                LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: 14)
+                Color.black
+            }
+            .ignoresSafeArea()
         }
         .accessibilityIdentifier("details")
         // The map and the graph take on the topic of the part being read.
@@ -50,7 +58,7 @@ struct DetailsView: View {
             Spacer(minLength: 0)
             stat(route.difficulty.label) { DifficultyDots(difficulty: route.difficulty) }
         }
-        .padding(.horizontal, 4)
+        .padding(.horizontal, 12)
         .padding(.bottom, 4)
     }
 

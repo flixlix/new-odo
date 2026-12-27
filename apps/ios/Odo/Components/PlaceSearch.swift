@@ -3,13 +3,15 @@ import SwiftUI
 
 /// Finds a street, village or station, or uses where the rider is.
 struct PlaceSearch: View {
-    /// Identifies the text field, so that a page can scroll it to the top and leave room for the results.
+    /// Identifies the search, so that a page can scroll it to the top and leave room for the results.
     static let field = "place-search"
 
     @Environment(OdoModel.self) private var odo
     let near: LatLon?
     var hereLabel = "Where you are"
-    /// How many results are showing while the rider types, or nil when they do not.
+    /// Whether the rider asked for the search, which then needs the room even before they type.
+    var wanted = false
+    /// How many results are showing while the search needs the room, or nil when it does not.
     var showing: Binding<Int?> = .constant(nil)
     let onPick: (Place) -> Void
     @State private var text = ""
@@ -19,7 +21,10 @@ struct PlaceSearch: View {
 
     var body: some View {
         VStack(spacing: 12) {
-            WideButton("Use my location", icon: "location", tone: .quiet, action: locate)
+            // Who types has made up their mind, and the results need the room.
+            if text.isEmpty {
+                WideButton("Use my location", icon: "location", tone: .quiet, action: locate)
+            }
             HStack(spacing: 10) {
                 Image(systemName: "magnifyingglass").foregroundStyle(Palette.textMuted)
                 TextField("Street, village or station", text: $text)
@@ -29,7 +34,6 @@ struct PlaceSearch: View {
                     .accessibilityLabel("Search for a place or address")
             }
             .field()
-            .id(Self.field)
             Problem(message: problem)
             if !found.isEmpty {
                 VStack(spacing: 0) {
@@ -37,10 +41,13 @@ struct PlaceSearch: View {
                         Button {
                             pick(place)
                         } label: {
-                            Label(place.label, systemImage: "mappin")
-                                .multilineTextAlignment(.leading)
-                                .frame(maxWidth: .infinity, minHeight: 50, alignment: .leading)
-                                .contentShape(.rect)
+                            HStack(spacing: 12) {
+                                Image(systemName: "mappin").foregroundStyle(Palette.primary)
+                                Text(place.label).multilineTextAlignment(.leading)
+                            }
+                            .padding(.vertical, 12)
+                            .frame(maxWidth: .infinity, minHeight: 50, alignment: .leading)
+                            .contentShape(.rect)
                         }
                         .buttonStyle(.press)
                         if place != found.last { Divider() }
@@ -50,8 +57,9 @@ struct PlaceSearch: View {
                 .card(radius: 16)
             }
         }
+        .id(Self.field)
         .task(id: text) { await search() }
-        .onChange(of: focused ? found.count : nil) { _, count in showing.wrappedValue = count }
+        .onChange(of: focused ? found.count : wanted ? 0 : nil, initial: true) { _, count in showing.wrappedValue = count }
         // A choice or "Cancel" can remove the search before it notices that typing has ended.
         .onDisappear { showing.wrappedValue = nil }
     }
@@ -106,7 +114,7 @@ struct PlacePicker: View {
             if let place {
                 HStack(spacing: 12) {
                     Image(systemName: "mappin.and.ellipse").foregroundStyle(Palette.primary).accessibilityHidden(true)
-                    Text(place.label).font(.odo(17, bold: true)).lineLimit(1)
+                    Text(place.label).font(.odo(17, bold: true)).lineLimit(2).padding(.vertical, 8)
                     Spacer(minLength: 8)
                     Button(changing ? "Cancel" : "Change") { changing.toggle() }
                         .font(.odo(16, bold: true))
@@ -118,7 +126,7 @@ struct PlacePicker: View {
                 .card(radius: 20)
             }
             if place == nil || changing {
-                PlaceSearch(near: place?.position, hereLabel: hereLabel, showing: showing) { place in
+                PlaceSearch(near: place?.position, hereLabel: hereLabel, wanted: place != nil, showing: showing) { place in
                     changing = false
                     onPick(place)
                 }

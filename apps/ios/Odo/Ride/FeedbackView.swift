@@ -97,7 +97,7 @@ struct FeedbackView: View {
                     .padding(.trailing, 8)
                     .frame(minHeight: 54)
                     .overlay(alignment: .bottom) {
-                        if tag != FeedbackTag.allCases.last { Palette.line.frame(height: 1).padding(.leading, 18) }
+                        if tag != FeedbackTag.allCases.last { Palette.line.frame(height: 1).padding(.horizontal, 18) }
                     }
                 }
             }

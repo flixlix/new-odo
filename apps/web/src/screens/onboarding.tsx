@@ -189,23 +189,29 @@ export const Onboarding = (): JSX.Element => {
   });
   const step = STEPS[index];
   const last = index === STEPS.length - 1;
+  const go = (next: number): void => {
+    setIndex(next);
+    // Every question starts at its title, however far the last one was scrolled.
+    globalThis.scrollTo(0, 0);
+  };
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col px-6 pt-[calc(16px+env(safe-area-inset-top,0px))] md:min-h-0 md:pt-[max(16px,(100dvh-630px)*0.35)] pb-[calc(20px+env(safe-area-inset-bottom,0px))]">
       <MapBackdrop />
       <div className="flex h-11 items-center gap-3">
-        <button
-          type="button"
-          aria-label="Back"
-          className="press -ml-3 grid size-11 place-items-center rounded-full disabled:invisible"
-          disabled={index === 0}
-          onClick={() => {
-            setIndex(index - 1);
-          }}
-        >
-          <ChevronLeft className="size-7" aria-hidden />
-        </button>
+        {index === 0 ? null : (
+          <button
+            type="button"
+            aria-label="Back"
+            className="press -ml-3 grid size-11 place-items-center rounded-full"
+            onClick={() => {
+              go(index - 1);
+            }}
+          >
+            <ChevronLeft className="size-7" aria-hidden />
+          </button>
+        )}
         <progress className="sr-only" value={index + 1} max={STEPS.length} aria-label="Progress" />
-        <div className="flex flex-1 gap-1.5 pr-8" aria-hidden>
+        <div className="flex flex-1 gap-1.5" aria-hidden>
           {STEPS.map(({ title }, position) => (
             <span
               key={title}
@@ -237,7 +243,7 @@ export const Onboarding = (): JSX.Element => {
             if (last) {
               finish.mutate();
             } else {
-              setIndex(index + 1);
+              go(index + 1);
             }
           }}
         >

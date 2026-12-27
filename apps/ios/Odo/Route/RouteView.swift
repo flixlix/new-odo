@@ -72,7 +72,7 @@ private struct LoadedRouteView: View {
                 samples: samples,
                 ride: ride,
                 preview: tab == .preview,
-                mapHeight: tab == .preview ? nil : size.height < 620 ? 170 : 216
+                mapHeight: tab == .preview ? nil : size.height < 620 ? 170 : size.height < 700 ? 216 : 252
             )
             switch tab {
             case .details: DetailsView(route: route, topics: topics, conditions: conditions)
@@ -191,7 +191,7 @@ private struct LoadedRouteView: View {
         .background {
             // The page fades out below the bar, so that its words do not run into the buttons.
             LinearGradient(
-                stops: [.init(color: Palette.background.opacity(0), location: 0), .init(color: Palette.background, location: 0.65)],
+                stops: [.init(color: Palette.background.opacity(0), location: 0), .init(color: Palette.background, location: 0.3)],
                 startPoint: .top, endPoint: .bottom
             )
             .ignoresSafeArea(edges: .bottom)
@@ -206,7 +206,7 @@ private struct LoadedRouteView: View {
         } label: {
             Text(title)
                 .font(.odo(16, bold: on))
-                .foregroundStyle(on ? Palette.primary : Palette.text)
+                .foregroundStyle(on ? Palette.primaryDeep : Palette.text)
                 .padding(.horizontal, 20)
                 .frame(minHeight: 48)
                 .background(on ? Palette.primaryTint : .clear, in: .capsule)

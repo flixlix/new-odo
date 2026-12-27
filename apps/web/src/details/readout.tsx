@@ -14,12 +14,20 @@ import type { Focus } from './use-focus.ts';
 /** Less than this share of the ride does not earn a place in the key. */
 const WORTH_NAMING = 0.03;
 
-const Key = ({ lens, topics }: { readonly lens: Lens; readonly topics: Topics }): JSX.Element => {
+const Key = ({
+  lens,
+  topics,
+  full,
+}: {
+  readonly lens: Lens;
+  readonly topics: Topics;
+  readonly full: boolean;
+}): JSX.Element => {
   const key: readonly (readonly [string, string])[] =
     lens === 'climbs'
       ? CLIMB_KEY
       : topics[lens].entries
-          .filter(({ share }) => share > WORTH_NAMING)
+          .filter(({ share }) => full || share > WORTH_NAMING)
           .map(({ color, label }) => [label, color]);
   return (
     <>
@@ -97,7 +105,7 @@ const AtCursor = ({
   );
 };
 
-const Resting = ({ route, topics, focus, preview }: ReadoutProps): JSX.Element => {
+const Resting = ({ route, topics, focus, preview, full }: ReadoutProps): JSX.Element => {
   const section = route.sections[focus.section];
   const climb = focus.climb === null ? undefined : route.climbs[focus.climb];
   if (preview && section !== undefined) {
@@ -118,14 +126,14 @@ const Resting = ({ route, topics, focus, preview }: ReadoutProps): JSX.Element =
       </>
     );
   }
-  return <Key lens={focus.lens} topics={topics} />;
+  return <Key lens={focus.lens} topics={topics} full={full} />;
 };
 
 /** What the colours mean, or everything about the point under the finger. Always one line, so that nothing moves. */
 export const Readout = (props: ReadoutProps): JSX.Element => {
   const { cursor } = props.focus;
   return (
-    <div className="no-scrollbar relative flex h-5 min-w-0 flex-1 items-center gap-3.5 overflow-x-auto text-[14px] whitespace-nowrap">
+    <div className="no-scrollbar relative fade-right flex h-5 min-w-0 flex-1 items-center gap-3 overflow-x-auto pr-6 text-[14px] whitespace-nowrap">
       {cursor === null ? <Resting {...props} /> : <AtCursor {...props} at={cursor} />}
     </div>
   );

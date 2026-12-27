@@ -45,7 +45,7 @@ struct AddPhoto: View {
                         Text("Add a photo").fixedSize()
                     }
                     .font(.odo(15, bold: true))
-                    .foregroundStyle(Palette.primary)
+                    .foregroundStyle(Palette.primaryDeep)
                     .padding(.horizontal, 16)
                     .frame(minHeight: 48)
                     .background(Palette.primaryTint, in: .capsule)

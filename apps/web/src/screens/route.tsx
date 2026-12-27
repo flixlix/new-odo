@@ -109,7 +109,11 @@ const PhoneLayout = (props: LayoutProps): JSX.Element => {
         onStop={stop}
         desk={false}
         className={`mx-3 overflow-hidden rounded-3xl bg-white shadow-card ${preview ? 'min-h-0 flex-1' : 'shrink-0'}`}
-        mapClass={preview ? 'min-h-0 flex-1' : 'h-[170px] shrink-0 [@media(min-height:700px)]:h-54'}
+        mapClass={
+          preview
+            ? 'min-h-0 flex-1'
+            : 'h-[170px] shrink-0 [@media(min-height:700px)]:h-54 [@media(min-height:800px)]:h-64'
+        }
       />
       {preview ? (
         <PreviewCards
@@ -127,7 +131,7 @@ const PhoneLayout = (props: LayoutProps): JSX.Element => {
           problem={problem}
           focus={focus}
           reading={reading}
-          className="min-h-0 flex-1 pt-3 pb-28"
+          className="min-h-0 flex-1 fade-top px-3 pt-3 pb-28"
         />
       )}
       <RouteBar route={route} view={view} own={source.kind === 'own'} />
@@ -223,7 +227,7 @@ const DeskLayout = (props: LayoutProps): JSX.Element => {
             startTime={startTime}
             focus={focus}
             onStop={stop}
-            className="min-h-0 flex-1"
+            className="min-h-0 flex-1 fade-ends"
           />
         ) : (
           <Details
@@ -232,7 +236,7 @@ const DeskLayout = (props: LayoutProps): JSX.Element => {
             problem={problem}
             focus={focus}
             reading={reading}
-            className="min-h-0 flex-1 pb-6"
+            className="min-h-0 flex-1 fade-ends px-5 pt-3 pb-6"
           />
         )}
         <DeskActions route={route} source={source} />

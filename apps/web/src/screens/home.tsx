@@ -209,7 +209,7 @@ export const Home = (): JSX.Element => {
             <article
               key={profile.id}
               data-index={index}
-              className="w-[calc(100%-28px)] max-w-[420px] shrink-0 snap-center lg:w-full"
+              className="w-[calc(100%-28px)] max-w-[420px] shrink-0 snap-center lg:w-full lg:max-w-none"
               onPointerEnter={() => {
                 if (desk) {
                   rest(index);

@@ -24,17 +24,17 @@ export const Welcome = (): JSX.Element => {
     onSuccess: async (rider) => navigate({ to: rider.onboarded ? '/' : '/onboarding' }),
   });
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center px-6 py-10">
+    <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center px-6 py-10 [@media(max-height:740px)]:py-5">
       <MapBackdrop />
-      <img src="/icon.svg" alt="" className="size-14 rounded-2xl" />
-      <h1 className="mt-6 text-[36px] leading-[1.05] font-bold tracking-[-0.03em] text-balance">
+      <img src="/icon.svg" alt="" className="size-14 rounded-2xl [@media(max-height:740px)]:size-11" />
+      <h1 className="mt-6 [@media(max-height:740px)]:mt-4 [@media(max-height:740px)]:text-[30px] text-[36px] leading-[1.05] font-bold tracking-[-0.03em] text-balance">
         Rides that fit you and the moment.
       </h1>
-      <p className="mt-3 text-lg text-muted text-pretty">
+      <p className="mt-3 text-lg text-pretty text-muted [@media(max-height:740px)]:mt-2 [@media(max-height:740px)]:text-base">
         odo plans loops from your door, with the climbs, surfaces, weather and wind you will meet.
       </p>
       <form
-        className="mt-8 space-y-4"
+        className="mt-8 space-y-4 [@media(max-height:740px)]:mt-5 [@media(max-height:740px)]:space-y-3"
         onSubmit={(event) => {
           event.preventDefault();
           enter.mutate();

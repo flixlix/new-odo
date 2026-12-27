@@ -86,12 +86,12 @@ struct RideGraph: View {
     private var axis: some View {
         GeometryReader { box in
             let heights = Heights(samples, shown: shown, size: box.size)
-            ForEach(ticks(in: shown).filter { heights.x($0) < box.size.width * 0.91 }, id: \.self) { tick in
+            ForEach(ticks(in: shown).filter { heights.x($0) < box.size.width * 0.86 }, id: \.self) { tick in
                 Text((tick / 1000).formatted(.number.locale(Locale(identifier: "en_US"))))
                     .fixedSize()
                     .position(x: max(4, heights.x(tick)), y: 7)
             }
-            Text("km").frame(maxWidth: .infinity, alignment: .trailing)
+            Text(Format.end(shown.to)).frame(maxWidth: .infinity, alignment: .trailing)
         }
         .font(.numbers(12, style: .caption2))
         .foregroundStyle(Palette.textMuted)
