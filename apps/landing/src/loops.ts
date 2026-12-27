@@ -31,7 +31,7 @@ const TURN = 2600;
 
 const present = (turn: number): void => {
   const tile = tiles[turn % tiles.length];
-  if (taken.signal.aborted || tile === undefined) {
+  if (taken.signal.aborted || tile === undefined || swiped()) {
     return;
   }
   show(tile);
@@ -75,7 +75,7 @@ for (const tile of tiles) {
   inTheMiddle.observe(tile);
 }
 
-if (!calm() && !swiped()) {
+if (!calm()) {
   globalThis.setTimeout(() => {
     present(1);
   }, TURN + 1200);

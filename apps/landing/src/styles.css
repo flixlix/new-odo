@@ -42,7 +42,7 @@ h1,
 h2,
 h3 {
   font-weight: 700;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.035em;
   line-height: 0.94;
   text-wrap: balance;
 }
@@ -430,7 +430,7 @@ img {
     stroke: #fff;
   }
 
-  .topic {
+  &.topic {
     stroke-linecap: butt;
 
     circle {
@@ -447,6 +447,24 @@ img {
       text-anchor: middle;
     }
   }
+}
+
+.pins {
+  z-index: 2;
+}
+
+/* The name of the town where every ride starts, beside its pin. */
+.town {
+  fill: var(--ink);
+  stroke: #fff;
+  stroke-width: 5;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  font:
+    700 21px 'Satoshi',
+    sans-serif;
+  letter-spacing: -0.01em;
+  text-anchor: end;
 }
 
 .graphs {
@@ -479,13 +497,24 @@ img {
 .graph {
   opacity: 0;
   transition: opacity 200ms ease 500ms;
+  will-change: opacity;
 }
 
+/* A graph is uncovered from the left. Frame and drawing move against each other, so nothing is painted again. */
 .graph {
-  clip-path: inset(-0.625rem 100% -0.625rem -2px);
+  overflow: hidden;
+  background: #fff;
+  transform: translateX(-100%);
   transition:
-    clip-path 0s 700ms,
+    transform 0s 700ms,
     opacity 0s 700ms;
+  will-change: transform;
+
+  svg {
+    transform: translateX(100%);
+    transition: transform 0s 700ms;
+    will-change: transform;
+  }
 }
 
 .card[data-topic='climbs'] [data-topic='climbs'],
@@ -496,10 +525,10 @@ img {
   opacity: 1;
   transition: opacity 350ms ease;
 
-  &.graph {
-    clip-path: inset(-0.625rem -2px -0.625rem -2px);
-    background: #fff;
-    transition: clip-path 700ms var(--travel);
+  &.graph,
+  &.graph svg {
+    transform: none;
+    transition: transform 700ms var(--travel);
   }
 }
 
@@ -545,7 +574,7 @@ img {
 
 .outside {
   position: relative;
-  height: 112svh;
+  height: 100svh;
   overflow: clip;
   color: #fff;
   background: #2f3b22;
@@ -689,6 +718,7 @@ img {
 
   h2 {
     max-width: 8em;
+    margin-right: var(--gutter);
     margin-bottom: 0.5em;
   }
 
@@ -744,11 +774,24 @@ footer {
   }
 
   .open {
-    grid-template-columns: calc((100svh - 16.25rem) * 4 / 3) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) calc((100svh - 16.25rem) * 4 / 3);
+  }
+
+  .card {
+    order: 1;
+  }
+
+  /* The lower part of the photo, where the words have the tyre behind them and not the phone. */
+  .outside img {
+    object-position: 50% 92%;
   }
 }
 
 @media (max-width: 760px) {
+  h2 {
+    font-size: clamp(2.25rem, 11vw, 3.75rem);
+  }
+
   .hero {
     height: auto;
     min-height: 100svh;
@@ -836,8 +879,6 @@ footer {
   }
 
   .outside {
-    height: 100svh;
-
     img {
       object-position: 42% 50%;
     }
@@ -964,7 +1005,9 @@ footer {
   .loops path,
   .hero g[data-loop] path,
   .graph,
-  .card .graph[data-topic] {
+  .graph svg,
+  .card .graph[data-topic],
+  .card .graph[data-topic] svg {
     transition: none !important;
   }
 }

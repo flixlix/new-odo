@@ -152,15 +152,26 @@ const climbNumbers = (): string => {
 const pin = ([x, y]: Point, color: string): string =>
   `<circle cx="${round(x)}" cy="${round(y)}" r="14" fill="${color}" stroke="#fff" stroke-width="6"/>`;
 
+const town = ([x, y]: Point): string =>
+  `<text class="town" x="${round(x - 26)}" y="${round(y + 7)}">Stockach</text>`;
+
+const overMap = (attributes: string, inside: string): string =>
+  `<svg ${attributes} viewBox="-600 -450 1200 900" aria-hidden="true">${inside}</svg>`;
+
+/** Every topic is a layer of its own, so that the browser fades it without drawing the map again. */
 export const rideRoute = (): string =>
   [
-    `<path class="edge" d="${WHOLE}"/><path class="core" d="${WHOLE}"/>`,
-    ...TOPICS.map(
-      (topic) =>
-        `<g class="topic" data-topic="${topic}">${mapStretches(topic)}${topic === 'climbs' ? climbNumbers() : ''}</g>`,
+    overMap('class="route"', `<path class="edge" d="${WHOLE}"/><path class="core" d="${WHOLE}"/>`),
+    ...TOPICS.map((topic) =>
+      overMap(
+        `class="route topic" data-topic="${topic}"`,
+        mapStretches(topic) + (topic === 'climbs' ? climbNumbers() : ''),
+      ),
     ),
-    pin(onMap(ride.swimAt), colors.primary),
-    pin(onMap(0), colors.text),
+    overMap(
+      'class="route pins"',
+      pin(onMap(ride.swimAt), colors.primary) + pin(onMap(0), colors.text) + town(onMap(0)),
+    ),
   ].join('');
 
 type Frame = { readonly height: number; readonly width: number };
