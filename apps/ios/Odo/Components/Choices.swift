@@ -156,20 +156,6 @@ extension Choices {
             }
         )
     }
-
-    private init(
-        title: String?,
-        look: Look,
-        options: [Option],
-        isOn: @escaping (Value) -> Bool,
-        toggle: @escaping (Value) -> Void
-    ) {
-        self.title = title
-        self.look = look
-        self.options = options
-        self.isOn = isOn
-        self.toggle = toggle
-    }
 }
 
 /// White, or tinted with a green ring once it is the answer.
