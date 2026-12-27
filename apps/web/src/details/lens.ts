@@ -42,10 +42,10 @@ export const LENS_LABEL: Readonly<Record<Lens, string>> = {
 };
 
 export const CLIMB_KEY: readonly (readonly [string, string])[] = [
-  ['under 4 %', STEEPNESS_COLOR.light],
-  ['4–7 %', STEEPNESS_COLOR.medium],
-  ['7–10 %', STEEPNESS_COLOR.hard],
-  ['over 10 %', STEEPNESS_COLOR.extreme],
+  ['under 4%', STEEPNESS_COLOR.light],
+  ['4–7%', STEEPNESS_COLOR.medium],
+  ['7–10%', STEEPNESS_COLOR.hard],
+  ['over 10%', STEEPNESS_COLOR.extreme],
 ];
 
 const COLOR: Readonly<Record<PaintKind, string>> = {

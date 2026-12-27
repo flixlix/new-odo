@@ -51,16 +51,16 @@ export const Sheet = ({ title, open, onClose, children }: SheetProps): JSX.Eleme
       onClose={onClose}
     >
       <header className="sticky -top-3 z-10 -mx-5 mb-3 flex items-center justify-between bg-canvas px-5 py-2">
-        <h2 id={id} className="text-xl font-bold">
+        <h2 id={id} className="text-2xl font-bold tracking-[-0.02em]">
           {title}
         </h2>
         <button
           type="button"
           aria-label="Close"
-          className="press -mr-2 grid size-11 place-items-center rounded-full"
+          className="press -mr-1 grid size-10 place-items-center rounded-full bg-recess text-muted before:absolute before:size-11"
           onClick={onClose}
         >
-          <X className="size-6" aria-hidden />
+          <X className="size-5" strokeWidth={2.5} aria-hidden />
         </button>
       </header>
       {filled ? children : null}

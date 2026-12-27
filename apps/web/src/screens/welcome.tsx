@@ -3,15 +3,10 @@ import { useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import type { JSX } from 'react';
 
-import { Button, Field, Problem, Segmented } from '#web/components/controls.tsx';
+import { Button, Field, Problem, TextButton } from '#web/components/controls.tsx';
 import { MapBackdrop } from '#web/components/map-backdrop.tsx';
 import { signIn, signUp } from '#web/lib/api.ts';
 import { riderQuery } from '#web/lib/queries.ts';
-
-const MODES = [
-  { label: 'Create account', value: 'up' },
-  { label: 'Sign in', value: 'in' },
-] as const;
 
 export const Welcome = (): JSX.Element => {
   const [mode, setMode] = useState<'in' | 'up'>('up');
@@ -31,8 +26,8 @@ export const Welcome = (): JSX.Element => {
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center px-6 py-10">
       <MapBackdrop />
-      <img src="/icon.svg" alt="" className="size-16 rounded-[18px]" />
-      <h1 className="mt-6 text-[34px] leading-[1.1] font-bold text-balance">
+      <img src="/icon.svg" alt="" className="size-14 rounded-2xl" />
+      <h1 className="mt-6 text-[36px] leading-[1.05] font-bold tracking-[-0.03em] text-balance">
         Rides that fit you and the moment.
       </h1>
       <p className="mt-3 text-lg text-muted text-pretty">
@@ -45,16 +40,6 @@ export const Welcome = (): JSX.Element => {
           enter.mutate();
         }}
       >
-        <Segmented
-          name="mode"
-          label="Account"
-          options={MODES}
-          value={mode}
-          onChange={(next) => {
-            setMode(next);
-            enter.reset();
-          }}
-        />
         {mode === 'up' ? (
           <Field
             label="Name"
@@ -86,6 +71,7 @@ export const Welcome = (): JSX.Element => {
           type="password"
           autoComplete={mode === 'up' ? 'new-password' : 'current-password'}
           minLength={8}
+          placeholder={mode === 'up' ? 'At least 8 characters' : undefined}
           required
           value={password}
           onChange={(event) => {
@@ -96,6 +82,15 @@ export const Welcome = (): JSX.Element => {
         <Button type="submit" busy={enter.isPending}>
           {mode === 'up' ? 'Create account' : 'Sign in'}
         </Button>
+        <TextButton
+          tone="primary"
+          onClick={() => {
+            setMode(mode === 'up' ? 'in' : 'up');
+            enter.reset();
+          }}
+        >
+          {mode === 'up' ? 'I already have an account' : 'I am new here'}
+        </TextButton>
       </form>
     </main>
   );

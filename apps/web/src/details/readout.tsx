@@ -55,6 +55,8 @@ type ReadoutProps = {
   readonly full: boolean;
 };
 
+const SIGN: Readonly<Record<number, string>> = { [-1]: '−', 1: '+' };
+
 const AtCursor = ({
   route,
   samples,
@@ -72,7 +74,7 @@ const AtCursor = ({
   const road = kind === undefined ? '' : KIND_LABEL[kind];
   const grade = Math.round(gradeAt(samples, at));
   const value: Readonly<Record<Lens, string>> = {
-    climbs: `${grade > 0 ? '+' : ''}${grade} %`,
+    climbs: `${SIGN[Math.sign(grade)] ?? ''}${Math.abs(grade)}%`,
     roads: road,
     surface,
     wind: windText(windAt(wind, at)),
@@ -111,8 +113,8 @@ const Resting = ({ route, topics, focus, preview }: ReadoutProps): JSX.Element =
       <>
         <span className="font-bold">Climb {(focus.climb ?? 0) + 1}</span>
         <span className="numbers">{formatMark(climb.to - climb.from)}</span>
-        <span className="numbers">{climb.averageGrade.toFixed(1)} % avg</span>
-        <span className="numbers">{Math.round(climb.maxGrade)} % max</span>
+        <span className="numbers">{climb.averageGrade.toFixed(1)}% average</span>
+        <span className="numbers">{Math.round(climb.maxGrade)}% at most</span>
       </>
     );
   }
@@ -123,7 +125,7 @@ const Resting = ({ route, topics, focus, preview }: ReadoutProps): JSX.Element =
 export const Readout = (props: ReadoutProps): JSX.Element => {
   const { cursor } = props.focus;
   return (
-    <div className="no-scrollbar relative flex h-5 min-w-0 flex-1 items-center gap-3 overflow-x-auto text-[13px] whitespace-nowrap">
+    <div className="no-scrollbar relative flex h-5 min-w-0 flex-1 items-center gap-3.5 overflow-x-auto text-[14px] whitespace-nowrap">
       {cursor === null ? <Resting {...props} /> : <AtCursor {...props} at={cursor} />}
     </div>
   );

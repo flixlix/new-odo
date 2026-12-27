@@ -3,7 +3,7 @@ import { orderForMoment } from '@odo/engine';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { LocateFixed, Plus, UserRound } from 'lucide-react';
+import { ChevronDown, MapPin, Plus } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import type { JSX } from 'react';
 
@@ -30,14 +30,13 @@ const inOrder = (profiles: RouteProfile[]): RouteProfile[] => {
 };
 
 type StartControl = {
-  readonly start: LatLon | null;
-  readonly isHome: boolean;
+  readonly start: Place | null;
   readonly choose: (place: Place) => void;
 };
 
 const useStart = (home: Place | null): StartControl => {
   const [chosen, setChosen] = useState<Place | null>(null);
-  return { choose: setChosen, isHome: chosen === null && home !== null, start: chosen ?? home };
+  return { choose: setChosen, start: chosen ?? home };
 };
 
 /** The ride in view first, then one ahead: enough for a swipe, without asking for rides nobody looks at. */
@@ -79,10 +78,76 @@ const useResting = (
   };
 };
 
+const Avatar = ({ name }: { readonly name: string }): JSX.Element => (
+  <Link
+    to="/you"
+    aria-label="Your profile"
+    className="press pointer-events-auto grid size-12 shrink-0 place-items-center rounded-full bg-white text-lg font-bold text-primary shadow-float max-lg:ml-auto"
+  >
+    {name.trim().charAt(0).toUpperCase()}
+  </Link>
+);
+
+/** Where the ride starts, whose rides these are, and a way to plan one's own. */
+const Controls = ({
+  start,
+  name,
+  desk,
+  onStart,
+  onPlan,
+}: {
+  readonly start: Place | null;
+  /** Nobody can plan before odo knows who it is. */
+  readonly name: string | undefined;
+  readonly desk: boolean;
+  readonly onStart: () => void;
+  readonly onPlan: () => void;
+}): JSX.Element => (
+  <>
+    <div className="flex shrink-0 items-center gap-3 px-4 pt-[calc(12px+env(safe-area-inset-top,0px))] lg:px-6 lg:pt-6 lg:pb-5">
+      <button
+        type="button"
+        className="press pointer-events-auto flex h-12 min-w-0 items-center gap-2 rounded-full bg-white pr-3.5 pl-4 shadow-float"
+        onClick={onStart}
+      >
+        <MapPin className="size-5 shrink-0 text-primary" aria-hidden />
+        <span className="sr-only">Start: </span>
+        <span className="truncate font-bold">{start?.label ?? 'Choose where you start'}</span>
+        <ChevronDown className="size-4.5 shrink-0 text-muted" aria-hidden />
+      </button>
+      {desk ? (
+        <button
+          type="button"
+          className="press pointer-events-auto ml-auto flex h-12 shrink-0 items-center gap-2 rounded-full bg-primary pr-5 pl-4 font-bold text-white shadow-float disabled:opacity-60"
+          disabled={name === undefined}
+          onClick={onPlan}
+        >
+          <Plus className="size-5" strokeWidth={2.6} aria-hidden /> <span className="sr-only">Plan a </span>
+          Custom ride
+        </button>
+      ) : null}
+      {name === undefined ? null : <Avatar name={name} />}
+    </div>
+    {desk ? null : (
+      <div className="mt-auto flex justify-end px-4 pb-3">
+        <RoundButton
+          label="Plan a custom ride"
+          tone="primary"
+          className="pointer-events-auto size-14!"
+          disabled={name === undefined}
+          onClick={onPlan}
+        >
+          <Plus className="size-7" strokeWidth={2.4} aria-hidden />
+        </RoundButton>
+      </div>
+    )}
+  </>
+);
+
 /** Odo opens on the ride that fits the moment, and every swipe is another idea. */
 export const Home = (): JSX.Element => {
   const { data: rider } = useQuery(riderQuery);
-  const { start, isHome, choose } = useStart(rider?.home ?? null);
+  const { start, choose } = useStart(rider?.home ?? null);
   const [sheet, setSheet] = useState<'custom' | 'start' | null>(null);
   const desk = useDesk();
   // The order suits the moment the app was opened, and stays put while it is open.
@@ -103,7 +168,7 @@ export const Home = (): JSX.Element => {
   );
   const padding = useMemo(
     () =>
-      desk ? { bottom: 60, left: 460, right: 60, top: 60 } : { bottom: 330, left: 40, right: 40, top: 90 },
+      desk ? { bottom: 60, left: 536, right: 90, top: 60 } : { bottom: 300, left: 44, right: 44, top: 96 },
     [desk],
   );
 
@@ -119,40 +184,24 @@ export const Home = (): JSX.Element => {
         center={start ?? LAKE_CONSTANCE}
         padding={padding}
         brisk
-        creditsLift={desk ? 0 : 265}
+        creditsLift={desk ? 0 : 212}
       />
-      <Link
-        to="/you"
-        aria-label="Your profile"
-        className="press absolute top-[calc(16px+env(safe-area-inset-top,0px))] right-4 grid size-12 place-items-center rounded-full bg-white shadow-float"
-      >
-        <UserRound className="size-6" aria-hidden />
-      </Link>
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 lg:inset-y-0 lg:right-auto lg:flex lg:w-[430px] lg:flex-col">
-        <div className="pointer-events-auto flex justify-end gap-3 px-4 pb-3 lg:justify-start lg:py-5 lg:pl-6">
-          <RoundButton
-            label={isHome ? 'Start somewhere else' : 'Choose where you start'}
-            onClick={() => {
-              setSheet('start');
-            }}
-          >
-            <LocateFixed className="size-6" aria-hidden />
-          </RoundButton>
-          <RoundButton
-            label="Plan a custom ride"
-            tone="primary"
-            disabled={rider === undefined}
-            onClick={() => {
-              setSheet('custom');
-            }}
-          >
-            <Plus className="size-6.5" strokeWidth={2.4} aria-hidden />
-          </RoundButton>
-        </div>
+      <div className="pointer-events-none absolute inset-0 flex flex-col justify-between lg:right-auto lg:w-[476px]">
+        <Controls
+          start={start}
+          name={rider?.name}
+          desk={desk}
+          onStart={() => {
+            setSheet('start');
+          }}
+          onPlan={() => {
+            setSheet('custom');
+          }}
+        />
         <section
           ref={scroller}
           aria-label="Suggested rides"
-          className="no-scrollbar pointer-events-auto relative flex snap-x snap-mandatory gap-2 overflow-x-auto overscroll-x-contain px-5 pb-[calc(20px+env(safe-area-inset-bottom,0px))] lg:min-h-0 lg:flex-1 lg:snap-none lg:flex-col lg:gap-4 lg:overflow-x-hidden lg:overflow-y-auto lg:px-6"
+          className="no-scrollbar pointer-events-auto relative flex snap-x snap-mandatory gap-2 overflow-x-auto overscroll-x-contain px-5 pt-1 pb-[calc(20px+env(safe-area-inset-bottom,0px))] lg:min-h-0 lg:flex-1 lg:snap-none lg:flex-col lg:gap-4 lg:overflow-x-hidden lg:overflow-y-auto lg:px-6 lg:pt-1.5"
         >
           {profiles.map((profile, index) => (
             // Pointing at a ride previews it on the map, as focusing its link does.

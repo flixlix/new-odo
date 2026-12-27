@@ -3,11 +3,11 @@ import { Link } from '@tanstack/react-router';
 import { Shuffle } from 'lucide-react';
 import type { JSX, ReactNode } from 'react';
 
+import { Amount } from '#web/components/amount.tsx';
 import { Button } from '#web/components/controls.tsx';
-import { DifficultyDots } from '#web/components/difficulty.tsx';
+import { Hills } from '#web/components/hills.tsx';
 import { Searching } from '#web/components/searching.tsx';
-import { Sparkline } from '#web/components/sparkline.tsx';
-import { formatDistance, formatDuration, formatMetres } from '#web/lib/format.ts';
+import { DIFFICULTY_LABEL, formatDistance, formatDuration, formatMetres } from '#web/lib/format.ts';
 import { useRefreshSuggestion } from '#web/lib/queries.ts';
 
 export const Frame = ({
@@ -20,15 +20,16 @@ export const Frame = ({
   readonly children: ReactNode;
 }): JSX.Element => (
   <div
-    className={`rounded-[28px] border border-black/10 p-1.5 shadow-float transition-[scale,opacity] duration-200 ease-swift motion-reduce:transition-none ${
-      active ? '' : 'max-lg:scale-[0.97]'
+    className={`relative flex h-[186px] flex-col overflow-hidden rounded-[28px] bg-white shadow-float transition-[scale,outline-color] duration-200 ease-swift motion-reduce:transition-none lg:h-[176px] lg:outline-3 lg:outline-offset-2 ${
+      active ? 'lg:outline-(--ring)' : 'max-lg:scale-[0.97] lg:outline-transparent'
     }`}
-    style={{ background: profile.color }}
+    style={{ '--ring': profile.color }}
   >
-    <div className="relative rounded-[22px] bg-white p-4">{children}</div>
-    <p className="truncate px-3 pt-2 pb-1.5 text-center text-[15px] font-bold text-white [text-shadow:0_1px_2px_rgb(0_0_0/0.28)]">
-      {profile.name}
+    <p className="flex items-center gap-2 px-5 pt-4 pr-16 text-[14px] leading-5 font-bold text-muted">
+      <span className="size-2.5 shrink-0 rounded-full" style={{ background: profile.color }} aria-hidden />
+      <span className="truncate">{profile.name}</span>
     </p>
+    {children}
   </div>
 );
 
@@ -50,26 +51,29 @@ const Ride = ({
       <Link
         to="/route/$id"
         params={{ id: route.id }}
-        className="block rounded-xl after:absolute after:inset-0 after:rounded-[22px]"
+        className="px-5 outline-none after:absolute after:inset-0 after:rounded-[28px] focus-visible:after:outline-3 focus-visible:after:-outline-offset-3 focus-visible:after:outline-primary"
       >
-        <h2 className="truncate pr-10 text-xl leading-tight font-bold">{route.name}</h2>
+        <h2 className="truncate pt-1 pr-8 text-[21px] leading-7 font-bold tracking-[-0.015em]">
+          {route.name}
+        </h2>
       </Link>
-      <p className="numbers mt-1 text-[14px]">
-        {formatDuration(route.duration)} · {formatDistance(route.distance)} · {formatMetres(route.ascent)}
+      <p className="flex items-baseline gap-4 px-5 pt-0.5 text-[17px]">
+        <Amount>{formatDuration(route.duration)}</Amount>
+        <Amount>{formatDistance(route.distance)}</Amount>
+        <Amount>{`↑ ${formatMetres(route.ascent)}`}</Amount>
       </p>
-      <div className="mt-2 mb-3">
-        <DifficultyDots difficulty={route.difficulty} />
-      </div>
-      <Sparkline
+      <p className="px-5 text-[14px] text-muted">{DIFFICULTY_LABEL[route.difficulty]}</p>
+      <Hills
         heights={route.sparkline}
         min={route.minElevation}
         max={route.maxElevation}
         color={profile.color}
+        className="mt-auto h-15 lg:h-14"
       />
       <button
         type="button"
         aria-label="Suggest another ride"
-        className="press absolute top-2 right-2 grid size-11 place-items-center rounded-full text-muted"
+        className="press absolute top-1.5 right-2 grid size-11 place-items-center rounded-full text-muted"
         onClick={() => {
           refresh.mutate();
         }}
@@ -100,8 +104,8 @@ export const TileBody = ({
   }
   if (suggestion?.error) {
     return (
-      <div className="flex min-h-34 flex-col justify-between gap-3">
-        <p className="text-[15px]">{suggestion.error.message}</p>
+      <div className="flex flex-1 flex-col justify-between px-5 pt-2 pb-4">
+        <p className="line-clamp-3">{suggestion.error.message}</p>
         <Button
           tone="quiet"
           className="h-11!"
@@ -115,7 +119,7 @@ export const TileBody = ({
     );
   }
   return start === null ? (
-    <p className="min-h-34 text-[15px]">Choose where you start, and odo finds a ride for you.</p>
+    <p className="px-5 pt-2 text-lg leading-snug">Choose where you start, and odo finds a ride for you.</p>
   ) : (
     <Searching wishes={profile.wishes} color={profile.color} />
   );

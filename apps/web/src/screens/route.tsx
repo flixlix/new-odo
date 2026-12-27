@@ -108,7 +108,7 @@ const PhoneLayout = (props: LayoutProps): JSX.Element => {
         onPlay={play}
         onStop={stop}
         desk={false}
-        className={`mx-3 overflow-hidden rounded-3xl border border-line bg-white ${preview ? 'min-h-0 flex-1' : 'shrink-0'}`}
+        className={`mx-3 overflow-hidden rounded-3xl bg-white shadow-card ${preview ? 'min-h-0 flex-1' : 'shrink-0'}`}
         mapClass={preview ? 'min-h-0 flex-1' : 'h-[170px] shrink-0 [@media(min-height:700px)]:h-54'}
       />
       {preview ? (
@@ -127,7 +127,7 @@ const PhoneLayout = (props: LayoutProps): JSX.Element => {
           problem={problem}
           focus={focus}
           reading={reading}
-          className="min-h-0 flex-1 pt-4 pb-28"
+          className="min-h-0 flex-1 pt-3 pb-28"
         />
       )}
       <RouteBar route={route} view={view} own={source.kind === 'own'} />
@@ -184,14 +184,14 @@ const LensSwitch = ({
   readonly lens: Lens | null;
   readonly onLens: (lens: Lens) => void;
 }): JSX.Element => (
-  <fieldset className="flex shrink-0 rounded-full bg-[#eef2f0] p-0.5">
+  <fieldset className="flex shrink-0 rounded-full bg-recess p-0.5">
     <legend className="sr-only">Show on the map</legend>
     {lenses.map((value) => (
       <button
         key={value}
         type="button"
         aria-pressed={value === lens}
-        className="h-9 rounded-full px-4 text-[15px] transition-colors duration-200 aria-pressed:bg-white aria-pressed:font-bold aria-pressed:shadow-[0_1px_3px_rgb(26_26_26/0.16)]"
+        className="h-9 rounded-full px-4 text-[15px] transition-colors duration-200 aria-pressed:bg-white aria-pressed:font-bold aria-pressed:shadow-knob"
         onClick={() => {
           onLens(value);
         }}
@@ -211,7 +211,7 @@ const DeskLayout = (props: LayoutProps): JSX.Element => {
   const preview = view === 'preview';
   useKeys(route.distance, ride);
   return (
-    <main className="grid h-dvh grid-cols-[400px_minmax(0,1fr)]">
+    <main className="grid h-dvh grid-cols-[420px_minmax(0,1fr)] [@media(min-width:1800px)]:grid-cols-[520px_minmax(0,1fr)]">
       <div className="flex min-h-0 flex-col border-r border-line">
         <RouteHeader route={route} source={source} startTime={startTime} onStartTime={onStartTime} />
         <DeskViews view={view} />
@@ -232,7 +232,7 @@ const DeskLayout = (props: LayoutProps): JSX.Element => {
             problem={problem}
             focus={focus}
             reading={reading}
-            className="min-h-0 flex-1 pb-8"
+            className="min-h-0 flex-1 pb-6"
           />
         )}
         <DeskActions route={route} source={source} />

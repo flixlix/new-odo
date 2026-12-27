@@ -37,7 +37,7 @@ const climbing = (route: Route, section: Section): Words => {
     `+${formatMetres(ascent)}`,
     climb === undefined
       ? 'No climbs'
-      : `Up to ${Math.round(climb.maxGrade)} %, climb ${route.climbs.indexOf(climb) + 1}`,
+      : `Up to ${Math.round(climb.maxGrade)}%, climb ${route.climbs.indexOf(climb) + 1}`,
   ];
 };
 
@@ -63,7 +63,7 @@ const PhotoButton = ({ photo }: { readonly photo: Photo }): JSX.Element => {
       <button
         type="button"
         aria-label="Show the photo of this section"
-        className="press relative z-10 size-11 shrink-0 overflow-hidden rounded-xl bg-[#e9efec]"
+        className="press relative z-10 size-11 shrink-0 overflow-hidden rounded-xl bg-recess"
         onClick={() => {
           setOpen(true);
         }}
@@ -81,7 +81,7 @@ const PhotoButton = ({ photo }: { readonly photo: Photo }): JSX.Element => {
           <img
             src={photo.url}
             alt="Taken along this section"
-            className="max-h-[70dvh] w-full rounded-2xl bg-[#e9efec] object-contain"
+            className="max-h-[70dvh] w-full rounded-2xl bg-recess object-contain"
           />
           <figcaption className="pt-3 text-[13px] text-muted">
             {photo.creditUrl === null ? (
@@ -149,11 +149,12 @@ const SectionCard = ({
       <ul className="mt-2.5 grid grid-cols-2 gap-x-4 gap-y-2">
         <Fact words={climbing(route, section)} />
         <Fact words={[ground(route, section), here?.trafficTitle ?? '']} />
+        {/* The number already says how warm it is, so only the sky needs words. */}
         <Fact
           words={[
             weather === null
               ? 'No forecast yet'
-              : `${Math.round(weather.temperature)}° ${weather.title.toLowerCase()}`,
+              : `${Math.round(weather.temperature)}° ${weather.title.toLowerCase().split(' & ')[0] ?? ''}`,
             `Around ${clock((from + to) / 2)}`,
           ]}
         />
@@ -186,7 +187,7 @@ const SectionCards = ({
     <li
       key={section.from}
       aria-current={index === focus.section ? 'step' : undefined}
-      className={`relative rounded-3xl border border-line bg-white p-4 transition-colors duration-200 has-focus-visible:outline-2 has-focus-visible:outline-primary aria-[current=step]:border-primary ${cardClass}`}
+      className={`relative card p-4 transition-shadow duration-200 has-focus-visible:outline-2 has-focus-visible:outline-primary aria-[current=step]:shadow-chosen ${cardClass}`}
     >
       <SectionCard
         route={route}
@@ -276,7 +277,7 @@ export const PreviewList = ({
   return (
     <section aria-label="Preview" className={`relative overflow-y-auto overscroll-contain px-5 ${className}`}>
       <h2 className="sr-only">Preview</h2>
-      <ol ref={list} className="space-y-3 pb-6">
+      <ol ref={list} className="space-y-3 pt-0.5 pb-6">
         <SectionCards
           {...props}
           cardClass="scroll-my-3"

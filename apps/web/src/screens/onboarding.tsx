@@ -1,21 +1,20 @@
-import type { Onboarding as Answers, Place } from '@odo/contract';
+import type { Onboarding as Answers } from '@odo/contract';
 import { Rider } from '@odo/contract';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { ChevronLeft, LocateFixed, MapPin } from 'lucide-react';
+import { ChevronLeft } from 'lucide-react';
 import { useState } from 'react';
 import type { JSX, ReactNode } from 'react';
 
-import { Button, Choices, Problem, Slider } from '#web/components/controls.tsx';
+import { Button, Chips, Problem, Rows, Slider } from '#web/components/controls.tsx';
 import { MapBackdrop } from '#web/components/map-backdrop.tsx';
 import { request } from '#web/lib/api.ts';
 import { formatDuration } from '#web/lib/format.ts';
 import { AVOIDANCES, BIKES, LEVELS, PRIORITIES } from '#web/lib/options.ts';
-import { currentPosition } from '#web/lib/position.ts';
 import { riderQuery } from '#web/lib/queries.ts';
 import { averageSpeedOf } from '#web/lib/speed.ts';
 
-import { PlaceSearch } from './place-search.tsx';
+import { PlacePicker } from './place-picker.tsx';
 import { SpeedSlider } from './speed.tsx';
 
 const FIRST: Answers = {
@@ -34,40 +33,6 @@ type Step = {
   readonly title: string;
   readonly text: string;
   readonly body: (props: StepProps) => ReactNode;
-};
-
-const HomePlace = ({ answers, change }: StepProps): JSX.Element => {
-  const [problem, setProblem] = useState<string | null>(null);
-  const pick = (home: Place): void => {
-    change({ home });
-    setProblem(null);
-  };
-  const locate = async (): Promise<void> => {
-    try {
-      pick({ ...(await currentPosition()), label: 'Home' });
-    } catch (error) {
-      setProblem(error instanceof Error ? error.message : 'odo could not find your location.');
-    }
-  };
-  return (
-    <div className="space-y-4">
-      {answers.home === null ? null : (
-        <p className="flex items-center gap-3 rounded-2xl bg-tint px-4 py-3 font-bold">
-          <MapPin className="size-5 shrink-0 text-primary" aria-hidden /> {answers.home.label}
-        </p>
-      )}
-      <Button
-        tone="quiet"
-        onClick={() => {
-          void locate();
-        }}
-      >
-        <LocateFixed className="size-5" aria-hidden /> Use my location
-      </Button>
-      {problem === null ? null : <Problem>{problem}</Problem>}
-      <PlaceSearch near={answers.home} onPick={pick} />
-    </div>
-  );
 };
 
 const named = <Value extends string>(
@@ -90,16 +55,22 @@ const Summary = ({ answers, change }: StepProps): JSX.Element => {
   ];
   return (
     <>
-      <dl className="mb-6 divide-y divide-line rounded-3xl border border-line bg-white px-5">
+      <dl className="card mb-8 divide-y divide-line px-5">
         {rows.map(([label, value]) => (
-          <div key={label} className="flex justify-between gap-6 py-3.5">
+          <div key={label} className="flex justify-between gap-6 py-3">
             <dt className="shrink-0 text-muted">{label}</dt>
-            <dd className="text-right">{value}</dd>
+            <dd className="numbers text-right font-bold">{value}</dd>
           </div>
         ))}
       </dl>
       <h2 className="mb-3 text-lg font-bold">Where do you usually start?</h2>
-      <HomePlace answers={answers} change={change} />
+      <PlacePicker
+        place={answers.home}
+        hereLabel="Home"
+        onPick={(home) => {
+          change({ home });
+        }}
+      />
     </>
   );
 };
@@ -107,11 +78,10 @@ const Summary = ({ answers, change }: StepProps): JSX.Element => {
 const STEPS: readonly Step[] = [
   {
     body: ({ answers, change }) => (
-      <Choices
+      <Rows
         name="level"
         label="Rider type"
         hideLabel
-        columns="grid-cols-1"
         options={LEVELS}
         values={[answers.level]}
         onChange={([level = 'intermediate']) => {
@@ -124,7 +94,7 @@ const STEPS: readonly Step[] = [
   },
   {
     body: ({ answers, change }) => (
-      <Choices
+      <Rows
         name="bike"
         label="Bike"
         hideLabel
@@ -140,7 +110,7 @@ const STEPS: readonly Step[] = [
   },
   {
     body: ({ answers, change }) => (
-      <Choices
+      <Chips
         name="priorities"
         label="Priorities"
         hideLabel
@@ -182,7 +152,7 @@ const STEPS: readonly Step[] = [
   },
   {
     body: ({ answers, change }) => (
-      <Choices
+      <Chips
         name="avoid"
         label="Avoid"
         hideLabel
@@ -239,7 +209,7 @@ export const Onboarding = (): JSX.Element => {
           {STEPS.map(({ title }, position) => (
             <span
               key={title}
-              className={`h-1.5 flex-1 rounded-full transition-colors duration-200 ${position <= index ? 'bg-primary' : 'bg-line'}`}
+              className={`h-1.5 flex-1 rounded-full transition-colors duration-200 ${position <= index ? 'bg-primary' : 'bg-[#d5dcd6]'}`}
             />
           ))}
         </div>
@@ -247,7 +217,9 @@ export const Onboarding = (): JSX.Element => {
       {/* Thumbs reach the bottom of a phone, but a mouse should not have to travel there. From tablets up the
           button sits right below the tallest question, so it also stays put from one step to the next. */}
       <div className="mt-8 flex-1 md:min-h-[430px] md:flex-none">
-        <h1 className="text-[30px] leading-[1.12] font-bold text-balance">{step?.title}</h1>
+        <h1 className="text-[30px] leading-[1.1] font-bold tracking-[-0.025em] text-balance">
+          {step?.title}
+        </h1>
         <p className="mt-2 mb-7 text-muted">{step?.text}</p>
         {step?.body({
           answers,

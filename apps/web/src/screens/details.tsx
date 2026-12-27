@@ -69,7 +69,7 @@ export const Details = ({
         </Composition>
       )}
       {conditions === undefined ? (
-        <div className="grid place-items-center border-t border-line py-10 text-primary">
+        <div className="card mt-3 grid place-items-center py-10 text-primary">
           {problem === null ? <Spinner /> : <Problem>{problem.message}</Problem>}
         </div>
       ) : (

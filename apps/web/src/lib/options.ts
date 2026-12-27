@@ -1,13 +1,14 @@
-import type { Avoidance, Bike, Priority, RiderLevel } from '@odo/contract';
+import type { Avoidance, Bike, Elevation, Priority, RiderLevel, Stop } from '@odo/contract';
+import { Coffee, Leaf, Mountain, Shield, TrendingUp, Waves } from 'lucide-react';
 
 import type { Option } from '#web/components/controls.tsx';
 
 export const BIKES: readonly Option<Bike>[] = [
-  { label: 'Road', value: 'road' },
-  { label: 'Gravel', value: 'gravel' },
-  { label: 'Mountain', value: 'mountain' },
-  { label: 'City', value: 'city' },
-  { label: 'E-bike', value: 'ebike' },
+  { hint: 'Light, fast and on tarmac', label: 'Road', value: 'road' },
+  { hint: 'Tarmac and forest tracks alike', label: 'Gravel', value: 'gravel' },
+  { hint: 'Trails, roots and steep bits', label: 'Mountain', value: 'mountain' },
+  { hint: 'Upright, for getting around', label: 'City', value: 'city' },
+  { hint: 'With a little help uphill', label: 'E-bike', value: 'ebike' },
 ];
 
 export const LEVELS: readonly Option<RiderLevel>[] = [
@@ -18,12 +19,12 @@ export const LEVELS: readonly Option<RiderLevel>[] = [
 ];
 
 export const PRIORITIES: readonly Option<Priority>[] = [
-  { label: 'Nature', value: 'nature' },
-  { label: 'Flow', value: 'flow' },
-  { label: 'Viewpoints', value: 'viewpoints' },
-  { label: 'Café stops', value: 'cafes' },
-  { label: 'Challenge', value: 'challenge' },
-  { label: 'Safety', value: 'safety' },
+  { icon: Leaf, label: 'Nature', value: 'nature' },
+  { icon: Waves, label: 'Flow', value: 'flow' },
+  { icon: Mountain, label: 'Viewpoints', value: 'viewpoints' },
+  { icon: Coffee, label: 'Café stops', value: 'cafes' },
+  { icon: TrendingUp, label: 'Challenge', value: 'challenge' },
+  { icon: Shield, label: 'Safety', value: 'safety' },
 ];
 
 export const AVOIDANCES: readonly Option<Avoidance>[] = [
@@ -33,3 +34,17 @@ export const AVOIDANCES: readonly Option<Avoidance>[] = [
   { label: 'Cobblestones', value: 'cobblestones' },
   { label: 'Headwind', value: 'headwind' },
 ];
+
+export const ELEVATION_LABEL: Readonly<Record<Elevation, string>> = {
+  flat: 'Flat',
+  hilly: 'Hilly',
+  max: 'Max climbing',
+  rolling: 'Rolling',
+};
+
+export const STOP_LABEL: Readonly<Record<Exclude<Stop, 'none'>, string>> = {
+  cafe: 'Café',
+  swim: 'Swim',
+  viewpoint: 'Viewpoint',
+  water: 'Drinking water',
+};

@@ -1,4 +1,5 @@
-import type { Rider, Route } from '@odo/contract';
+import type { Place, Rider, Route } from '@odo/contract';
+import { distanceBetween } from '@odo/engine';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { ChevronDown, ChevronLeft, Download, Ellipsis, Navigation, Pencil, Share } from 'lucide-react';
@@ -69,11 +70,11 @@ const Menu = ({
       <div
         id={id}
         popover="auto"
-        className="inset-auto top-[calc(60px+env(safe-area-inset-top,0px))] right-3 m-0 min-[1100px]:right-auto min-[1100px]:left-[150px] overflow-hidden rounded-2xl border border-line bg-white py-1 shadow-float"
+        className="inset-auto top-[calc(60px+env(safe-area-inset-top,0px))] right-3 m-0 min-[1100px]:right-auto min-[1100px]:left-[150px] min-w-60 overflow-hidden rounded-[20px] bg-white py-1.5 shadow-float menu"
       >
         {source.kind === 'own' ? (
           <button type="button" className={ITEM} popoverTarget={id} onClick={onEdit}>
-            Edit Route <Pencil className="size-5" aria-hidden />
+            Edit route <Pencil className="size-5" aria-hidden />
           </button>
         ) : null}
         {source.kind === 'own' && desk ? (
@@ -139,6 +140,12 @@ const TimeSheet = ({
   );
 };
 
+/** Metres around home within which a route starts there. */
+const AT_HOME = 200;
+
+const startOf = ({ start }: Route, { home }: Rider): Place =>
+  home !== null && distanceBetween(home, start) < AT_HOME ? home : { ...start, label: 'Start of this route' };
+
 const EditSheet = ({
   open,
   route,
@@ -154,7 +161,7 @@ const EditSheet = ({
     {rider === undefined ? (
       <Problem>Your settings are still loading.</Problem>
     ) : (
-      <CustomRide rider={rider} route={route} start={route.start} />
+      <CustomRide rider={rider} route={route} start={startOf(route, rider)} />
     )}
   </Sheet>
 );
@@ -166,7 +173,7 @@ export const RouteHeader = ({ route, source, startTime, onStartTime }: RouteHead
     setSheet(null);
   };
   return (
-    <header className="flex items-center gap-1 bg-canvas px-2 pt-[calc(6px+env(safe-area-inset-top,0px))] pb-2">
+    <header className="flex items-center gap-1 bg-canvas px-2 pt-[calc(6px+env(safe-area-inset-top,0px))] pb-2 lg:pt-4 lg:pb-3">
       <Link
         to="/"
         aria-label="Back to the map"
@@ -175,10 +182,10 @@ export const RouteHeader = ({ route, source, startTime, onStartTime }: RouteHead
         <ChevronLeft className="size-7" aria-hidden />
       </Link>
       <div className="min-w-0 flex-1 text-center">
-        <h1 className="truncate text-lg leading-tight font-bold">{route.name}</h1>
+        <h1 className="truncate text-lg leading-tight font-bold tracking-[-0.01em]">{route.name}</h1>
         <button
           type="button"
-          className="numbers -my-1.5 inline-flex items-center gap-1 rounded-full px-2 py-1.5 text-[13px] text-muted"
+          className="press numbers -my-1.5 inline-flex items-center gap-1 rounded-full px-2 py-1.5 text-[14px] text-muted"
           onClick={() => {
             setSheet('time');
           }}

@@ -21,8 +21,8 @@ import type { Focus } from './use-focus.ts';
 const NOTABLE = 40;
 /** Pixels between the route and the middle of a climb's number, which must not hide how steep it is. */
 const BESIDE = 20;
-const QUIET = '#E8EEEC';
-const GROUND = '#E6F3EE';
+const QUIET = '#E6EBE5';
+const GROUND = '#DDEFE6';
 /** The green of the current section, light enough to read the line above it. */
 const HERE = `${colors.primary}47`;
 
@@ -194,7 +194,7 @@ export const RideCard = ({
             playing={playing}
             onCursor={point}
             onTouch={onStop}
-            className={desk ? 'h-33' : 'h-15.5'}
+            className={desk ? 'h-33 [@media(min-width:1800px)]:h-60' : 'h-15.5'}
           />
         </div>
       </div>

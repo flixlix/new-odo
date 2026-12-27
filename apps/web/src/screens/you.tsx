@@ -1,22 +1,22 @@
 import { Rider } from '@odo/contract';
-import type { RiderUpdate } from '@odo/contract';
+import type { RideWishes, RiderUpdate } from '@odo/contract';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { UseMutationResult } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { ChevronRight, LogOut, MapPin, Plus } from 'lucide-react';
+import { ChevronRight, CircleCheck, LogOut, Plus } from 'lucide-react';
 import { useState } from 'react';
 import type { JSX } from 'react';
 
-import { Button, Choices, Field, Problem, Slider } from '#web/components/controls.tsx';
-import { DifficultyDots } from '#web/components/difficulty.tsx';
+import { Button, Chips, Field, Problem, Slider, TextButton } from '#web/components/controls.tsx';
+import { Hills } from '#web/components/hills.tsx';
 import { Sheet } from '#web/components/sheet.tsx';
 import { deleteAccount, request, signOut } from '#web/lib/api.ts';
 import { formatDistance, formatDuration, formatMetres } from '#web/lib/format.ts';
-import { AVOIDANCES, BIKES, LEVELS, PRIORITIES } from '#web/lib/options.ts';
+import { AVOIDANCES, BIKES, ELEVATION_LABEL, LEVELS, PRIORITIES, STOP_LABEL } from '#web/lib/options.ts';
 import { profilesQuery, riderQuery, savedQuery } from '#web/lib/queries.ts';
 
 import { Page } from './page.tsx';
-import { PlaceSearch } from './place-search.tsx';
+import { PlacePicker } from './place-picker.tsx';
 import { SpeedSlider } from './speed.tsx';
 
 const useUpdateRider = (): UseMutationResult<Rider, Error, RiderUpdate> => {
@@ -34,36 +34,43 @@ const Saved = (): JSX.Element => {
   const { data: routes, error } = useQuery(savedQuery);
   if (routes === undefined || routes.length === 0) {
     return (
-      <p className="rounded-3xl border border-dashed border-[#c5d2cc] px-5 py-6 text-muted">
+      <p className="rounded-3xl bg-recess px-5 py-6 text-muted">
         {error?.message ?? 'Rides you bookmark show up here.'}
       </p>
     );
   }
   return (
-    <ul className="divide-y divide-line overflow-hidden rounded-3xl border border-line bg-white">
+    <ul className="card divide-y divide-line overflow-hidden">
       {routes.map((route) => (
         <li key={route.id}>
           <Link
             to="/route/$id"
             params={{ id: route.id }}
-            className="flex items-center gap-4 px-4 py-3.5 active:bg-tint"
+            className="flex items-center gap-3.5 px-3.5 py-3 transition-colors active:bg-tint pointer-fine:hover:bg-canvas/70"
           >
-            <span
-              className="h-11 w-1.5 shrink-0 rounded-full"
-              style={{ background: route.color }}
-              aria-hidden
-            />
+            <span className="flex h-12 w-16 shrink-0 items-end overflow-hidden rounded-xl bg-recess">
+              <Hills
+                heights={route.sparkline}
+                min={route.minElevation}
+                max={route.maxElevation}
+                color={route.color}
+                className="h-10"
+              />
+            </span>
             <span className="min-w-0 flex-1">
               <span className="block truncate font-bold">{route.name}</span>
-              <span className="numbers mt-0.5 block text-[13px] text-muted">
-                {formatDuration(route.duration)} · {formatDistance(route.distance)} ·{' '}
+              <span className="numbers mt-0.5 block truncate text-[14px] text-muted">
+                {formatDuration(route.duration)} · {formatDistance(route.distance)} · ↑{' '}
                 {formatMetres(route.ascent)}
               </span>
             </span>
             {route.ridden ? (
-              <span className="text-sm text-primary">Ridden</span>
+              <span className="flex shrink-0 items-center gap-1.5 text-[14px] font-bold text-primary">
+                <CircleCheck className="size-4.5" aria-hidden />{' '}
+                <span className="max-sm:sr-only">Ridden</span>
+              </span>
             ) : (
-              <DifficultyDots difficulty={route.difficulty} />
+              <ChevronRight className="size-5 shrink-0 text-muted" aria-hidden />
             )}
           </Link>
         </li>
@@ -72,23 +79,34 @@ const Saved = (): JSX.Element => {
   );
 };
 
+/** The wishes that tell one profile from another. */
+const inShort = ({ elevation, length, stop }: RideWishes): string =>
+  [
+    length.by === 'distance' ? `${length.km} km` : formatDuration(length.minutes * 60),
+    ELEVATION_LABEL[elevation],
+    ...(stop === 'none' ? [] : [STOP_LABEL[stop]]),
+  ].join(' · ');
+
 const Profiles = (): JSX.Element => {
   const { data: profiles = [] } = useQuery(profilesQuery);
   return (
-    <ul className="divide-y divide-line overflow-hidden rounded-3xl border border-line bg-white">
+    <ul className="card divide-y divide-line overflow-hidden">
       {profiles.map((profile) => (
         <li key={profile.id}>
           <Link
             to="/profile/$id"
             params={{ id: profile.id }}
-            className="flex min-h-14 items-center gap-4 px-4 active:bg-tint"
+            className="flex min-h-16 items-center gap-4 px-4 transition-colors active:bg-tint pointer-fine:hover:bg-canvas/70"
           >
             <span
-              className="size-6 shrink-0 rounded-full"
+              className="size-7 shrink-0 rounded-full"
               style={{ background: profile.color }}
               aria-hidden
             />
-            <span className="min-w-0 flex-1 truncate font-bold">{profile.name}</span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate font-bold">{profile.name}</span>
+              <span className="numbers block truncate text-[14px] text-muted">{inShort(profile.wishes)}</span>
+            </span>
             <ChevronRight className="size-5 text-muted" aria-hidden />
           </Link>
         </li>
@@ -97,9 +115,9 @@ const Profiles = (): JSX.Element => {
         <Link
           to="/profile/$id"
           params={{ id: 'new' }}
-          className="flex min-h-14 items-center gap-4 px-4 text-primary active:bg-tint"
+          className="flex min-h-14 items-center gap-4 px-4 font-bold text-primary active:bg-tint"
         >
-          <Plus className="size-6" aria-hidden /> Add a profile
+          <Plus className="mx-0.5 size-6" aria-hidden /> Add a profile
         </Link>
       </li>
     </ul>
@@ -113,39 +131,34 @@ const RiderSettings = ({ rider }: { readonly rider: Rider }): JSX.Element => {
   return (
     <div className="space-y-7">
       <div>
-        <p className="mb-3 flex items-center gap-3 rounded-2xl bg-tint px-4 py-3">
-          <MapPin className="size-5 shrink-0 text-primary" aria-hidden />
-          <span className="min-w-0 truncate">{rider.home?.label ?? 'No usual start yet'}</span>
-        </p>
-        <PlaceSearch
-          near={rider.home}
-          label="Change where you usually start"
+        <h3 className="mb-2.5 text-[15px] font-bold">Usual start</h3>
+        <PlacePicker
+          place={rider.home}
+          hereLabel="Home"
           onPick={(home) => {
             update.mutate({ home });
           }}
         />
       </div>
-      <Choices
+      <Chips
         name="level"
         label="Rider type"
-        columns="grid-cols-1 sm:grid-cols-2"
         options={LEVELS}
         values={[rider.level]}
         onChange={([level]) => {
           update.mutate({ level: level ?? rider.level });
         }}
       />
-      <Choices
+      <Chips
         name="bike"
         label="Bike"
-        columns="grid-cols-3"
         options={BIKES}
         values={[rider.bike]}
         onChange={([bike]) => {
           update.mutate({ bike: bike ?? rider.bike });
         }}
       />
-      <Choices
+      <Chips
         name="priorities"
         label="Looking for"
         multiple
@@ -155,7 +168,7 @@ const RiderSettings = ({ rider }: { readonly rider: Rider }): JSX.Element => {
           update.mutate({ priorities });
         }}
       />
-      <Choices
+      <Chips
         name="avoid"
         label="Avoiding"
         multiple
@@ -212,15 +225,14 @@ const Account = ({ email }: { readonly email: string }): JSX.Element => {
       >
         <LogOut className="size-5" aria-hidden /> Sign out
       </Button>
-      <button
-        type="button"
-        className="mx-auto block min-h-11 px-4 text-danger"
+      <TextButton
+        tone="danger"
         onClick={() => {
           setDeleting(true);
         }}
       >
         Delete account
-      </button>
+      </TextButton>
       <Sheet
         title="Delete your account?"
         open={deleting}
@@ -272,28 +284,30 @@ const learned = ({ calibration }: Rider): string => {
 export const You = (): JSX.Element => {
   const { data: rider } = useQuery(riderQuery);
   return (
-    <Page title={rider === undefined ? 'You' : `Hi ${rider.name.split(' ')[0] ?? ''}`}>
-      {rider === undefined ? null : <p className="mb-6 text-muted">{learned(rider)}</p>}
-      <div className="space-y-10 [&>section>h2]:mb-3 [&>section>h2]:text-xl [&>section>h2]:font-bold">
-        <section>
-          <h2>Your rides</h2>
-          <Saved />
-        </section>
-        <section>
-          <h2>Route profiles</h2>
-          <Profiles />
-        </section>
+    <Page wide title={rider === undefined ? 'You' : `Hi ${rider.name.split(' ')[0] ?? ''}`}>
+      {rider === undefined ? null : <p className="mb-8 text-muted">{learned(rider)}</p>}
+      <div className="grid grid-cols-1 items-start gap-x-14 gap-y-10 lg:grid-cols-2 [&_h2]:mb-3 [&_h2]:text-xl [&_h2]:font-bold [&_h2]:tracking-[-0.015em]">
+        <div className="space-y-10">
+          <section>
+            <h2>Your rides</h2>
+            <Saved />
+          </section>
+          <section>
+            <h2>Route profiles</h2>
+            <Profiles />
+          </section>
+        </div>
         {rider === undefined ? null : (
-          <>
+          <div className="space-y-10">
             <section>
-              <h2>How you ride</h2>
+              <h2 className="mb-5!">How you ride</h2>
               <RiderSettings rider={rider} />
             </section>
             <section>
               <h2>Account</h2>
               <Account email={rider.email} />
             </section>
-          </>
+          </div>
         )}
       </div>
     </Page>

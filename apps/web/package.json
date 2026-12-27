@@ -12,7 +12,6 @@
     "preview": "vp preview"
   },
   "dependencies": {
-    "@fontsource-variable/fira-code": "^6.0.0",
     "@odo/contract": "workspace:*",
     "@odo/engine": "workspace:*",
     "@odo/map-style": "workspace:*",

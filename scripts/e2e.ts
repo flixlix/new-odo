@@ -257,6 +257,13 @@ const onDesk = async (page: Page): Promise<void> => {
   await page.getByRole('button', { name: 'Saved' }).waitFor();
   await page.getByRole('button', { name: 'More' }).click();
   await page.getByRole('link', { name: 'Start navigation' }).waitFor();
+  await shoot(page, 'planner-menu');
+  await page.goto(WEB);
+  await page.getByRole('button', { name: 'Plan a custom ride' }).click();
+  await shoot(page, 'custom-ride');
+  await page.goto(`${WEB}/you`);
+  await page.getByRole('listitem').filter({ hasText: 'km' }).first().waitFor();
+  await shoot(page, 'you');
 };
 
 const data = await mkdtemp(path.join(tmpdir(), 'odo-e2e-'));

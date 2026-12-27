@@ -68,54 +68,63 @@ const WARNING_LOOK: Readonly<Record<Warning['kind'], readonly [LucideIcon, strin
   wind: [Wind, colors.warningWind, '#fff'],
 };
 
+/** Warnings that say the same, and every place they are about. */
+type Notice = { readonly warning: Warning; readonly places: readonly Stretch[] };
+
+const noticesOf = (warnings: readonly Warning[]): Notice[] => {
+  const notices = new Map<string, Notice>();
+  for (const warning of warnings) {
+    const { kind, title, text, from, to } = warning;
+    const key = [kind, title, text].join('|');
+    const places = notices.get(key)?.places ?? [];
+    notices.set(key, { places: from === null || to === null ? places : [...places, { from, to }], warning });
+  }
+  return [...notices.values()];
+};
+
 const WarningRow = ({
-  warning,
+  notice: { warning, places },
   stretch,
   onStretch,
 }: {
-  readonly warning: Warning;
+  readonly notice: Notice;
   readonly stretch: Stretch | null;
   readonly onStretch: (stretch: Stretch) => void;
 }): JSX.Element => {
   const [Icon, background, color] = WARNING_LOOK[warning.kind];
-  const { from, to } = warning;
-  const content = (
-    <>
+  return (
+    <li className="flex items-start gap-3.5 py-3.5">
       <span className="grid size-9 shrink-0 place-items-center rounded-full" style={{ background, color }}>
         <Icon className="size-5" aria-hidden />
       </span>
-      <span className="min-w-0 flex-1">
-        <span className="flex items-baseline justify-between gap-3">
-          <span className="font-bold">{warning.title}</span>
-          {from === null || to === null ? null : (
-            <span className="numbers shrink-0 text-[13px] text-primary">{formatRange(from, to)}</span>
-          )}
-        </span>
-        <span className="block text-[15px] font-normal text-muted">{warning.text}</span>
-      </span>
-    </>
-  );
-  const look = 'flex w-full items-start gap-3 rounded-2xl px-3 py-2.5 text-left';
-  if (from === null || to === null) {
-    return <li className={look}>{content}</li>;
-  }
-  return (
-    <li>
-      <button
-        type="button"
-        aria-pressed={stretch?.from === from && stretch.to === to}
-        className={`press ${look} aria-pressed:bg-tint`}
-        onClick={() => {
-          onStretch({ from, to });
-        }}
-      >
-        {content}
-      </button>
+      <div className="min-w-0 flex-1">
+        <h3 className="font-bold">{warning.title}</h3>
+        <p className="text-[15px] text-muted">{warning.text}</p>
+        {places.length === 0 ? null : (
+          <ul className="mt-2 flex flex-wrap gap-1.5">
+            {places.map((place) => (
+              <li key={place.from}>
+                <button
+                  type="button"
+                  aria-label={`${warning.title}, ${formatRange(place.from, place.to)}`}
+                  aria-pressed={stretch?.from === place.from && stretch.to === place.to}
+                  className="press numbers relative h-8 rounded-full bg-recess px-3 text-[14px] font-bold before:absolute before:-inset-x-0.5 before:-inset-y-1.5 aria-pressed:bg-primary aria-pressed:text-white"
+                  onClick={() => {
+                    onStretch(place);
+                  }}
+                >
+                  {formatRange(place.from, place.to)}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
     </li>
   );
 };
 
-/** First of all, because they can change whether to go at all. Tapping one shows the place. */
+/** First of all, because they can change whether to go at all. Tapping a place shows it. */
 export const Warnings = ({
   conditions,
   stretch,
@@ -126,13 +135,13 @@ export const Warnings = ({
   readonly onStretch: (stretch: Stretch) => void;
 }): JSX.Element | null =>
   conditions.warnings.length === 0 ? null : (
-    <section className="-mx-3 pb-4">
+    <section className="card mt-3 px-5 py-1">
       <h2 className="sr-only">Warnings</h2>
-      <ul>
-        {conditions.warnings.map((warning) => (
+      <ul className="divide-y divide-line">
+        {noticesOf(conditions.warnings).map((notice) => (
           <WarningRow
-            key={`${warning.kind}-${warning.from ?? 'all'}`}
-            warning={warning}
+            key={`${notice.warning.kind}-${notice.warning.text}`}
+            notice={notice}
             stretch={stretch}
             onStretch={onStretch}
           />

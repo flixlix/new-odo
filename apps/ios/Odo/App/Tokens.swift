@@ -2,13 +2,14 @@
 import SwiftUI
 
 nonisolated enum Palette {
-    static let background = Color(hex: "#F9FFFE")
+    static let background = Color(hex: "#F4F6F2")
     static let primary = Color(hex: "#088559")
-    static let primaryTint = Color(hex: "#DDF1E9")
+    static let primaryTint = Color(hex: "#E1F2EA")
     static let surface = Color(hex: "#FFFFFF")
-    static let text = Color(hex: "#1A1A1A")
-    static let textMuted = Color(hex: "#6B7571")
-    static let line = Color(hex: "#E3EAE7")
+    static let text = Color(hex: "#16201C")
+    static let textMuted = Color(hex: "#5F6A65")
+    static let line = Color(hex: "#E4E9E5")
+    static let recess = Color(hex: "#E9EDE8")
     static let danger = Color(hex: "#C93A32")
     static let climbLight = Color(hex: "#FFDD9B")
     static let climbMedium = Color(hex: "#FB9E1E")

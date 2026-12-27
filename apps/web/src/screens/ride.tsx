@@ -24,6 +24,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { JSX } from 'react';
 import { z } from 'zod';
 
+import { Amount } from '#web/components/amount.tsx';
 import { Button, Problem, RoundButton, Spinner } from '#web/components/controls.tsx';
 import { RouteMap } from '#web/components/map.tsx';
 import type { MapMarker } from '#web/components/map.tsx';
@@ -219,7 +220,7 @@ const Banner = ({
   readonly onDismiss: (() => void) | null;
 }): JSX.Element => (
   <div role="alert" className="flex items-center gap-3 rounded-3xl bg-white py-2.5 pr-2.5 pl-4 shadow-float">
-    <Icon className="size-6 shrink-0 text-[#4b82b5]" aria-hidden />
+    <Icon className="size-6 shrink-0 text-primary" aria-hidden />
     <p className="min-w-0 flex-1 leading-tight">{text}</p>
     <button
       type="button"
@@ -260,7 +261,9 @@ const Figures = ({
       {figures.map(([value, label]) => (
         <div key={label} className="flex flex-col-reverse items-center">
           <dt className="text-[13px] text-muted">{label}</dt>
-          <dd className="numbers text-xl">{value}</dd>
+          <dd className="text-[22px] leading-tight">
+            <Amount>{value}</Amount>
+          </dd>
         </div>
       ))}
     </dl>
@@ -278,7 +281,7 @@ const RideMap = ({
   const at = Math.round((guidance?.at ?? 0) / 25) * 25;
   const lines = useMemo(
     () => [
-      { color: colors.surface, track: sliceTrack(route.track, 0, at), width: 5 },
+      { color: colors.recess, track: sliceTrack(route.track, 0, at), width: 5 },
       ...outlined(sliceTrack(route.track, at, route.distance), colors.primary),
     ],
     [route, at],
@@ -343,8 +346,12 @@ const Navigation = ({ route, started }: { readonly route: Route; readonly starte
         >
           {turnSymbol(guidance)}
           <p className="min-w-0">
-            <span className="numbers block text-[26px] leading-tight">{arrived ? 'You made it' : title}</span>
-            <span className="block leading-tight">{arrived ? 'That was a good one.' : text}</span>
+            <span className="numbers block text-[32px] leading-none font-bold tracking-[-0.02em]">
+              {arrived ? 'You made it' : title}
+            </span>
+            <span className="mt-1.5 block text-[17px] leading-tight">
+              {arrived ? 'That was a good one.' : text}
+            </span>
           </p>
         </div>
         {guidance?.offRoute === true ? (

@@ -4,7 +4,7 @@ import { Bike, Bookmark, BookmarkCheck, BookmarkX, Navigation, Share2 } from 'lu
 import { useState } from 'react';
 import type { JSX } from 'react';
 
-import { Button, Problem } from '#web/components/controls.tsx';
+import { Button, Problem, TextButton } from '#web/components/controls.tsx';
 import { Sheet } from '#web/components/sheet.tsx';
 import { gpxHref, useUpdateRoute } from '#web/lib/queries.ts';
 import type { RouteSource } from '#web/lib/queries.ts';
@@ -74,16 +74,14 @@ const ReadySheet = ({
           odo hands over a GPX file, which Garmin Connect, Wahoo and Hammerhead can open.
         </p>
         {failed ? <Problem>The file could not be handed over. Try again.</Problem> : null}
-        <button
-          type="button"
-          className="press mx-auto flex min-h-11 items-center gap-2 px-4 text-muted"
+        <TextButton
           onClick={() => {
             update.mutate({ saved: false });
             onClose();
           }}
         >
           <BookmarkX className="size-5" aria-hidden /> Remove from saved
-        </button>
+        </TextButton>
       </div>
     </Sheet>
   );
@@ -160,7 +158,7 @@ export const RouteBar = ({
   readonly view: View;
   readonly own: boolean;
 }): JSX.Element => (
-  <div className="pointer-events-none fixed inset-x-0 bottom-0 z-10 flex items-center justify-between px-5 pb-[calc(20px+env(safe-area-inset-bottom,0px))]">
+  <div className="pointer-events-none fixed inset-x-0 bottom-0 z-10 mx-auto flex max-w-2xl items-center justify-between bg-linear-to-t from-canvas from-35% to-canvas/0 px-5 pt-10 pb-[calc(20px+env(safe-area-inset-bottom,0px))]">
     <nav aria-label="Route" className="pointer-events-auto flex rounded-full bg-white p-1.5 shadow-float">
       <ViewSwitch view={view} />
     </nav>
@@ -174,7 +172,10 @@ export const RouteBar = ({
 
 /** On a desk the switch belongs to the text that it changes. */
 export const DeskViews = ({ view }: { readonly view: View }): JSX.Element => (
-  <nav aria-label="Route" className="flex px-5 pt-2 pb-4">
+  <nav
+    aria-label="Route"
+    className="mx-5 mt-1 mb-3 flex rounded-full bg-recess p-0.5 *:flex-1 *:py-2 *:text-center *:text-[15px] *:aria-[current=page]:bg-white *:aria-[current=page]:text-ink *:aria-[current=page]:shadow-knob"
+  >
     <ViewSwitch view={view} />
   </nav>
 );
@@ -190,7 +191,7 @@ export const DeskActions = ({
   const update = useUpdateRoute(route.id);
   const { failed, send } = useSendTrack(route, source);
   return (
-    <div className="shrink-0 space-y-3 border-t border-line px-5 py-3">
+    <div className="shrink-0 space-y-3 px-5 pt-3 pb-5">
       {failed ? <Problem>The file could not be handed over. Try again.</Problem> : null}
       <div className="flex gap-2">
         {source.kind === 'own' ? (
