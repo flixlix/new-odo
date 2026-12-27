@@ -66,6 +66,9 @@ jobs:
           xcrun simctl location "$device" set 47.8528,9.0116
           xcodebuild test -project Odo.xcodeproj -scheme Odo -only-testing:OdoUITests \
             -destination "id=$device" -resultBundlePath "$RUNNER_TEMP/walk.xcresult" CODE_SIGNING_ALLOWED=NO -quiet
+      - name: Say what failed
+        if: failure()
+        run: xcrun xcresulttool get test-results summary --path "$RUNNER_TEMP/walk.xcresult"
       - name: Collect the screenshots
         if: always()
         run: xcrun xcresulttool export attachments --path "$RUNNER_TEMP/walk.xcresult" --output-path "$RUNNER_TEMP/walk"

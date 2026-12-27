@@ -81,10 +81,13 @@ nonisolated final class RideFlowTests: XCTestCase {
 
     func setSpeed(_ name: String) {
         let slider = app.sliders["Your average speed"]
-        XCTAssert(slider.waitForExistence(timeout: 5))
+        XCTAssert(slider.wait(for: \.isHittable, toEqual: true, timeout: 10))
+        // The page may still move in.
+        wait(1)
         let before = slider.value as? String
         slider.adjust(toNormalizedSliderPosition: 0.6)
-        XCTAssertNotEqual(slider.value as? String, before)
+        let moved = NSPredicate { _, _ in slider.value as? String != before }
+        XCTAssertEqual(XCTWaiter.wait(for: [expectation(for: moved, evaluatedWith: nil)], timeout: 10), .completed)
         shoot(name)
     }
 
