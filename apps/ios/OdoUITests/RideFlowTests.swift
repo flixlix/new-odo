@@ -86,8 +86,8 @@ nonisolated final class RideFlowTests: XCTestCase {
         wait(1)
         let before = slider.value as? String
         slider.adjust(toNormalizedSliderPosition: 0.6)
-        let moved = NSPredicate { _, _ in slider.value as? String != before }
-        XCTAssertEqual(XCTWaiter.wait(for: [expectation(for: moved, evaluatedWith: nil)], timeout: 10), .completed)
+        for _ in 0..<20 where slider.value as? String == before { wait(0.5) }
+        XCTAssertNotEqual(slider.value as? String, before)
         shoot(name)
     }
 
