@@ -4,8 +4,8 @@ public enum Format {
     public static func duration(_ seconds: Double) -> String {
         let minutes = max(1, Int((seconds / 60).rounded()))
         let (hours, rest) = minutes.quotientAndRemainder(dividingBy: 60)
-        if hours == 0 { return "\(minutes) m" }
-        return rest == 0 ? "\(hours) h" : "\(hours) h \(rest) m"
+        if hours == 0 { return "\(minutes) min" }
+        return rest == 0 ? "\(hours) h" : "\(hours) h \(rest) min"
     }
 
     /// Below ten kilometres the first decimal matters.
@@ -26,7 +26,8 @@ public enum Format {
     }
 
     public static func range(_ stretch: Stretch) -> String {
-        "\(kilometres(stretch.from))–\(kilometres(stretch.to)) km"
+        let (from, to) = (kilometres(stretch.from), kilometres(stretch.to))
+        return from == to ? "\(from) km" : "\(from)–\(to) km"
     }
 
     public static func metres(_ metres: Double) -> String { "\(Int(metres.rounded())) m" }
@@ -35,25 +36,42 @@ public enum Format {
     public static func speed(_ speed: Double) -> String { "\(Int(speed.rounded())) km/h" }
 
     public static func percent(_ share: Double) -> String {
-        share > 0 && share < 0.01 ? "<1 %" : "\(Int((share * 100).rounded())) %"
+        share > 0 && share < 0.01 ? "<1%" : "\(Int((share * 100).rounded()))%"
     }
 
+    /// The full hour, for columns of a forecast.
     public static func hour(_ time: Date, calendar: Calendar = .current) -> String {
-        "\(calendar.component(.hour, from: time)) h"
+        "\(padded(calendar.component(.hour, from: time))):00"
     }
 
     public static func clock(_ time: Date, calendar: Calendar = .current) -> String {
         let parts = calendar.dateComponents([.hour, .minute], from: time)
-        let minute = parts.minute ?? 0
-        return "\(parts.hour ?? 0):\(minute < 10 ? "0" : "")\(minute)"
+        return "\(padded(parts.hour ?? 0)):\(padded(parts.minute ?? 0))"
     }
 
-    /// Like "June 25, 2025, 15:05".
-    public static func start(_ time: Date) -> String {
-        let day = time.formatted(
-            Date.FormatStyle(locale: Locale(identifier: "en_US")).month(.wide).day().year()
-        )
-        return "\(day), \(clock(time))"
+    private static func padded(_ value: Int) -> String { value < 10 ? "0\(value)" : "\(value)" }
+
+    /// Like "Today, 15:05" or "Sat 9 May, 15:05". The year only shows when it is another one.
+    public static func start(_ time: Date, now: Date = .now, calendar: Calendar = .current) -> String {
+        let days = calendar.dateComponents(
+            [.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: time)
+        ).day
+        let day =
+            switch days {
+            case 0: "Today"
+            case 1: "Tomorrow"
+            default: date(time, withYear: !calendar.isDate(time, equalTo: now, toGranularity: .year), calendar: calendar)
+            }
+        return "\(day), \(clock(time, calendar: calendar))"
+    }
+
+    private static func date(_ time: Date, withYear: Bool, calendar: Calendar) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_GB")
+        formatter.calendar = calendar
+        formatter.timeZone = calendar.timeZone
+        formatter.dateFormat = withYear ? "EEE d MMM yyyy" : "EEE d MMM"
+        return formatter.string(from: time)
     }
 }
 
@@ -66,7 +84,7 @@ extension Terrain {
 }
 
 extension RoadType {
-    public var label: String { self == .countryRoad ? "Country Road" : rawValue.capitalized }
+    public var label: String { self == .countryRoad ? "Country road" : rawValue.capitalized }
 }
 
 extension RiderLevel {
@@ -93,6 +111,18 @@ extension Bike {
     public var label: String { self == .ebike ? "E-bike" : rawValue.capitalized }
 }
 
+extension Bike {
+    public var hint: String {
+        switch self {
+        case .road: "Light, fast and on tarmac"
+        case .gravel: "Tarmac and forest tracks alike"
+        case .mountain: "Trails, roots and steep bits"
+        case .city: "Upright, for getting around"
+        case .ebike: "With a little help uphill"
+        }
+    }
+}
+
 extension Priority {
     public var label: String { self == .cafes ? "Café stops" : rawValue.capitalized }
 }
@@ -103,6 +133,19 @@ extension Avoidance {
 
 extension Elevation {
     public var label: String { rawValue.capitalized }
+}
+
+extension RideWishes {
+    /// What tells one profile from another, like "2 h · Hilly · Café".
+    public var summary: String {
+        let long =
+            switch length {
+            case .distance(let km): "\(Int(km)) km"
+            case .duration(let minutes): Format.duration(Double(minutes) * 60)
+            }
+        let climbing = elevation == .max ? "Max climbing" : elevation.label
+        return ([long, climbing] + (stop == .none ? [] : [stop.label])).joined(separator: " · ")
+    }
 }
 
 extension Direction {
@@ -117,7 +160,7 @@ extension StopWish {
     public var label: String {
         switch self {
         case .none: "No stop"
-        case .swim: "Go for a swim"
+        case .swim: "Swim"
         case .cafe: "Café"
         case .viewpoint: "Viewpoint"
         case .water: "Drinking water"

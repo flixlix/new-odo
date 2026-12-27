@@ -2,7 +2,7 @@ import OdoKit
 import SwiftUI
 
 struct WelcomeView: View {
-    private enum Mode: String, CaseIterable {
+    private enum Mode: String {
         case create = "Create account"
         case signIn = "Sign in"
     }
@@ -26,17 +26,15 @@ struct WelcomeView: View {
                     .frame(width: 68, height: 68)
                     .background(Palette.primary, in: .rect(cornerRadius: 18))
                     .accessibilityHidden(true)
-                Text("Rides that fit you and the moment.").font(.odo(34, bold: true, style: .largeTitle))
+                Text("Rides that fit you and the moment.").font(.odo(36, bold: true, style: .largeTitle)).tracking(-0.8)
                 Text("odo plans loops from your door, with the climbs, surfaces, weather and wind you will meet.")
                     .foregroundStyle(Palette.textMuted)
-                Picker("Account", selection: $mode) {
-                    ForEach(Mode.allCases, id: \.self) { Text($0.rawValue) }
-                }
-                .pickerStyle(.segmented)
-                .padding(.top, 12)
-                fields
+                fields.padding(.top, 4)
                 Problem(message: problem)
                 WideButton(mode.rawValue, action: enter)
+                TextButton(
+                    title: mode == .create ? "I already have an account" : "I am new here", color: Palette.primary
+                ) { mode = mode == .create ? .signIn : .create }
             }
             .padding(24)
             .padding(.top, 40)
@@ -81,7 +79,7 @@ struct WelcomeView: View {
     private func field(_ title: String, @ViewBuilder input: () -> some View) -> some View {
         VStack(spacing: 6) {
             FieldLabel(text: title)
-            input().padding(.horizontal, 16).frame(minHeight: 52).card(radius: 16)
+            input().field()
         }
     }
 

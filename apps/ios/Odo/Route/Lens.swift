@@ -24,10 +24,10 @@ nonisolated enum PaintKind: Hashable {
 
     var label: String {
         switch self {
-        case .climb(.light): "under 4 %"
-        case .climb(.medium): "4–7 %"
-        case .climb(.hard): "7–10 %"
-        case .climb(.extreme): "over 10 %"
+        case .climb(.light): "under 4%"
+        case .climb(.medium): "4–7%"
+        case .climb(.hard): "7–10%"
+        case .climb(.extreme): "over 10%"
         case .surface(let terrain): terrain.label
         case .road(let road): road.label
         case .wind(let feel): feel.label

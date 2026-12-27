@@ -160,14 +160,32 @@ struct GuidanceTests {
 @Suite("Words and order")
 struct WordTests {
     @Test func formats() {
-        #expect(Format.duration(8100) == "2 h 15 m")
+        #expect(Format.duration(8100) == "2 h 15 min")
         #expect(Format.duration(7200) == "2 h")
         #expect(Format.distance(41_200) == "41 km")
         #expect(Format.distance(7_000) == "7 km")
         #expect(Format.distance(4_210) == "4.2 km")
         #expect(Format.distance(154) == "150 m")
-        #expect(Format.percent(0.004) == "<1 %")
+        #expect(Format.percent(0.004) == "<1%")
+        #expect(Format.range(Stretch(from: 5200, to: 7700)) == "5.2–7.7 km")
+        #expect(Format.range(Stretch(from: 18_900, to: 19_100)) == "19 km")
+        #expect(RideWishes(elevation: .hilly, stop: .cafe).summary == "2 h · Hilly · Café")
         #expect(Turn(at: 0, kind: .roundabout, exit: 2).text == "Take the second exit")
+    }
+
+    @Test func startTimes() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try #require(TimeZone(identifier: "Europe/Berlin"))
+        func at(_ year: Int, _ month: Int, _ day: Int, _ hour: Int, _ minute: Int) throws -> Date {
+            try #require(
+                calendar.date(from: DateComponents(year: year, month: month, day: day, hour: hour, minute: minute))
+            )
+        }
+        let now = try at(2026, 5, 7, 23, 30)
+        #expect(Format.start(try at(2026, 5, 7, 6, 5), now: now, calendar: calendar) == "Today, 06:05")
+        #expect(Format.start(try at(2026, 5, 8, 0, 15), now: now, calendar: calendar) == "Tomorrow, 00:15")
+        #expect(Format.start(try at(2026, 5, 9, 15, 5), now: now, calendar: calendar) == "Sat 9 May, 15:05")
+        #expect(Format.start(try at(2027, 1, 1, 9, 0), now: now, calendar: calendar) == "Fri 1 Jan 2027, 09:00")
     }
 
     @Test func startsWithTheProfileOfTheMoment() throws {

@@ -41,7 +41,7 @@ struct RideCard: View {
                     RideGraph(
                         samples: samples,
                         shown: preview ? whole : focus.stretch ?? whole,
-                        ground: Color(hex: focus.lens == .climbs && !preview ? "#E6F3EE" : "#E8EEEC"),
+                        ground: Color(hex: focus.lens == .climbs && !preview ? "#DDEFE6" : "#E6EBE5"),
                         paints: section.map { [Paint(stretch: $0, color: Palette.primary.opacity(0.28))] } ?? paints,
                         onTouch: ride.stop
                     )
@@ -54,7 +54,7 @@ struct RideCard: View {
         }
         .background(Palette.surface)
         .clipShape(.rect(cornerRadius: 24))
-        .overlay { RoundedRectangle(cornerRadius: 24).strokeBorder(Palette.line).allowsHitTesting(false) }
+        .card()
         .padding(.horizontal, 12)
     }
 
@@ -171,23 +171,23 @@ private struct Readout: View {
         }
         .scrollIndicators(.hidden)
         .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
-        .font(.odo(13))
+        .font(.odo(14))
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         .accessibilityElement(children: .combine)
     }
 
     @ViewBuilder private func point(_ at: Double) -> some View {
-        Text(Format.mark(at)).font(.numbers(13)).bold()
-        Text(Format.clock(route.time(at: at))).font(.numbers(13))
-        Text(Format.metres(samples.elevation(at: at))).font(.numbers(13))
-        Text(value(at)).font(.odo(13, bold: true))
+        Text(Format.mark(at)).font(.numbers(14, bold: true))
+        Text(Format.clock(route.time(at: at))).font(.numbers(14))
+        Text(Format.metres(samples.elevation(at: at))).font(.numbers(14))
+        Text(value(at)).font(.odo(14, bold: true))
     }
 
     private func value(_ at: Double) -> String {
         switch preview ? .climbs : focus.lens {
         case .climbs:
             let grade = Int(samples.grade(at: at).rounded())
-            return "\(grade > 0 ? "+" : "")\(grade) %"
+            return "\(grade > 0 ? "+" : grade < 0 ? "−" : "")\(abs(grade))%"
         case .surface: return kind(in: route.terrain, at: at)?.label ?? ""
         case .roads: return kind(in: route.roads, at: at)?.label ?? ""
         case .wind:
@@ -199,14 +199,14 @@ private struct Readout: View {
     @ViewBuilder private var resting: some View {
         if preview, route.sections.indices.contains(focus.section) {
             let section = route.sections[focus.section]
-            Text(section.name).font(.odo(13, bold: true))
-            Text(Format.range(section.stretch)).font(.numbers(13)).foregroundStyle(Palette.textMuted)
+            Text(section.name).font(.odo(14, bold: true))
+            Text(Format.range(section.stretch)).font(.numbers(14)).foregroundStyle(Palette.textMuted)
         } else if let index = focus.climb {
             let climb = route.climbs[index]
-            Text("Climb \(index + 1)").font(.odo(13, bold: true))
-            Text(Format.mark(climb.to - climb.from)).font(.numbers(13))
-            Text(String(format: "%.1f %% avg", climb.averageGrade)).font(.numbers(13))
-            Text("\(Int(climb.maxGrade.rounded())) % max").font(.numbers(13))
+            Text("Climb \(index + 1)").font(.odo(14, bold: true))
+            Text(Format.mark(climb.to - climb.from)).font(.numbers(14))
+            Text(String(format: "%.1f%% average", climb.averageGrade)).font(.numbers(14))
+            Text("\(Int(climb.maxGrade.rounded()))% at most").font(.numbers(14))
         } else {
             ForEach(key, id: \.self) { kind in
                 HStack(spacing: 6) {

@@ -80,7 +80,7 @@ struct OnboardingView: View {
             .opacity(step == .level ? 0 : 1)
             .disabled(step == .level)
             ForEach(Step.allCases, id: \.self) { each in
-                Capsule().fill(each.rawValue <= step.rawValue ? Palette.primary : Palette.line).frame(height: 6)
+                Capsule().fill(each.rawValue <= step.rawValue ? Palette.primary : Color(hex: "#D5DCD6")).frame(height: 5)
             }
         }
         .accessibilityElement(children: .contain)
@@ -88,8 +88,8 @@ struct OnboardingView: View {
 
     @ViewBuilder private var question: some View {
         switch step {
-        case .level: Choices(nil, columns: 1, options: Options.levels, selection: $answers.level)
-        case .bike: Choices(nil, options: Options.bikes, selection: $answers.bike)
+        case .level: Choices(nil, look: .rows, options: Options.levels, selection: $answers.level)
+        case .bike: Choices(nil, look: .rows, options: Options.bikes, selection: $answers.bike)
         case .priorities: Choices(nil, options: Options.priorities, selection: $answers.priorities)
         case .time:
             VStack(spacing: 32) {
@@ -122,10 +122,7 @@ struct OnboardingView: View {
             Text("Where do you usually start?")
                 .font(.odo(19, bold: true))
                 .frame(maxWidth: .infinity, alignment: .leading)
-            if let home = answers.home {
-                PlaceTag(label: home.label)
-            }
-            PlaceSearch(near: answers.home?.position, hereLabel: "Home", showing: $placesShowing) {
+            PlacePicker(place: answers.home, hereLabel: "Home", showing: $placesShowing) {
                 answers.home = $0
                 problem = nil
             }
@@ -140,9 +137,9 @@ struct OnboardingView: View {
         HStack(alignment: .top, spacing: 24) {
             Text(title).foregroundStyle(Palette.textMuted)
             Spacer()
-            Text(value).multilineTextAlignment(.trailing)
+            Text(value).font(.numbers(17, bold: true)).multilineTextAlignment(.trailing)
         }
-        .padding(.vertical, 14)
+        .padding(.vertical, 13)
         .overlay(alignment: .bottom) {
             if !last { Palette.line.frame(height: 1) }
         }
@@ -163,18 +160,5 @@ struct OnboardingView: View {
         } catch {
             problem = error.localizedDescription
         }
-    }
-}
-
-struct PlaceTag: View {
-    let label: String
-
-    var body: some View {
-        Label(label, systemImage: "mappin")
-            .font(.odo(17, bold: true))
-            .lineLimit(1)
-            .padding(.horizontal, 16)
-            .frame(maxWidth: .infinity, minHeight: 50, alignment: .leading)
-            .background(Palette.primaryTint, in: .rect(cornerRadius: 16))
     }
 }

@@ -54,6 +54,7 @@ nonisolated final class RideFlowTests: XCTestCase {
             if question == "How long are you usually out?" { setSpeed("02-onboarding-speed") }
         }
         searchPlace()
+        press("Change")
         press("Use my location")
         let allow = springboard.buttons["Allow While Using App"]
         if allow.waitForExistence(timeout: 5) { allow.tap() }

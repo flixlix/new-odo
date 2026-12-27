@@ -107,8 +107,8 @@ private struct SectionCard: View {
         }
         .padding(16)
         .frame(maxHeight: .infinity, alignment: .top)
-        .background(.white, in: .rect(cornerRadius: 24))
-        .overlay { RoundedRectangle(cornerRadius: 24).strokeBorder(active ? Palette.primary : Palette.line) }
+        .card()
+        .overlay { RoundedRectangle(cornerRadius: 24).strokeBorder(active ? Palette.primary : .clear, lineWidth: 2) }
         .animation(.smooth(duration: 0.2), value: active)
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         .accessibilityElement(children: .contain)
@@ -118,7 +118,7 @@ private struct SectionCard: View {
         Button {
             onPhoto(photo)
         } label: {
-            Color(hex: "#E9EFEC")
+            Palette.recess
                 .overlay {
                     AsyncImage(url: odo.client.resolve(photo.url)) { $0.resizable().scaledToFill() } placeholder: { Color.clear }
                 }
@@ -143,7 +143,7 @@ private struct SectionCard: View {
     private var climbing: (String, String) {
         let ascent = route.track.slice(section.stretch).ascent
         guard let index = route.hardestClimb(in: section.stretch) else { return ("+\(Format.metres(ascent))", "No climbs") }
-        return ("+\(Format.metres(ascent))", "Up to \(Int(route.climbs[index].maxGrade.rounded())) %, climb \(index + 1)")
+        return ("+\(Format.metres(ascent))", "Up to \(Int(route.climbs[index].maxGrade.rounded()))%, climb \(index + 1)")
     }
 
     /// What is under the tyres, if it is anything but asphalt.
@@ -156,7 +156,9 @@ private struct SectionCard: View {
     private var weather: (String, String) {
         let around = "Around \(Format.clock(route.time(at: (section.from + section.to) / 2)))"
         guard let weather = conditions?.weather else { return ("No forecast yet", around) }
-        return ("\(Int(weather.temperature.rounded()))° \(weather.title.lowercased())", around)
+        // The number already says how warm it is, so only the sky needs words.
+        let sky = weather.title.lowercased().split(separator: " & ").first ?? ""
+        return ("\(Int(weather.temperature.rounded()))° \(sky)", around)
     }
 
     private var stop: (String, String) {

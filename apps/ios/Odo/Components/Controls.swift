@@ -110,89 +110,6 @@ struct FieldLabel: View {
     }
 }
 
-/// One or several answers out of a few, as tiles.
-struct Choices<Value: Hashable>: View {
-    struct Option: Identifiable {
-        let value: Value
-        let label: String
-        var hint: String?
-
-        var id: Value { value }
-    }
-
-    var title: String?
-    var columns = 2
-    let options: [Option]
-    let isOn: (Value) -> Bool
-    let toggle: (Value) -> Void
-
-    var body: some View {
-        VStack(spacing: 10) {
-            if let title { FieldLabel(text: title) }
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: columns), spacing: 8) {
-                ForEach(options) { option in
-                    tile(option)
-                }
-            }
-        }
-        .sensoryFeedback(.selection, trigger: options.map { isOn($0.value) })
-    }
-
-    private func tile(_ option: Option) -> some View {
-        let on = isOn(option.value)
-        return Button {
-            toggle(option.value)
-        } label: {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(option.label).font(.odo(16, bold: on)).lineLimit(1).minimumScaleFactor(0.75)
-                if let hint = option.hint {
-                    Text(hint).font(.odo(14)).foregroundStyle(Palette.textMuted).multilineTextAlignment(.leading)
-                }
-            }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 8)
-            .frame(maxWidth: .infinity, minHeight: 50, maxHeight: .infinity, alignment: columns > 2 ? .center : .leading)
-            .background(on ? Palette.primaryTint : .white, in: .rect(cornerRadius: 16))
-            .overlay {
-                RoundedRectangle(cornerRadius: 16)
-                    .strokeBorder(on ? Palette.primary : Palette.line, lineWidth: on ? 2 : 1)
-            }
-        }
-        .buttonStyle(.press)
-        .accessibilityAddTraits(on ? .isSelected : [])
-    }
-}
-
-extension Choices {
-    /// Exactly one answer.
-    init(_ title: String?, columns: Int = 2, options: [Option], selection: Binding<Value>) {
-        self.init(
-            title: title,
-            columns: columns,
-            options: options,
-            isOn: { $0 == selection.wrappedValue },
-            toggle: { selection.wrappedValue = $0 }
-        )
-    }
-
-    /// Any number of answers.
-    init(_ title: String?, columns: Int = 2, options: [Option], selection: Binding<[Value]>) {
-        self.init(
-            title: title,
-            columns: columns,
-            options: options,
-            isOn: { selection.wrappedValue.contains($0) },
-            toggle: { value in
-                if let index = selection.wrappedValue.firstIndex(of: value) {
-                    selection.wrappedValue.remove(at: index)
-                } else {
-                    selection.wrappedValue.append(value)
-                }
-            }
-        )
-    }
-}
-
 /// A slider that says what it is set to.
 struct ValueSlider: View {
     let title: String
@@ -207,7 +124,7 @@ struct ValueSlider: View {
             HStack {
                 Text(title).font(.odo(15, bold: true))
                 Spacer()
-                Text(shown).font(.numbers(17)).contentTransition(.numericText())
+                Text(shown).font(.numbers(19, bold: true)).contentTransition(.numericText())
             }
             Slider(value: $value, in: range, step: step) { editing in
                 if !editing { onEnd() }
@@ -253,21 +170,67 @@ extension Binding where Value == Int {
     }
 }
 
+/// One to five dots. They need the word next to them.
 struct DifficultyDots: View {
     let difficulty: Difficulty
-    var labelled = true
 
     var body: some View {
-        HStack(spacing: 8) {
-            HStack(spacing: 4) {
-                ForEach(1...5, id: \.self) { dot in
-                    Circle().fill(dot <= difficulty.level ? Palette.text : Color(hex: "#D5DAD8")).frame(width: 9, height: 9)
-                }
+        HStack(spacing: 4) {
+            ForEach(1...5, id: \.self) { dot in
+                Circle().fill(Palette.text.opacity(dot <= difficulty.level ? 1 : 0.18)).frame(width: 9, height: 9)
             }
-            if labelled { Text(difficulty.label).font(.numbers(13)) }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Difficulty: \(difficulty.label), \(difficulty.level) of 5")
+    }
+}
+
+/// A number that stands out from its units: large digits, small letters.
+struct Amount: View {
+    let text: String
+    let size: CGFloat
+
+    init(_ text: String, size: CGFloat) {
+        self.text = text
+        self.size = size
+    }
+
+    var body: some View {
+        Text(styled).lineLimit(1)
+    }
+
+    private var styled: AttributedString {
+        var styled = AttributedString()
+        for word in text.split(separator: " ") {
+            let unit = word.first?.isLetter == true
+            var part = AttributedString(styled.characters.isEmpty ? "\(word)" : " \(word)")
+            part.font = unit ? .odo(size * 0.78) : .numbers(size, bold: true)
+            if unit { part.foregroundColor = Palette.textMuted }
+            styled += part
+        }
+        return styled
+    }
+}
+
+/// The way out, which should not compete with the main button.
+struct TextButton: View {
+    let title: String
+    var icon: String?
+    var color = Palette.textMuted
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                if let icon { Image(systemName: icon) }
+                Text(title)
+            }
+            .font(.odo(16, bold: true))
+            .foregroundStyle(color)
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.press)
     }
 }
 
@@ -284,9 +247,12 @@ struct SheetPage<Content: View>: View {
                 Spacer()
                 Button("Close", systemImage: "xmark") { dismiss() }
                     .labelStyle(.iconOnly)
-                    .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(Palette.text)
-                    .frame(width: 44, height: 44)
+                    .font(.system(size: 14, weight: .bold))
+                    .foregroundStyle(Palette.textMuted)
+                    .frame(width: 36, height: 36)
+                    .background(Palette.recess, in: .circle)
+                    .padding(4)
+                    .contentShape(.rect)
             }
             .padding(.leading, 24)
             .padding(.trailing, 14)

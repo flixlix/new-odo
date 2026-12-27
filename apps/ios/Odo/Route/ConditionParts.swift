@@ -41,7 +41,7 @@ struct SkyIcon: View {
     }
 }
 
-/// Columns in turn tinted and white, that fill the width and scroll when there are many.
+/// Hours side by side, that fill the width and scroll up to the edge of the card when there are many.
 private struct Strip<Item: Hashable, Column: View>: View {
     let items: [Item]
     @ViewBuilder let column: (Item) -> Column
@@ -49,19 +49,18 @@ private struct Strip<Item: Hashable, Column: View>: View {
     var body: some View {
         ViewThatFits(in: .horizontal) {
             columns
-            ScrollView(.horizontal) { columns }.scrollIndicators(.hidden)
+            ScrollView(.horizontal) { columns }
+                .scrollIndicators(.hidden)
+                .contentMargins(.horizontal, 12, for: .scrollContent)
         }
-        .clipShape(.rect(cornerRadius: 18))
-        .overlay { RoundedRectangle(cornerRadius: 18).strokeBorder(Palette.line) }
+        .padding(.horizontal, -20)
     }
 
     private var columns: some View {
         HStack(spacing: 0) {
-            ForEach(Array(items.enumerated()), id: \.element) { index, item in
-                VStack(spacing: 8) { column(item) }
-                    .padding(.vertical, 16)
-                    .frame(minWidth: 66, maxWidth: .infinity, maxHeight: .infinity)
-                    .background(index.isMultiple(of: 2) ? Color(hex: "#EAF5F1") : .white)
+            ForEach(items, id: \.self) { item in
+                VStack(spacing: 7) { column(item) }
+                    .frame(minWidth: 60, maxWidth: .infinity, maxHeight: .infinity)
                     .accessibilityElement(children: .combine)
             }
         }
@@ -78,7 +77,7 @@ struct WeatherPart: View {
                 switch tile {
                 case .hour(let hour):
                     SkyIcon(sky: hour.sky, night: hour.night)
-                    Text("\(Int(hour.temperature.rounded()))°").font(.numbers(17))
+                    Text("\(Int(hour.temperature.rounded()))°").font(.numbers(17, bold: true))
                     Text(Format.hour(hour.time)).font(.numbers(13)).foregroundStyle(Palette.textMuted)
                 case .sunrise(let time): sun("Sunrise", "sunrise", time)
                 case .sunset(let time): sun("Sunset", "sunset", time)
@@ -102,11 +101,12 @@ struct WindHours: View {
         Strip(items: hours) { hour in
             // The arrow points where the wind blows to, the letters say where it comes from.
             Image(systemName: "arrow.up")
-                .font(.system(size: 20, weight: .semibold))
+                .font(.system(size: 20, weight: .bold))
+                .foregroundStyle(Palette.primary)
                 .rotationEffect(.degrees(hour.from + 180))
                 .accessibilityHidden(true)
             Text(hour.compass).font(.odo(13)).accessibilityLabel("Wind from \(hour.compass)")
-            Text("\(Int(hour.speed.rounded()))").font(.numbers(17)).accessibilityLabel(Format.speed(hour.speed))
+            Text("\(Int(hour.speed.rounded()))").font(.numbers(17, bold: true)).accessibilityLabel(Format.speed(hour.speed))
             Text(Format.hour(hour.time)).font(.numbers(13)).foregroundStyle(Palette.textMuted)
         }
     }
@@ -152,48 +152,88 @@ extension PrepareItem.Kind {
     }
 }
 
-/// First of all, because they can change whether to go at all. Tapping one shows the place.
+/// First of all, because they can change whether to go at all. Tapping a place shows it.
 struct WarningList: View {
+    /// Warnings that say the same, and every place they are about.
+    private struct Notice: Identifiable {
+        let warning: OdoKit.Warning
+        var places: [Stretch]
+
+        var id: String { "\(warning.kind) \(warning.title) \(warning.text)" }
+    }
+
     @Environment(RouteFocus.self) private var focus
     let warnings: [OdoKit.Warning]
 
     var body: some View {
+        let notices = notices
         VStack(spacing: 0) {
-            ForEach(warnings, id: \.self) { warning in
-                if let stretch = warning.stretch {
-                    PickRow(on: focus.stretch == stretch, alignment: .top) {
-                        focus.toggle(stretch)
-                    } content: {
-                        row(warning)
-                    }
-                } else {
-                    HStack(alignment: .top, spacing: 12) { row(warning) }.accessibilityElement(children: .combine)
-                }
+            ForEach(notices) { notice in
+                row(notice)
+                if notice.id != notices.last?.id { Palette.line.frame(height: 1) }
             }
         }
-        .padding(.bottom, 16)
+        .padding(.horizontal, 20)
+        .padding(.vertical, 4)
+        .card()
     }
 
-    @ViewBuilder private func row(_ warning: OdoKit.Warning) -> some View {
-        Image(systemName: warning.kind.symbol)
-            .font(.system(size: 16, weight: .semibold))
-            .foregroundStyle(warning.kind == .construction ? Palette.text : .white)
-            .frame(width: 36, height: 36)
-            .background(warning.kind.color, in: .circle)
-            .padding(.vertical, 10)
-            .accessibilityHidden(true)
-        VStack(alignment: .leading, spacing: 2) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(warning.title).font(.odo(16, bold: true))
-                Spacer(minLength: 8)
-                if let stretch = warning.stretch {
-                    Text(Format.range(stretch)).font(.numbers(13)).foregroundStyle(Palette.primary)
+    private var notices: [Notice] {
+        var notices: [Notice] = []
+        for warning in warnings {
+            let places = [warning.stretch].compactMap(\.self)
+            let notice = Notice(warning: warning, places: places)
+            if let index = notices.firstIndex(where: { $0.id == notice.id }) {
+                notices[index].places += places
+            } else {
+                notices.append(notice)
+            }
+        }
+        return notices
+    }
+
+    private func row(_ notice: Notice) -> some View {
+        let warning = notice.warning
+        return HStack(alignment: .top, spacing: 14) {
+            Image(systemName: warning.kind.symbol)
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(warning.kind == .construction ? Palette.text : .white)
+                .frame(width: 36, height: 36)
+                .background(warning.kind.color, in: .circle)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(warning.title).font(.odo(17, bold: true))
+                Text(warning.text).font(.odo(15)).foregroundStyle(Palette.textMuted)
+                if !notice.places.isEmpty {
+                    Flow(spacing: 6) {
+                        ForEach(notice.places, id: \.self) { place(warning.title, $0) }
+                    }
+                    .padding(.top, 6)
                 }
             }
-            Text(warning.text).font(.odo(15)).foregroundStyle(Palette.textMuted).multilineTextAlignment(.leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.vertical, 10)
+        .padding(.vertical, 14)
+    }
+
+    private func place(_ title: String, _ stretch: Stretch) -> some View {
+        let on = focus.stretch == stretch
+        return Button {
+            focus.toggle(stretch)
+        } label: {
+            Text(Format.range(stretch))
+                .font(.numbers(14, bold: true))
+                .foregroundStyle(on ? .white : Palette.text)
+                .padding(.horizontal, 13)
+                .frame(minHeight: 34)
+                .background(on ? Palette.primary : Palette.recess, in: .capsule)
+                .padding(.vertical, 3)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.press)
+        .accessibilityLabel("\(title), \(Format.range(stretch))")
+        .accessibilityAddTraits(on ? .isSelected : [])
+        .accessibilityHint("Shows it on the map")
     }
 }
 

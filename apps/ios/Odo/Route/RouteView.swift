@@ -153,7 +153,7 @@ private struct LoadedRouteView: View {
                 VStack(spacing: 1) {
                     Text(route.name).font(.odo(17, bold: true)).lineLimit(1)
                     HStack(spacing: 4) {
-                        Text(Format.start(route.startTime)).font(.numbers(12, style: .caption))
+                        Text(Format.start(route.startTime)).font(.numbers(13, style: .caption))
                         Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold))
                     }
                     .foregroundStyle(Palette.textMuted)
@@ -186,7 +186,17 @@ private struct LoadedRouteView: View {
             saveButton
         }
         .padding(.horizontal, 20)
+        .padding(.top, 36)
         .padding(.bottom, 10)
+        .background {
+            // The page fades out below the bar, so that its words do not run into the buttons.
+            LinearGradient(
+                stops: [.init(color: Palette.background.opacity(0), location: 0), .init(color: Palette.background, location: 0.65)],
+                startPoint: .top, endPoint: .bottom
+            )
+            .ignoresSafeArea(edges: .bottom)
+            .allowsHitTesting(false)
+        }
     }
 
     private func tabButton(_ title: String, _ value: Tab) -> some View {
@@ -304,9 +314,7 @@ private struct ReadyView: View {
                     .font(.odo(14))
                     .foregroundStyle(Palette.textMuted)
                     .multilineTextAlignment(.center)
-                Button("Remove from saved", systemImage: "bookmark.slash", action: onRemove)
-                    .foregroundStyle(Palette.textMuted)
-                    .frame(minHeight: 44)
+                TextButton(title: "Remove from saved", icon: "bookmark.slash", action: onRemove)
             }
         }
     }

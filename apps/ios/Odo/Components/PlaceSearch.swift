@@ -28,9 +28,7 @@ struct PlaceSearch: View {
                     .autocorrectionDisabled()
                     .accessibilityLabel("Search for a place or address")
             }
-            .padding(.horizontal, 16)
-            .frame(minHeight: 52)
-            .card(radius: 16)
+            .field()
             .id(Self.field)
             Problem(message: problem)
             if !found.isEmpty {
@@ -89,5 +87,40 @@ struct PlaceSearch: View {
         } catch {
             problem = error.localizedDescription
         }
+    }
+}
+
+/// The place that was chosen, and the search for another one once that is asked for.
+struct PlacePicker: View {
+    let place: Place?
+    var hereLabel = "Where you are"
+    var showing: Binding<Int?> = .constant(nil)
+    let onPick: (Place) -> Void
+    @State private var changing = false
+
+    var body: some View {
+        VStack(spacing: 12) {
+            if let place {
+                HStack(spacing: 12) {
+                    Image(systemName: "mappin.and.ellipse").foregroundStyle(Palette.primary).accessibilityHidden(true)
+                    Text(place.label).font(.odo(17, bold: true)).lineLimit(1)
+                    Spacer(minLength: 8)
+                    Button(changing ? "Cancel" : "Change") { changing.toggle() }
+                        .font(.odo(16, bold: true))
+                        .foregroundStyle(Palette.primary)
+                        .frame(minHeight: 44)
+                }
+                .padding(.horizontal, 18)
+                .frame(minHeight: 58)
+                .card(radius: 20)
+            }
+            if place == nil || changing {
+                PlaceSearch(near: place?.position, hereLabel: hereLabel, showing: showing) { place in
+                    changing = false
+                    onPick(place)
+                }
+            }
+        }
+        .animation(.smooth(duration: 0.2), value: changing)
     }
 }

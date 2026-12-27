@@ -93,7 +93,7 @@ struct RideGraph: View {
             }
             Text("km").frame(maxWidth: .infinity, alignment: .trailing)
         }
-        .font(.numbers(11, style: .caption2))
+        .font(.numbers(12, style: .caption2))
         .foregroundStyle(Palette.textMuted)
         .frame(height: 14)
         .dynamicTypeSize(...DynamicTypeSize.xLarge)
@@ -119,7 +119,7 @@ private struct GraphMark: View {
         } else if let peak = samples.filter({ $0.at >= shown.from && $0.at <= shown.to })
             .max(by: { $0.elevation < $1.elevation }) {
             Text(Format.metres(peak.elevation))
-                .font(.numbers(11, style: .caption2))
+                .font(.numbers(12, style: .caption2))
                 .dynamicTypeSize(...DynamicTypeSize.xLarge)
                 .foregroundStyle(Palette.textMuted)
                 .fixedSize()
