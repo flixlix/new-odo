@@ -8,7 +8,8 @@
   --line: #e3eae7;
   --settle: cubic-bezier(0.19, 1, 0.22, 1);
   --travel: cubic-bezier(0.645, 0.045, 0.355, 1);
-  --gutter: clamp(20px, 4.2vw, 88px);
+  /* Extremely wide windows keep the content in a frame in the middle. */
+  --gutter: max(clamp(1.25rem, 4.2vw, 5.5rem), (100vw - 240svh) / 2);
   --mono: 'Fira Code Variable', ui-monospace, monospace;
   color-scheme: light;
 }
@@ -19,6 +20,8 @@
 }
 
 html {
+  /* Everything is measured in rem, so the page grows with a big window instead of leaving it empty. */
+  font-size: max(100%, min(0.926vw, 1.2svh + 4px));
   background: var(--canvas);
   color: var(--ink);
   -webkit-text-size-adjust: 100%;
@@ -28,7 +31,7 @@ html {
 body {
   overflow-x: clip;
   font:
-    500 clamp(18px, 1.35vw, 22px) / 1.45 'Satoshi',
+    500 clamp(1.125rem, 1.35vw, 1.375rem) / 1.45 'Satoshi',
     ui-sans-serif,
     system-ui,
     sans-serif;
@@ -45,11 +48,11 @@ h3 {
 }
 
 h1 {
-  font-size: clamp(54px, 7.6vw, 148px);
+  font-size: clamp(3.375rem, 7.6vw, 9.25rem);
 }
 
 h2 {
-  font-size: clamp(46px, 7vw, 136px);
+  font-size: clamp(2.875rem, 7vw, 8.5rem);
 }
 
 p {
@@ -79,7 +82,7 @@ img {
   position: absolute;
   z-index: 9;
   translate: 0 -200%;
-  padding: 12px 16px;
+  padding: 0.75rem 1rem;
   background: var(--canvas);
 
   &:focus {
@@ -89,33 +92,33 @@ img {
 
 .brand {
   display: block;
-  padding: 8px 8px 8px 0;
+  padding: 0.5rem 0.5rem 0.5rem 0;
 
   svg {
     display: block;
-    width: 74px;
+    width: 4.625rem;
   }
 }
 
 .button {
   display: inline-flex;
   align-items: center;
-  min-height: 60px;
-  padding: 0 32px;
-  border-radius: 30px;
+  min-height: 3.75rem;
+  padding: 0 2rem;
+  border-radius: 1.875rem;
   background: var(--primary);
   color: #fff;
   font-weight: 700;
-  font-size: 20px;
+  font-size: 1.25rem;
   text-decoration: none;
   transition:
     background-color 150ms ease,
     transform 150ms var(--settle);
 
   &.small {
-    min-height: 46px;
-    padding: 0 22px;
-    font-size: 17px;
+    min-height: 2.875rem;
+    padding: 0 1.375rem;
+    font-size: 1.0625rem;
   }
 
   &:active {
@@ -136,17 +139,17 @@ img {
   display: flex;
   flex-direction: column;
   height: 100svh;
-  min-height: 660px;
+  min-height: 41.25rem;
   overflow: clip;
   background: #d0e4b4;
 }
 
 .world {
   /* The loops sit at 62 % and 41 % of the map. They go to the right of the words, above the tiles. */
-  --wide: max(128vw, 196svh, 1300px);
+  --wide: max(128vw, 196svh, 81.25rem);
   --high: calc(var(--wide) * 0.625);
   position: absolute;
-  top: min(0px, max(100svh, 660px) * 0.41 - var(--high) * 0.41);
+  top: min(0px, max(100svh, 41.25rem) * 0.41 - var(--high) * 0.41);
   left: min(0px, 68vw - var(--wide) * 0.62);
   width: var(--wide);
   aspect-ratio: 8 / 5;
@@ -243,7 +246,7 @@ img {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 22px var(--gutter);
+  padding: 1.375rem var(--gutter);
 }
 
 .say {
@@ -272,8 +275,8 @@ img {
   z-index: 2;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
-  padding: 0 var(--gutter) 26px;
+  gap: 0.875rem;
+  padding: 0 var(--gutter) 1.625rem;
 }
 
 /* A tile as in the app: white, framed in the colour of its ride, with the name on the frame. */
@@ -282,15 +285,15 @@ img {
   appearance: none;
   display: flex;
   flex-direction: column;
-  padding: 5px;
+  padding: 0.3125rem;
   border: 0;
-  border-radius: 28px;
+  border-radius: 1.75rem;
   background: var(--frame);
   color: var(--ink);
   font: inherit;
   text-align: left;
   cursor: pointer;
-  transform: translateY(18px);
+  transform: translateY(1.125rem);
   transition: transform 420ms var(--settle);
 
   &[data-loop='swim'] {
@@ -314,14 +317,14 @@ img {
 
   @media (hover: hover) and (pointer: fine) {
     &:hover:not([aria-pressed='true']) {
-      transform: translateY(12px);
+      transform: translateY(0.75rem);
     }
   }
 
   .inside {
     display: grid;
-    padding: 16px 18px 0;
-    border-radius: 23px;
+    padding: 1rem 1.125rem 0;
+    border-radius: 1.4375rem;
     background: #fff;
     overflow: clip;
   }
@@ -335,14 +338,14 @@ img {
   }
 
   .facts {
-    font: 400 15px/1.7 var(--mono);
+    font: 400 0.9375rem/1.7 var(--mono);
     letter-spacing: -0.03em;
   }
 
   .spark {
-    width: calc(100% + 36px);
-    height: 58px;
-    margin: 10px -18px 0;
+    width: calc(100% + 2.25rem);
+    height: 3.625rem;
+    margin: 0.625rem -1.125rem 0;
   }
 
   .under {
@@ -358,10 +361,10 @@ img {
   }
 
   .mood {
-    padding: 9px 0 8px;
+    padding: 0.5625rem 0 0.5rem;
     color: var(--name);
     font-weight: 700;
-    font-size: 19px;
+    font-size: 1.1875rem;
     line-height: 1.3;
     text-align: center;
   }
@@ -370,7 +373,7 @@ img {
 /* One ride, opened. */
 
 .read {
-  padding: clamp(110px, 17vw, 260px) var(--gutter) 0;
+  padding: clamp(6.875rem, 17vw, 16.25rem) var(--gutter) 0;
 
   > h2 {
     max-width: 10em;
@@ -380,22 +383,22 @@ img {
 .open {
   display: grid;
   grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
-  gap: clamp(32px, 6vw, 120px);
+  gap: clamp(2rem, 6vw, 7.5rem);
 }
 
 .card {
-  --width: min(100%, (100svh - 260px) * 4 / 3);
+  --width: min(100%, (100svh - 16.25rem) * 4 / 3);
   position: sticky;
-  top: max(24px, calc(50svh - (min(58vw, 100svh * 4 / 3 - 347px) * 0.75 + 190px) / 2));
+  top: max(1.5rem, calc(50svh - (min(58vw, 100svh * 4 / 3 - 21.6875rem) * 0.75 + 11.875rem) / 2));
   align-self: start;
   width: var(--width);
   margin-top: 14svh;
   margin-bottom: 14svh;
-  border-radius: 34px;
+  border-radius: 2.125rem;
   background: #fff;
   box-shadow:
     0 0 0 1px var(--line),
-    0 30px 60px -30px rgb(26 60 40 / 22%);
+    0 1.875rem 3.75rem -1.875rem rgb(26 60 40 / 22%);
   overflow: clip;
 }
 
@@ -448,14 +451,14 @@ img {
 
 .graphs {
   position: relative;
-  height: 180px;
-  margin: 0 26px;
-  border-bottom: 26px solid #fff;
+  height: 11.25rem;
+  margin: 0 1.625rem;
+  border-bottom: 1.625rem solid #fff;
 }
 
 .graph {
   position: absolute;
-  inset: 22px 0 0;
+  inset: 1.375rem 0 0;
 
   svg {
     width: 100%;
@@ -479,7 +482,7 @@ img {
 }
 
 .graph {
-  clip-path: inset(-10px 100% -10px -2px);
+  clip-path: inset(-0.625rem 100% -0.625rem -2px);
   transition:
     clip-path 0s 700ms,
     opacity 0s 700ms;
@@ -494,7 +497,7 @@ img {
   transition: opacity 350ms ease;
 
   &.graph {
-    clip-path: inset(-10px -2px -10px -2px);
+    clip-path: inset(-0.625rem -2px -0.625rem -2px);
     background: #fff;
     transition: clip-path 700ms var(--travel);
   }
@@ -512,7 +515,7 @@ img {
 
   h3 {
     margin-bottom: 0.32em;
-    font-size: clamp(44px, 5.4vw, 104px);
+    font-size: clamp(2.75rem, 5.4vw, 6.5rem);
   }
 
   p {
@@ -522,18 +525,18 @@ img {
   ul {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px 20px;
-    margin-top: 22px;
-    font-size: 16px;
+    gap: 0.375rem 1.25rem;
+    margin-top: 1.375rem;
+    font-size: 1rem;
   }
 
   li::before {
     content: '';
     display: inline-block;
-    width: 13px;
-    height: 13px;
-    margin-right: 8px;
-    border-radius: 4px;
+    width: 0.8125rem;
+    height: 0.8125rem;
+    margin-right: 0.5rem;
+    border-radius: 0.25rem;
     background: var(--c);
   }
 }
@@ -558,10 +561,10 @@ img {
   h2 {
     position: absolute;
     right: var(--gutter);
-    bottom: clamp(28px, 4.4vw, 84px);
+    bottom: clamp(1.75rem, 4.4vw, 5.25rem);
     left: var(--gutter);
-    font-size: clamp(60px, 12.4vw, 260px);
-    text-shadow: 0 0 60px rgb(20 28 12 / 45%);
+    font-size: clamp(3.75rem, 12.4vw, 16.25rem);
+    text-shadow: 0 0 3.75rem rgb(20 28 12 / 45%);
   }
 }
 
@@ -572,13 +575,13 @@ img {
   flex-direction: column;
   justify-content: space-between;
   height: 100svh;
-  min-height: 620px;
-  padding-top: clamp(80px, 12svh, 150px);
+  min-height: 38.75rem;
+  padding-top: clamp(5rem, 12svh, 9.375rem);
   overflow: clip;
 
   > h2 {
     max-width: 9em;
-    padding: 0 var(--gutter);
+    margin: 0 var(--gutter);
   }
 }
 
@@ -589,11 +592,12 @@ img {
 
 .long {
   --side: 12vw;
+  --length: min(380vw, 800svh);
   position: relative;
   container-type: size;
-  width: 380vw;
+  width: var(--length);
   height: 34svh;
-  margin: 170px var(--side) 0;
+  margin: 10.625rem var(--side) 0;
 
   > svg {
     position: absolute;
@@ -614,10 +618,10 @@ img {
 
   li {
     position: absolute;
-    bottom: calc(100% + 34px);
+    bottom: calc(100% + 2.125rem);
     left: var(--at);
     width: 15em;
-    font-size: 18px;
+    font-size: 1.125rem;
     line-height: 1.35;
   }
 
@@ -625,21 +629,21 @@ img {
   li::before {
     content: '';
     position: absolute;
-    top: calc(100% + 12px);
+    top: calc(100% + 0.75rem);
     left: 0;
     width: 1.5px;
-    height: calc((1 - var(--level)) * 100cqh + 14px);
+    height: calc((1 - var(--level)) * 100cqh + 0.875rem);
     background: var(--ink);
   }
 
   li span {
     display: block;
-    font: 400 16px/1.6 var(--mono);
+    font: 400 1rem/1.6 var(--mono);
   }
 
   strong {
     display: block;
-    font-size: clamp(26px, 2.6vw, 46px);
+    font-size: clamp(1.625rem, 2.6vw, 2.875rem);
     font-weight: 700;
     letter-spacing: -0.035em;
     line-height: 1.1;
@@ -656,12 +660,14 @@ img {
   display: grid;
   grid-template-columns: 5fr 6fr;
   align-items: center;
-  gap: clamp(32px, 7vw, 140px);
-  padding-top: clamp(120px, 17vw, 260px);
+  gap: clamp(2rem, 7vw, 8.75rem);
+  padding-top: clamp(7.5rem, 17vw, 16.25rem);
 
   img {
     width: 100%;
     height: auto;
+    max-height: 120svh;
+    object-fit: cover;
   }
 
   div {
@@ -675,7 +681,7 @@ img {
 }
 
 .end {
-  padding-top: clamp(120px, 17vw, 260px);
+  padding-top: clamp(7.5rem, 17vw, 16.25rem);
 
   > :not(img) {
     margin-left: var(--gutter);
@@ -687,14 +693,17 @@ img {
   }
 
   p {
-    margin-top: 18px;
+    margin-top: 1.125rem;
     color: var(--muted);
   }
 
   img {
     width: 100%;
     height: auto;
-    margin-top: clamp(64px, 8vw, 130px);
+    max-height: 120svh;
+    object-fit: cover;
+    object-position: 50% 62%;
+    margin-top: clamp(4rem, 8vw, 8.125rem);
   }
 }
 
@@ -702,9 +711,9 @@ footer {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px 36px;
-  padding: 34px var(--gutter) max(34px, env(safe-area-inset-bottom));
-  font-size: 16px;
+  gap: 0.75rem 2.25rem;
+  padding: 2.125rem var(--gutter) max(2.125rem, env(safe-area-inset-bottom));
+  font-size: 1rem;
 
   .brand {
     margin-right: auto;
@@ -715,6 +724,30 @@ footer {
   }
 }
 
+/* Much wider than high: the map keeps to the right, so that a whole loop still fits. */
+@media (min-aspect-ratio: 21 / 9) {
+  .world {
+    --wide: max(62vw, 196svh);
+    top: calc(4svh - var(--high) * 0.15);
+    right: 0;
+    left: auto;
+  }
+
+  .hero::before {
+    background: linear-gradient(
+      90deg,
+      var(--canvas) 38%,
+      rgb(249 255 254 / 80%) 44%,
+      rgb(249 255 254 / 35%) 52%,
+      rgb(249 255 254 / 0%) 60%
+    );
+  }
+
+  .open {
+    grid-template-columns: calc((100svh - 16.25rem) * 4 / 3) minmax(0, 1fr);
+  }
+}
+
 @media (max-width: 760px) {
   .hero {
     height: auto;
@@ -722,23 +755,26 @@ footer {
   }
 
   .world {
-    --wide: 1060px;
+    --wide: 66.25rem;
     top: auto;
-    bottom: -16px;
+    bottom: -1rem;
     left: calc(50vw - var(--wide) * 0.63);
   }
 
   .hero::before {
-    background: linear-gradient(var(--canvas) calc(100% - 540px), rgb(249 255 254 / 0%) calc(100% - 420px));
+    background: linear-gradient(
+      var(--canvas) calc(100% - 33.75rem),
+      rgb(249 255 254 / 0%) calc(100% - 26.25rem)
+    );
   }
 
   .top {
-    padding-block: 14px;
+    padding-block: 0.875rem;
   }
 
   .say {
     justify-content: flex-start;
-    padding-top: 18px;
+    padding-top: 1.125rem;
 
     p {
       margin: 1.1em 0 1.2em;
@@ -747,9 +783,9 @@ footer {
 
   .tiles {
     display: flex;
-    gap: 10px;
-    margin-top: 300px;
-    padding-bottom: 22px;
+    gap: 0.625rem;
+    margin-top: 18.75rem;
+    padding-bottom: 1.375rem;
     overflow-x: auto;
     overscroll-behavior-x: contain;
     scroll-snap-type: x mandatory;
@@ -768,25 +804,25 @@ footer {
   }
 
   .card {
-    top: 12px;
+    top: 0.75rem;
     z-index: 1;
     width: 100%;
-    margin: 48px 0 0;
-    border-radius: 28px;
+    margin: 3rem 0 0;
+    border-radius: 1.75rem;
     /* Hides the words that scroll away behind the card. */
     box-shadow:
       0 0 0 1px var(--line),
-      0 0 0 24px var(--canvas);
+      0 0 0 1.5rem var(--canvas);
   }
 
   .graphs {
-    height: 112px;
-    margin: 0 16px;
-    border-bottom-width: 14px;
+    height: 7rem;
+    margin: 0 1rem;
+    border-bottom-width: 0.875rem;
   }
 
   .graph {
-    inset-block-start: 14px;
+    inset-block-start: 0.875rem;
   }
 
   .chapters {
@@ -796,7 +832,7 @@ footer {
   .chapter {
     justify-content: flex-start;
     min-height: 62svh;
-    padding-top: 34px;
+    padding-top: 2.125rem;
   }
 
   .outside {
@@ -808,8 +844,8 @@ footer {
   }
 
   .long {
-    --side: 20px;
-    width: 1500px;
+    --side: 1.25rem;
+    --length: 1500px;
 
     li {
       width: 11em;
@@ -820,7 +856,7 @@ footer {
     display: block;
 
     div {
-      padding: 48px var(--gutter) 0;
+      padding: 3rem var(--gutter) 0;
     }
   }
 
@@ -898,25 +934,25 @@ footer {
 
       i {
         position: absolute;
-        width: 26px;
-        height: 26px;
-        margin: -13px;
-        border: 5px solid #fff;
+        width: 1.625rem;
+        height: 1.625rem;
+        margin: -0.8125rem;
+        border: 0.3125rem solid #fff;
         border-radius: 50%;
         background: var(--primary);
-        box-shadow: 0 2px 10px rgb(26 26 26 / 35%);
+        box-shadow: 0 2px 0.625rem rgb(26 26 26 / 35%);
       }
 
       output {
         position: absolute;
-        bottom: 22px;
-        left: -45px;
-        width: 90px;
+        bottom: 1.375rem;
+        left: -2.8125rem;
+        width: 5.625rem;
         padding: 3px 0;
-        border-radius: 8px;
+        border-radius: 0.5rem;
         background: var(--ink);
         color: #fff;
-        font: 400 15px/1.5 var(--mono);
+        font: 400 0.9375rem/1.5 var(--mono);
         text-align: center;
       }
     }
@@ -942,7 +978,7 @@ footer {
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(34px);
+    transform: translateY(2.125rem);
   }
 }
 
@@ -957,6 +993,6 @@ footer {
 
 @keyframes pass {
   to {
-    transform: translateX(calc(-380vw + 100vw - 2 * var(--side)));
+    transform: translateX(calc(100vw - 2 * var(--side) - var(--length)));
   }
 }
