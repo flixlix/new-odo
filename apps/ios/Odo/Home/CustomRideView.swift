@@ -79,6 +79,7 @@ struct CustomRideView: View {
     @State private var time: Date
     @State private var problem: String?
     @State private var searching = false
+    @State private var placesShowing: Int?
 
     init(rider: Rider, start: Place?, route: Route?, onFound: @escaping (Route) -> Void) {
         self.route = route
@@ -97,7 +98,7 @@ struct CustomRideView: View {
                     VStack(spacing: 12) {
                         FieldLabel(text: "Where do you start?")
                         if let start { PlaceTag(label: start.label) }
-                        PlaceSearch(near: start?.position) { start = $0 }
+                        PlaceSearch(near: start?.position, showing: $placesShowing) { start = $0 }
                     }
                     Problem(message: problem)
                     if searching { Searching(wishes: wishes, color: Palette.primary) }
@@ -107,6 +108,10 @@ struct CustomRideView: View {
             // The search shows up below everything that was asked, so bring it into view.
             .onChange(of: searching) {
                 withAnimation { page.scrollTo(Self.end, anchor: .bottom) }
+            }
+            .onChange(of: placesShowing) {
+                guard placesShowing != nil else { return }
+                withAnimation(.smooth(duration: 0.25)) { page.scrollTo(PlaceSearch.field, anchor: .top) }
             }
         }
     }

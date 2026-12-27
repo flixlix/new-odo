@@ -21,7 +21,7 @@ nonisolated final class TokenStore: Sendable {
     private static var item: [CFString: Any] {
         [
             kSecClass: kSecClassGenericPassword,
-            kSecAttrService: "com.flixlix.odo",
+            kSecAttrService: "bike.odo.app",
             kSecAttrAccount: "session",
         ]
     }
