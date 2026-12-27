@@ -52,6 +52,8 @@ struct PlaceSearch: View {
         }
         .task(id: text) { await search() }
         .onChange(of: focused ? found.count : nil) { _, count in showing.wrappedValue = count }
+        // A choice or "Cancel" can remove the search before it notices that typing has ended.
+        .onDisappear { showing.wrappedValue = nil }
     }
 
     private func pick(_ place: Place) {
@@ -59,6 +61,7 @@ struct PlaceSearch: View {
         text = ""
         found = []
         problem = nil
+        showing.wrappedValue = nil
         onPick(place)
     }
 
