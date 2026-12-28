@@ -61,7 +61,10 @@ struct RideCard: View {
     /// The colours of the topic, or only those that the reader picked.
     private var paints: [Paint] {
         let only = focus.climb.map { route.climbs[$0] }
-        return (topics[focus.lens]?.pieces ?? [])
+        // What is a speck on the whole ride can be what someone is looking for.
+        let close = focus.kind != nil || focus.stretch != nil
+        let topic = topics[focus.lens]
+        return ((close ? topic?.exact : topic?.pieces) ?? [])
             .filter { piece in
                 (focus.kind == nil || piece.kind == focus.kind)
                     && (only.map { piece.stretch.from >= $0.from - 1 && piece.stretch.to <= $0.to + 1 } ?? true)

@@ -29,15 +29,17 @@ const GROUND = '#DDEFE6';
 const HERE = `${colors.primary}47`;
 
 const usePicked = (route: Route, topics: Topics, focus: Focus): readonly Paint[] => {
-  const { lens, kind, climb } = focus;
+  const { lens, kind, climb, stretch } = focus;
+  // What is a speck on the whole ride can be what someone is looking for.
+  const close = kind !== null || stretch !== null;
   return useMemo(() => {
     const only = climb === null ? undefined : route.climbs[climb];
-    return topics[lens].paints.filter(
+    return topics[lens][close ? 'exact' : 'paints'].filter(
       (paint) =>
         (kind === null || paint.kind === kind) &&
         (only === undefined || (paint.from >= only.from - 1 && paint.to <= only.to + 1)),
     );
-  }, [route, topics, lens, kind, climb]);
+  }, [route, topics, lens, kind, climb, close]);
 };
 
 const useMarkers = (route: Route, focus: Focus, preview: boolean): MapMarker[] => {

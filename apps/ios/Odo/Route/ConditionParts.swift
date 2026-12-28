@@ -206,7 +206,7 @@ struct WarningList: View {
                 Text(warning.text).font(.odo(15)).foregroundStyle(Palette.textMuted)
                 if !notice.places.isEmpty {
                     Flow(spacing: 6) {
-                        ForEach(notice.places, id: \.self) { place(warning.title, $0) }
+                        ForEach(notice.places, id: \.self) { place(warning, $0) }
                     }
                     .padding(.top, 6)
                 }
@@ -216,10 +216,10 @@ struct WarningList: View {
         .padding(.vertical, 14)
     }
 
-    private func place(_ title: String, _ stretch: Stretch) -> some View {
-        let on = focus.stretch == stretch
+    private func place(_ warning: OdoKit.Warning, _ stretch: Stretch) -> some View {
+        let on = focus.place == stretch
         return Button {
-            focus.toggle(stretch)
+            focus.toggle(stretch, about: warning.kind)
         } label: {
             Text(Format.range(stretch))
                 .font(.numbers(14, bold: true))
@@ -231,7 +231,7 @@ struct WarningList: View {
                 .contentShape(.rect)
         }
         .buttonStyle(.press)
-        .accessibilityLabel("\(title), \(Format.range(stretch))")
+        .accessibilityLabel("\(warning.title), \(Format.range(stretch))")
         .accessibilityAddTraits(on ? .isSelected : [])
         .accessibilityHint("Shows it on the map")
     }

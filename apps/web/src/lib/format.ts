@@ -68,9 +68,6 @@ export const toOffsetTime = (date: Date): string => {
   return `${local}${sign}${pad(Math.floor(Math.abs(offset) / 60))}:${pad(Math.abs(offset) % 60)}`;
 };
 
-/** The value format of `<input type="datetime-local">`. */
-export const toInputTime = (time: string): string => toOffsetTime(new Date(time)).slice(0, 16);
-
 export const DIFFICULTIES: readonly Difficulty[] = ['easy', 'moderate', 'demanding', 'hard', 'extreme'];
 
 export const DIFFICULTY_LABEL: Readonly<Record<Difficulty, string>> = {

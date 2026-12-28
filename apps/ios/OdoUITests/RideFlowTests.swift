@@ -131,6 +131,14 @@ nonisolated final class RideFlowTests: XCTestCase {
         asphalt.tap()
         wait(2)
         shoot("10-surface-kind")
+        // Not every ride has cobblestones, but where there are some, the map shows them.
+        let cobblestones = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Cobblestones,'")).firstMatch
+        guard cobblestones.exists else { return }
+        for _ in 0..<6 where !cobblestones.isHittable { details.swipeDown(velocity: .slow) }
+        cobblestones.tap()
+        wait(2)
+        shoot("10-cobblestones")
+        press("Whole ride")
     }
 
     func preview() {

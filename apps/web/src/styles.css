@@ -490,6 +490,17 @@ dialog.sheet {
   }
 }
 
+/* Below the field that opened it, or above where there is more room. In the middle where a browser cannot tell. */
+.anchored {
+  @supports (position-area: block-end) {
+    inset: auto;
+    margin: 0.5rem 0;
+    position-area: block-end span-inline-end;
+    position-try-fallbacks: flip-block;
+    transform-origin: top;
+  }
+}
+
 @media print, (prefers-contrast: more), (forced-colors: active) {
   .map-backdrop {
     display: none;

@@ -7,13 +7,15 @@ import { useId, useState } from 'react';
 import type { JSX } from 'react';
 import { z } from 'zod';
 
-import { Button, Field, Problem } from '#web/components/controls.tsx';
+import { Button, Problem } from '#web/components/controls.tsx';
 import { Sheet } from '#web/components/sheet.tsx';
+import { WhenPicker } from '#web/components/when.tsx';
 import { request } from '#web/lib/api.ts';
-import { formatStart, toInputTime, toOffsetTime } from '#web/lib/format.ts';
+import { formatStart, toOffsetTime } from '#web/lib/format.ts';
 import { gpxHref, riderQuery } from '#web/lib/queries.ts';
 import type { RouteSource } from '#web/lib/queries.ts';
 import { useDesk } from '#web/lib/use-media.ts';
+import { toLocalTime } from '#web/lib/when.ts';
 
 import { CustomRide } from './custom-ride.tsx';
 
@@ -113,29 +115,21 @@ const TimeSheet = ({
   readonly onClose: () => void;
   readonly onPick: (time: string) => void;
 }): JSX.Element => {
-  const [value, setValue] = useState(() => toInputTime(startTime));
+  const [value, setValue] = useState(() => toLocalTime(new Date(startTime)));
   return (
     <Sheet title="When do you start?" open={open} onClose={onClose}>
       <form
-        className="space-y-5"
+        className="space-y-4"
         onSubmit={(event) => {
           event.preventDefault();
           onPick(toOffsetTime(new Date(value)));
         }}
       >
-        <Field
-          label="Date and time"
-          type="datetime-local"
-          required
-          value={value}
-          onChange={(event) => {
-            setValue(event.currentTarget.value);
-          }}
-        />
-        <p className="text-[0.9375rem] text-muted">Weather, wind and warnings follow the time you choose.</p>
-        <Button type="submit" disabled={value === ''}>
-          Set start time
-        </Button>
+        <div className="card overflow-hidden">
+          <WhenPicker value={value} onChange={setValue} />
+        </div>
+        <p className="text-[0.9375rem] text-muted">The forecast follows the time you choose.</p>
+        <Button type="submit">Set start time</Button>
       </form>
     </Sheet>
   );

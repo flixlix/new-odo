@@ -84,12 +84,12 @@ const noticesOf = (warnings: readonly Warning[]): Notice[] => {
 
 const WarningRow = ({
   notice: { warning, places },
-  stretch,
-  onStretch,
+  place: picked,
+  onPlace,
 }: {
   readonly notice: Notice;
-  readonly stretch: Stretch | null;
-  readonly onStretch: (stretch: Stretch) => void;
+  readonly place: Stretch | null;
+  readonly onPlace: (warning: Warning['kind'], place: Stretch) => void;
 }): JSX.Element => {
   const [Icon, background, color] = WARNING_LOOK[warning.kind];
   return (
@@ -107,10 +107,10 @@ const WarningRow = ({
                 <button
                   type="button"
                   aria-label={`${warning.title}, ${formatRange(place.from, place.to)}`}
-                  aria-pressed={stretch?.from === place.from && stretch.to === place.to}
+                  aria-pressed={picked?.from === place.from && picked.to === place.to}
                   className="press numbers relative h-8 rounded-full bg-recess px-3 text-[0.875rem] font-bold before:absolute before:-inset-x-0.5 before:-inset-y-1.5 aria-pressed:bg-primary aria-pressed:text-white"
                   onClick={() => {
-                    onStretch(place);
+                    onPlace(warning.kind, place);
                   }}
                 >
                   {formatRange(place.from, place.to)}
@@ -127,12 +127,12 @@ const WarningRow = ({
 /** First of all, because they can change whether to go at all. Tapping a place shows it. */
 export const Warnings = ({
   conditions,
-  stretch,
-  onStretch,
+  place,
+  onPlace,
 }: {
   readonly conditions: Conditions;
-  readonly stretch: Stretch | null;
-  readonly onStretch: (stretch: Stretch) => void;
+  readonly place: Stretch | null;
+  readonly onPlace: (warning: Warning['kind'], place: Stretch) => void;
 }): JSX.Element | null =>
   conditions.warnings.length === 0 ? null : (
     <section className="card mt-3 px-5 py-1">
@@ -142,8 +142,8 @@ export const Warnings = ({
           <WarningRow
             key={`${notice.warning.kind}-${notice.warning.text}`}
             notice={notice}
-            stretch={stretch}
-            onStretch={onStretch}
+            place={place}
+            onPlace={onPlace}
           />
         ))}
       </ul>

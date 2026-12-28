@@ -72,6 +72,8 @@ struct Topic {
 
     /// The coloured stretches, for the route on the map and the area under the line.
     var pieces: [Piece]
+    /// The same with every speck, for a closer look.
+    var exact: [Piece]
     /// How much there is of each kind, the most first. Climbs have none.
     var entries: [Entry] = []
 
@@ -79,18 +81,21 @@ struct Topic {
     private static let speck = 0.01
 
     static func climbs(of route: Route) -> Topic {
-        Topic(pieces: route.climbs.flatMap(\.pieces).map {
+        let pieces = route.climbs.flatMap(\.pieces).map {
             Piece(stretch: Stretch(from: $0.from, to: $0.to), kind: .climb($0.steepness))
-        })
+        }
+        return Topic(pieces: pieces, exact: pieces)
     }
 
     static func composed<Kind>(
         _ spans: [WaySpan<Kind>], distance: Double, as paint: (Kind) -> PaintKind
     ) -> Topic {
-        Topic(
-            pieces: joined(spans, speck: distance * speck).map {
-                Piece(stretch: Stretch(from: $0.from, to: $0.to), kind: paint($0.kind))
-            },
+        func pieces(_ spans: [WaySpan<Kind>]) -> [Piece] {
+            spans.map { Piece(stretch: Stretch(from: $0.from, to: $0.to), kind: paint($0.kind)) }
+        }
+        return Topic(
+            pieces: pieces(joined(spans, speck: distance * speck)),
+            exact: pieces(joined(spans)),
             entries: shares(of: spans).map { Entry(kind: paint($0.kind), distance: $0.distance, share: $0.share) }
         )
     }
@@ -108,7 +113,7 @@ struct Topic {
 /// What the rider is looking at, so that the map, the graph and the text all show the same thing.
 @Observable
 final class RouteFocus {
-    /// Metres to show on both sides of a climb.
+    /// Metres to show on both sides of a climb or a place with a warning.
     private static let around = 300.0
 
     private let route: Route
@@ -119,6 +124,8 @@ final class RouteFocus {
     private(set) var climb: Int?
     /// The part that the map and the graph have zoomed to.
     private(set) var stretch: Stretch?
+    /// The place of the warning to point out.
+    private(set) var place: Stretch?
     private(set) var cursor: Double?
     /// The section of the preview being looked at.
     private(set) var section = 0
@@ -129,7 +136,8 @@ final class RouteFocus {
 
     /// Changes the topic, but not the camera: reading on should not move the map.
     func read(_ next: Lens) {
-        guard lens != next else { return }
+        // A warning's place keeps its topic, or the map would no longer show what the warning is about.
+        guard lens != next, place == nil else { return }
         (lens, kind, climb) = (next, nil, nil)
     }
 
@@ -145,15 +153,29 @@ final class RouteFocus {
         reset()
         lens = .climbs
         guard !on else { return }
-        let whole = route.climbs[index].stretch
         climb = index
-        stretch = Stretch(from: max(0, whole.from - Self.around), to: min(route.distance, whole.to + Self.around))
+        stretch = around(route.climbs[index].stretch)
     }
 
-    func toggle(_ next: Stretch) {
-        let on = stretch == next
+    /// Goes to a place with a warning, and to the topic that shows what the warning is about.
+    func toggle(_ next: Stretch, about warning: OdoKit.Warning.Kind) {
+        let on = place == next
         reset()
-        stretch = on ? nil : next
+        guard !on else { return }
+        switch warning {
+        case .cobblestones:
+            lens = .surface
+            kind = .surface(.cobblestones)
+        case .traffic: lens = .roads
+        case .wind: lens = .wind
+        default: break
+        }
+        place = next
+        stretch = around(next)
+    }
+
+    private func around(_ part: Stretch) -> Stretch {
+        Stretch(from: max(0, part.from - Self.around), to: min(route.distance, part.to + Self.around))
     }
 
     func show(section index: Int) {
@@ -167,6 +189,6 @@ final class RouteFocus {
     }
 
     func reset() {
-        (kind, climb, stretch, cursor, section) = (nil, nil, nil, nil, 0)
+        (kind, climb, stretch, place, cursor, section) = (nil, nil, nil, nil, nil, 0)
     }
 }

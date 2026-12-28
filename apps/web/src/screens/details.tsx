@@ -53,7 +53,7 @@ export const Details = ({
       <h2 className="sr-only">Details</h2>
       <Stats route={route} />
       {conditions === undefined ? null : (
-        <Warnings conditions={conditions} stretch={focus.stretch} onStretch={focus.toggleStretch} />
+        <Warnings conditions={conditions} place={focus.place} onPlace={focus.togglePlace} />
       )}
       <Climbs route={route} focus={focus} />
       <Composition
