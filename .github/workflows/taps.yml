@@ -49,6 +49,16 @@ jobs:
       - name: Show what the app logged
         if: always()
         run: xcrun simctl spawn booted log show --last 45m --style compact --predicate 'category == "taps"'
+      - name: Show what iOS did around a cancelled touch
+        if: always()
+        run: |
+          xcrun simctl spawn booted log show --last 45m --style compact --predicate 'category == "taps"' | grep 'touch phase 4' | head -3 | while read -r day time _; do
+            at=$(date -j -f '%Y-%m-%d %H:%M:%S' "$day ${time%.*}" +%s)
+            echo "== $day $time"
+            xcrun simctl spawn booted log show --style compact --info --debug \
+              --start "$(date -r $((at - 2)) '+%Y-%m-%d %H:%M:%S')" --end "$(date -r $((at + 2)) '+%Y-%m-%d %H:%M:%S')" \
+              --predicate 'process IN {"SpringBoard", "backboardd", "Odo", "testmanagerd"} OR eventMessage CONTAINS[c] "cancel"' </dev/null | cut -c1-400 | head -1500
+          done
       - name: Say what failed
         if: failure()
         run: xcrun xcresulttool get test-results summary --path "$RUNNER_TEMP/walk.xcresult"
