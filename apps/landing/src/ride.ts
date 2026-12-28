@@ -53,3 +53,12 @@ const near = new IntersectionObserver(([entry]) => {
   }
 });
 near.observe(along);
+
+// Safari and Chrome show the colour of the root when the page is pulled past its end.
+const ending = new IntersectionObserver(
+  ([entry]) => {
+    document.documentElement.toggleAttribute('data-end', entry?.isIntersecting === true);
+  },
+  { rootMargin: '0% 0% 50%' },
+);
+ending.observe(find('footer'));
