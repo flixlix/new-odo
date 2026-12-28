@@ -64,7 +64,7 @@ jobs:
           xcrun simctl boot "$device"
           xcrun simctl bootstatus "$device"
           xcrun simctl location "$device" set 47.8528,9.0116
-          xcodebuild test -project Odo.xcodeproj -scheme Odo -only-testing:OdoUITests/RideFlowTests/testFromSignUpToFeedback \
+          xcodebuild test -project Odo.xcodeproj -scheme Odo -only-testing:OdoUITests \
             -destination "id=$device" -resultBundlePath "$RUNNER_TEMP/walk.xcresult" CODE_SIGNING_ALLOWED=NO -quiet
       - name: Say what failed
         if: failure()

@@ -7,7 +7,6 @@ struct OdoApp: App {
 
     init() {
         Typeface.register()
-        UIWindow.logTouches()
     }
 
     var body: some Scene {
@@ -38,16 +37,6 @@ struct RootView: View {
             }
         }
         .animation(.smooth(duration: 0.25), value: odo.phase)
-        .onChange(of: odo.phase) { tapLog.notice("phase \(String(describing: odo.phase), privacy: .public)") }
-        .onReceive(NotificationCenter.default.publisher(for: UIWindow.didBecomeKeyNotification)) { _ in
-            tapLog.notice("a window becomes key")
-        }
-        .onReceive(NotificationCenter.default.publisher(for: UIWindow.didResignKeyNotification)) { _ in
-            tapLog.notice("a window resigns key")
-        }
-        .onReceive(NotificationCenter.default.publisher(for: UIApplication.willResignActiveNotification)) { _ in
-            tapLog.notice("the app resigns active")
-        }
     }
 }
 
