@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-const useMedia = (query: string): boolean =>
+export const useMedia = (query: string): boolean =>
   useSyncExternalStore(
     (notify) => {
       const media = globalThis.matchMedia(query);

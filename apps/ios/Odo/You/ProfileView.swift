@@ -25,9 +25,7 @@ struct ProfileView: View {
                     FieldLabel(text: "Name")
                     TextField("After work", text: $draft.name)
                         .accessibilityLabel("Name")
-                        .padding(.horizontal, 16)
-                        .frame(minHeight: 52)
-                        .card(radius: 16)
+                        .field()
                 }
                 colours
                 WishesForm(wishes: $draft.wishes)
@@ -35,12 +33,13 @@ struct ProfileView: View {
                 Problem(message: problem)
                 WideButton("Save profile", action: save)
                 if profile != nil {
-                    Button("Delete this profile", role: .destructive) { deleting = true }.frame(minHeight: 44)
+                    TextButton(title: "Delete this profile", color: Palette.danger) { deleting = true }
                 }
             }
             .padding(24)
         }
         .scrollDismissesKeyboard(.interactively)
+        .fadingEdges()
         .background(Palette.background)
         .navigationTitle(profile?.name ?? "New profile")
         .navigationBarTitleDisplayMode(.inline)
@@ -60,7 +59,7 @@ struct ProfileView: View {
                     } label: {
                         Circle()
                             .fill(Color(hex: swatch))
-                            .frame(width: 32, height: 32)
+                            .frame(width: 30, height: 30)
                             .padding(5)
                             .overlay { Circle().strokeBorder(on ? Palette.text : .clear, lineWidth: 2) }
                             .frame(maxWidth: .infinity, minHeight: 44)
@@ -70,6 +69,9 @@ struct ProfileView: View {
                     .accessibilityAddTraits(on ? .isSelected : [])
                 }
             }
+            .padding(.horizontal, 6)
+            .padding(.vertical, 6)
+            .card(radius: 20)
         }
     }
 
@@ -87,11 +89,11 @@ struct ProfileView: View {
 
     private var moment: some View {
         VStack(spacing: 18) {
-            Choices("Show this first on", columns: 4, options: Self.days.map { .init($0.0, $0.1) }, selection: chosenDays)
+            Choices("Show this first on", options: Self.days.map { .init($0.0, $0.1) }, selection: chosenDays)
             if let moment = draft.moment {
                 ValueSlider(
                     title: "From",
-                    shown: "\(moment.fromHour):00",
+                    shown: hour(moment.fromHour),
                     range: 0...23,
                     step: 1,
                     value: Binding(get: { Double(moment.fromHour) }) { hour in
@@ -101,7 +103,7 @@ struct ProfileView: View {
                 )
                 ValueSlider(
                     title: "Until",
-                    shown: "\(moment.toHour):00",
+                    shown: hour(moment.toHour),
                     range: 1...24,
                     step: 1,
                     value: Binding(get: { Double(moment.toHour) }) { hour in
@@ -112,6 +114,8 @@ struct ProfileView: View {
             }
         }
     }
+
+    private func hour(_ hour: Int) -> String { "\(hour < 10 ? "0" : "")\(hour):00" }
 
     private func save() async {
         draft.name = draft.name.trimmingCharacters(in: .whitespaces)

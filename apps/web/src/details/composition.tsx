@@ -22,7 +22,7 @@ export const Composition = ({
   readonly children?: ReactNode;
 }): JSX.Element => (
   <Part title={LENS_LABEL[lens]} text={text} lens={lens}>
-    <div className="mb-1 flex h-2.5 gap-0.5 overflow-hidden rounded-full" aria-hidden>
+    <div className="mb-1 flex h-3 gap-0.5 overflow-hidden rounded-full" aria-hidden>
       {entries.map(({ kind, color, share }) => (
         <span key={kind} className="min-w-0.5" style={{ background: color, width: `${share * 100}%` }} />
       ))}
@@ -39,13 +39,15 @@ export const Composition = ({
             }}
           >
             <span
-              className="size-5 shrink-0 rounded-md ring-1 ring-black/10 ring-inset"
+              className="size-4 shrink-0 rounded-[5px] ring-1 ring-black/10 ring-inset"
               style={{ background: color }}
               aria-hidden
             />
             <span className="min-w-0 flex-1">{label}</span>
-            <span className="numbers text-[14px]">{formatDistance(distance)}</span>
-            <span className="numbers w-11 text-right text-[14px] text-muted">{formatPercent(share)}</span>
+            <span className="numbers text-[0.9375rem]">{formatDistance(distance)}</span>
+            <span className="numbers w-11 text-right text-[0.9375rem] text-muted">
+              {formatPercent(share)}
+            </span>
           </button>
         </li>
       ))}

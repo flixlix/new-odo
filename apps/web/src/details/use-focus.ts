@@ -1,11 +1,11 @@
-import type { Route } from '@odo/contract';
+import type { Route, Warning } from '@odo/contract';
 import { useCallback, useMemo, useState } from 'react';
 
 import type { Stretch } from '#web/lib/along.ts';
 
 import type { Lens, PaintKind } from './lens.ts';
 
-/** Metres to show on both sides of a climb. */
+/** Metres to show on both sides of a climb or a place with a warning. */
 const AROUND = 300;
 
 type State = {
@@ -16,12 +16,29 @@ type State = {
   readonly climb: number | null;
   /** The part that the map and the graph have zoomed to. */
   readonly stretch: Stretch | null;
+  /** The place of the warning to point out. */
+  readonly place: Stretch | null;
   readonly cursor: number | null;
   /** The section of the preview being looked at. */
   readonly section: number;
 };
 
-const START: State = { climb: null, cursor: null, kind: null, lens: 'climbs', section: 0, stretch: null };
+const START: State = {
+  climb: null,
+  cursor: null,
+  kind: null,
+  lens: 'climbs',
+  place: null,
+  section: 0,
+  stretch: null,
+};
+
+/** The topic that shows what a warning is about, and what to point out in it. */
+const SHOWN: Readonly<Partial<Record<Warning['kind'], Partial<State>>>> = {
+  cobblestones: { kind: 'cobblestones', lens: 'surface' },
+  traffic: { lens: 'roads' },
+  wind: { lens: 'wind' },
+};
 
 type Actions = {
   /** Changes the topic, but not the camera: reading on should not move the map. */
@@ -29,13 +46,19 @@ type Actions = {
   readonly showLens: (lens: Lens) => void;
   readonly toggleKind: (lens: Lens, kind: PaintKind) => void;
   readonly toggleClimb: (index: number) => void;
-  readonly toggleStretch: (stretch: Stretch) => void;
+  /** Goes to a place with a warning, and to the topic that shows it. */
+  readonly togglePlace: (warning: Warning['kind'], place: Stretch) => void;
   readonly showSection: (index: number) => void;
   readonly point: (at: number | null) => void;
   readonly reset: () => void;
 };
 
 export type Focus = Actions & State;
+
+const around = ({ from, to }: Stretch, distance: number): Stretch => ({
+  from: Math.max(0, from - AROUND),
+  to: Math.min(distance, to + AROUND),
+});
 
 const same = (a: Stretch | null, b: Stretch): boolean => a?.from === b.from && a.to === b.to;
 
@@ -59,7 +82,12 @@ export const useFocus = (route: Route): Focus => {
     () => ({
       point,
       read: (lens) => {
-        setState((before) => (before.lens === lens ? before : { ...before, climb: null, kind: null, lens }));
+        // A warning's place keeps its topic, or the map would no longer show what the warning is about.
+        setState((before) =>
+          before.lens === lens || before.place !== null
+            ? before
+            : { ...before, climb: null, kind: null, lens },
+        );
       },
       reset,
       showLens: (lens) => {
@@ -73,25 +101,18 @@ export const useFocus = (route: Route): Focus => {
           const climb = climbs[index];
           return climb === undefined || before.climb === index
             ? START
-            : {
-                ...START,
-                climb: index,
-                stretch: {
-                  from: Math.max(0, climb.from - AROUND),
-                  to: Math.min(distance, climb.to + AROUND),
-                },
-              };
+            : { ...START, climb: index, stretch: around(climb, distance) };
         });
+      },
+      togglePlace: (warning, place) => {
+        setState(({ lens, place: before }) =>
+          same(before, place)
+            ? { ...START, lens }
+            : { ...START, lens, ...SHOWN[warning], place, stretch: around(place, distance) },
+        );
       },
       toggleKind: (lens, kind) => {
         setState((before) => ({ ...START, kind: before.kind === kind ? null : kind, lens }));
-      },
-      toggleStretch: (stretch) => {
-        setState((before) => ({
-          ...START,
-          lens: before.lens,
-          stretch: same(before.stretch, stretch) ? null : stretch,
-        }));
       },
     }),
     [climbs, distance, point, reset],

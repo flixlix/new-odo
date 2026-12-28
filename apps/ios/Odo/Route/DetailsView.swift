@@ -11,15 +11,15 @@ struct DetailsView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 12) {
                 stats
                 if let warnings = conditions.value?.warnings, !warnings.isEmpty { WarningList(warnings: warnings) }
                 climbs.reading(.climbs, $reached)
                 composition(.surface, route.texts.terrain).reading(.surface, $reached)
                 composition(.roads, route.texts.roads).reading(.roads, $reached)
                 switch conditions {
-                case .loading: ProgressView().frame(maxWidth: .infinity).padding(40)
-                case .failed(let message): Problem(message: message).padding(.vertical, 24)
+                case .loading: ProgressView().frame(maxWidth: .infinity).padding(.vertical, 40).card()
+                case .failed(let message): Problem(message: message).padding(20).card()
                 case .loaded(let conditions):
                     if let forecast = conditions.forecast {
                         composition(.wind, forecast.windText, hours: forecast.wind).reading(.wind, $reached)
@@ -28,10 +28,11 @@ struct DetailsView: View {
                     PreparePart(items: conditions.prepare)
                 }
             }
-            .padding(.horizontal, 20)
-            .padding(.top, 18)
-            .padding(.bottom, 100)
+            .padding(.horizontal, 12)
+            .padding(.top, 16)
+            .padding(.bottom, 116)
         }
+        .fadingEdges()
         .accessibilityIdentifier("details")
         // The map and the graph take on the topic of the part being read.
         .onChange(of: reached) { focus.read(Lens.allCases.last(where: reached.contains) ?? .climbs) }
@@ -42,20 +43,21 @@ struct DetailsView: View {
     /// The four numbers that decide whether this ride fits the day.
     private var stats: some View {
         HStack(alignment: .top, spacing: 12) {
-            stat("Time") { Text(Format.duration(route.duration)) }
+            stat("Time") { Amount(Format.duration(route.duration), size: 21) }
             Spacer(minLength: 0)
-            stat("Distance") { Text(Format.distance(route.distance)) }
+            stat("Distance") { Amount(Format.distance(route.distance), size: 21) }
             Spacer(minLength: 0)
-            stat("Climbing") { Text(Format.metres(route.ascent)) }
+            stat("Climbing") { Amount(Format.metres(route.ascent), size: 21) }
             Spacer(minLength: 0)
-            stat(route.difficulty.label) { DifficultyDots(difficulty: route.difficulty, labelled: false) }
+            stat(route.difficulty.label) { DifficultyDots(difficulty: route.difficulty) }
         }
-        .padding(.bottom, 20)
+        .padding(.horizontal, 12)
+        .padding(.bottom, 4)
     }
 
     private func stat(_ name: String, @ViewBuilder value: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            value().font(.numbers(17)).lineLimit(1).minimumScaleFactor(0.7).frame(minHeight: 24)
+            value().minimumScaleFactor(0.7).frame(minHeight: 28)
             Text(name).font(.odo(13)).foregroundStyle(Palette.textMuted).lineLimit(1)
         }
         .accessibilityElement(children: .combine)
@@ -65,25 +67,31 @@ struct DetailsView: View {
 
     /// Every climb in the order of the ride. Tapping one takes the map and the graph there, and back again.
     private var climbs: some View {
-        Part(title: Lens.climbs.label, text: route.texts.elevation) {
+        let longest = route.climbs.map { $0.to - $0.from }.max() ?? 1
+        return Part(title: Lens.climbs.label, text: route.texts.elevation) {
             VStack(spacing: 0) {
                 ForEach(route.climbs.indices, id: \.self) { index in
                     let climb = route.climbs[index]
                     PickRow(on: focus.climb == index) {
                         focus.toggle(climb: index)
                     } content: {
-                        Text("\(index + 1)").foregroundStyle(Palette.textMuted).frame(width: 18, alignment: .leading)
-                        Text("at \(Format.mark(climb.from))").frame(maxWidth: .infinity, alignment: .leading)
-                        DifficultyDots(difficulty: climb.difficulty, labelled: false)
+                        Text("\(index + 1)")
+                            .font(.numbers(13, bold: true))
+                            .foregroundStyle(.white)
+                            .frame(width: 24, height: 24)
+                            .background(Palette.text, in: .circle)
+                        Text(Format.mark(climb.from)).frame(width: 62, alignment: .leading)
+                        ClimbSteps(climb: climb, longest: longest)
                         Text("+\(Format.metres(climb.ascent))").frame(width: 62, alignment: .trailing)
-                        Text("\(Int(climb.averageGrade.rounded())) %")
+                        Text("\(Int(climb.averageGrade.rounded()))%")
                             .foregroundStyle(Palette.textMuted)
-                            .frame(width: 42, alignment: .trailing)
+                            .frame(width: 40, alignment: .trailing)
                     }
-                    .font(.numbers(14))
+                    .font(.numbers(15))
+                    .lineLimit(1)
                     .accessibilityLabel(
                         "Climb \(index + 1) at \(Format.mark(climb.from)), \(climb.difficulty.label), "
-                            + "\(Format.metres(climb.ascent)) up at \(Int(climb.averageGrade.rounded())) %"
+                            + "\(Format.metres(climb.ascent)) up at \(Int(climb.averageGrade.rounded()))%"
                     )
                     .accessibilityIdentifier("climb-\(index + 1)")
                 }
@@ -98,16 +106,16 @@ struct DetailsView: View {
         let entries = topics[lens]?.entries ?? []
         return Part(title: lens.label, text: text) {
             VStack(spacing: 0) {
-                ShareBar(entries: entries).frame(height: 10).padding(.bottom, 6)
+                ShareBar(entries: entries).frame(height: 12).padding(.bottom, 6)
                 ForEach(entries, id: \.kind) { entry in
                     PickRow(on: focus.lens == lens && focus.kind == entry.kind) {
                         focus.toggle(entry.kind, of: lens)
                     } content: {
-                        Swatch(color: entry.kind.color, radius: 6).frame(width: 20, height: 20)
-                        Text(entry.kind.label).font(.odo(16)).frame(maxWidth: .infinity, alignment: .leading)
-                        Text(Format.distance(entry.distance)).font(.numbers(14))
+                        Swatch(color: entry.kind.color, radius: 5).frame(width: 16, height: 16)
+                        Text(entry.kind.label).font(.odo(17)).frame(maxWidth: .infinity, alignment: .leading)
+                        Text(Format.distance(entry.distance)).font(.numbers(15))
                         Text(Format.percent(entry.share))
-                            .font(.numbers(14))
+                            .font(.numbers(15))
                             .foregroundStyle(Palette.textMuted)
                             .frame(width: 48, alignment: .trailing)
                     }
@@ -124,6 +132,29 @@ private extension View {
         onGeometryChange(for: Bool.self) { $0.frame(in: .scrollView(axis: .vertical)).minY < 130 } action: { up in
             if up { reached.wrappedValue.insert(lens) } else { reached.wrappedValue.remove(lens) }
         }
+    }
+}
+
+/// How long a climb is next to the longest one, and how steep on the way up.
+private struct ClimbSteps: View {
+    let climb: Climb
+    let longest: Double
+
+    var body: some View {
+        GeometryReader { box in
+            let width = max(12, box.size.width * (climb.to - climb.from) / max(1, longest))
+            HStack(spacing: 0) {
+                ForEach(climb.pieces, id: \.from) { piece in
+                    PaintKind.climb(piece.steepness).color
+                        .frame(width: width * (piece.to - piece.from) / max(1, climb.to - climb.from))
+                }
+            }
+            .frame(width: width, height: 10, alignment: .leading)
+            .clipShape(.capsule)
+            .frame(maxHeight: .infinity)
+        }
+        .frame(height: 24)
+        .accessibilityHidden(true)
     }
 }
 
@@ -147,13 +178,12 @@ private struct ShareBar: View {
 /// A row that points something out on the map, and stays tinted while it does.
 struct PickRow<Content: View>: View {
     let on: Bool
-    var alignment = VerticalAlignment.center
     let action: () -> Void
     @ViewBuilder let content: Content
 
     var body: some View {
         Button(action: action) {
-            HStack(alignment: alignment, spacing: 12) { content }
+            HStack(spacing: 12) { content }
                 .foregroundStyle(Palette.text)
                 .padding(.horizontal, 12)
                 .frame(minHeight: 44)
@@ -175,12 +205,14 @@ struct Part<Content: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(title).font(.odo(20, bold: true, style: .title3)).accessibilityAddTraits(.isHeader)
-            Text(text).foregroundStyle(Palette.textMuted).padding(.top, 4).padding(.bottom, 14)
+            Text(title).font(.odo(19, bold: true, style: .title3)).accessibilityAddTraits(.isHeader)
+            Text(text).font(.odo(15)).foregroundStyle(Palette.textMuted).padding(.top, 3).padding(.bottom, 12)
             content
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.vertical, 22)
-        .overlay(alignment: .top) { Palette.line.frame(height: 1) }
+        .padding(.horizontal, 20)
+        .padding(.top, 18)
+        .padding(.bottom, 16)
+        .card()
     }
 }

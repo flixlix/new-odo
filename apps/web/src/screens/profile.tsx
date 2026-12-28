@@ -5,7 +5,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import type { JSX } from 'react';
 
-import { Button, Choices, Field, Problem, Slider, Spinner } from '#web/components/controls.tsx';
+import { Button, Chips, Field, Problem, Slider, Spinner, TextButton } from '#web/components/controls.tsx';
 import type { Option } from '#web/components/controls.tsx';
 import { profilesQuery, useDeleteProfile, useSaveProfile } from '#web/lib/queries.ts';
 
@@ -55,11 +55,10 @@ const MomentForm = ({
   readonly onChange: (moment: Moment | null) => void;
 }): JSX.Element => (
   <div className="space-y-4">
-    <Choices
+    <Chips
       name="days"
       label="Show this first on"
       multiple
-      columns="grid-cols-4"
       options={DAYS}
       values={(moment?.days ?? []).map(String)}
       onChange={(days) => {
@@ -130,12 +129,12 @@ const ProfileForm = ({ profile }: { readonly profile: RouteProfile | null }): JS
         }}
       />
       <fieldset>
-        <legend className="mb-2 text-[15px] font-bold">Colour</legend>
-        <div className="flex flex-wrap gap-2">
+        <legend className="mb-2.5 text-[0.9375rem] font-bold">Colour</legend>
+        <div className="card flex justify-between px-3 py-2.5">
           {SWATCHES.map((swatch) => (
             <label
               key={swatch}
-              className="press grid size-11 cursor-pointer place-items-center rounded-full border-2 border-transparent has-checked:border-ink has-focus-visible:outline-2 has-focus-visible:outline-primary"
+              className="press grid size-10 cursor-pointer place-items-center rounded-full border-2 border-transparent has-checked:border-ink has-focus-visible:outline-2 has-focus-visible:outline-primary"
             >
               <input
                 type="radio"
@@ -147,7 +146,7 @@ const ProfileForm = ({ profile }: { readonly profile: RouteProfile | null }): JS
                   setDraft({ ...draft, color: swatch });
                 }}
               />
-              <span className="size-8 rounded-full" style={{ background: swatch }} />
+              <span className="size-7.5 rounded-full" style={{ background: swatch }} />
             </label>
           ))}
         </div>
@@ -169,16 +168,15 @@ const ProfileForm = ({ profile }: { readonly profile: RouteProfile | null }): JS
         Save profile
       </Button>
       {profile === null ? null : (
-        <button
-          type="button"
-          className="mx-auto block min-h-11 px-4 text-danger"
+        <TextButton
+          tone="danger"
           disabled={remove.isPending}
           onClick={() => {
             remove.mutate(profile.id, done);
           }}
         >
           Delete this profile
-        </button>
+        </TextButton>
       )}
     </form>
   );

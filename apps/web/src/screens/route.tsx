@@ -4,7 +4,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { JSX } from 'react';
 
-import { Problem, Spinner } from '#web/components/controls.tsx';
+import { Knob, Problem, Spinner, Steady } from '#web/components/controls.tsx';
 import { LENS_LABEL } from '#web/details/lens.ts';
 import type { Lens } from '#web/details/lens.ts';
 import { RideCard } from '#web/details/ride-card.tsx';
@@ -108,8 +108,12 @@ const PhoneLayout = (props: LayoutProps): JSX.Element => {
         onPlay={play}
         onStop={stop}
         desk={false}
-        className={`mx-3 overflow-hidden rounded-3xl border border-line bg-white ${preview ? 'min-h-0 flex-1' : 'shrink-0'}`}
-        mapClass={preview ? 'min-h-0 flex-1' : 'h-[170px] shrink-0 [@media(min-height:700px)]:h-54'}
+        className={`mx-3 overflow-hidden rounded-3xl bg-white shadow-card ${preview ? 'min-h-0 flex-1' : 'shrink-0'}`}
+        mapClass={
+          preview
+            ? 'min-h-0 flex-1'
+            : 'h-[10.625rem] shrink-0 [@media(min-height:700px)]:h-54 [@media(min-height:800px)]:h-64'
+        }
       />
       {preview ? (
         <PreviewCards
@@ -127,7 +131,7 @@ const PhoneLayout = (props: LayoutProps): JSX.Element => {
           problem={problem}
           focus={focus}
           reading={reading}
-          className="min-h-0 flex-1 pt-4 pb-28"
+          className="min-h-0 flex-1 fade-top px-3 pt-3 pb-28"
         />
       )}
       <RouteBar route={route} view={view} own={source.kind === 'own'} />
@@ -136,7 +140,7 @@ const PhoneLayout = (props: LayoutProps): JSX.Element => {
 };
 
 /** The controls that handle these keys themselves. */
-const OWN_KEYS = 'input, select, textarea, dialog, [popover]';
+const OWN_KEYS = 'input, select, textarea, [role="dialog"], [popover]';
 
 /** Arrows move along the ride, space plays it unless a button was reached by keyboard, Escape goes back to all of it. */
 const useKeys = (distance: number, { focus, playing, play, stop }: Ride): void => {
@@ -149,7 +153,7 @@ const useKeys = (distance: number, { focus, playing, play, stop }: Ride): void =
     const press = (event: KeyboardEvent): void => {
       tabbed.current ||= event.key === 'Tab';
       const target = event.target instanceof Element ? event.target : document.body;
-      if (event.key === 'Escape' && target.closest('dialog, [popover]') === null) {
+      if (event.key === 'Escape' && target.closest('[role="dialog"], [popover]') === null) {
         stop();
         focus.reset();
         return;
@@ -184,19 +188,20 @@ const LensSwitch = ({
   readonly lens: Lens | null;
   readonly onLens: (lens: Lens) => void;
 }): JSX.Element => (
-  <fieldset className="flex shrink-0 rounded-full bg-[#eef2f0] p-0.5">
+  <fieldset className="segments shrink-0 bg-recess [--inset:0.125rem]">
     <legend className="sr-only">Show on the map</legend>
+    <Knob at={lens === null ? -1 : lenses.indexOf(lens)} of={lenses.length} />
     {lenses.map((value) => (
       <button
         key={value}
         type="button"
         aria-pressed={value === lens}
-        className="h-9 rounded-full px-4 text-[15px] transition-colors duration-200 aria-pressed:bg-white aria-pressed:font-bold aria-pressed:shadow-[0_1px_3px_rgb(26_26_26/0.16)]"
+        className="h-9 rounded-full px-4 text-[0.9375rem] text-muted transition-colors duration-150 hover:text-ink aria-pressed:font-bold aria-pressed:text-ink"
         onClick={() => {
           onLens(value);
         }}
       >
-        {LENS_LABEL[value]}
+        <Steady>{LENS_LABEL[value]}</Steady>
       </button>
     ))}
   </fieldset>
@@ -211,7 +216,7 @@ const DeskLayout = (props: LayoutProps): JSX.Element => {
   const preview = view === 'preview';
   useKeys(route.distance, ride);
   return (
-    <main className="grid h-dvh grid-cols-[400px_minmax(0,1fr)]">
+    <main className="grid h-dvh grid-cols-[26.25rem_minmax(0,1fr)] [@media(min-width:1800px)]:grid-cols-[32.5rem_minmax(0,1fr)]">
       <div className="flex min-h-0 flex-col border-r border-line">
         <RouteHeader route={route} source={source} startTime={startTime} onStartTime={onStartTime} />
         <DeskViews view={view} />
@@ -223,7 +228,7 @@ const DeskLayout = (props: LayoutProps): JSX.Element => {
             startTime={startTime}
             focus={focus}
             onStop={stop}
-            className="min-h-0 flex-1"
+            className="min-h-0 flex-1 fade-ends"
           />
         ) : (
           <Details
@@ -232,7 +237,7 @@ const DeskLayout = (props: LayoutProps): JSX.Element => {
             problem={problem}
             focus={focus}
             reading={reading}
-            className="min-h-0 flex-1 pb-8"
+            className="min-h-0 flex-1 fade-ends px-5 pt-3 pb-6"
           />
         )}
         <DeskActions route={route} source={source} />

@@ -10,25 +10,27 @@ struct WishesForm: View {
     var body: some View {
         VStack(spacing: 26) {
             length
-            Choices("Elevation", columns: 4, options: Elevation.allCases.map { .init($0, $0.label) }, selection: $wishes.elevation)
-            Choices("On the way", options: StopWish.allCases.map { .init($0, $0.label) }, selection: $wishes.stop)
-            Choices("Surface", columns: 3, options: SurfacePreference.allCases.map { .init($0, $0.label) }, selection: $wishes.surface)
-            // Laid out like a compass.
-            Choices("Direction", columns: 3, options: Self.compass.map { .init($0, $0.label) }, selection: $wishes.direction)
             Choices(
-                "Bike",
-                columns: 3,
-                options: [.init(nil, "My usual")] + Bike.allCases.map { .init($0, $0.label) },
-                selection: $wishes.bike
+                "Elevation", look: .segments, options: Elevation.allCases.map { .init($0, $0.label) }, selection: $wishes.elevation
+            )
+            Choices(
+                "Surface", look: .segments, options: SurfacePreference.allCases.map { .init($0, $0.label) },
+                selection: $wishes.surface
+            )
+            Choices("On the way", options: StopWish.allCases.map { .init($0, $0.label) }, selection: $wishes.stop)
+            Compass(direction: $wishes.direction)
+            Choices(
+                "Bike", options: [.init(nil, "My usual")] + Bike.allCases.map { .init($0, $0.label) }, selection: $wishes.bike
             )
             Toggle(isOn: $wishes.quiet) {
                 Text("Prefer quiet roads").font(.odo(16, bold: true))
                 Text("Even if that makes the ride a bit longer").font(.odo(14)).foregroundStyle(Palette.textMuted)
             }
+            .padding(.horizontal, 18)
+            .padding(.vertical, 12)
+            .card(radius: 20)
         }
     }
-
-    private static let compass: [Direction] = [.nw, .n, .ne, .w, .any, .e, .sw, .s, .se]
 
     private var unit: Binding<Unit> {
         Binding {
@@ -40,11 +42,9 @@ struct WishesForm: View {
 
     @ViewBuilder private var length: some View {
         VStack(spacing: 16) {
-            Picker("Plan by", selection: unit) {
-                Text("Time").tag(Unit.time)
-                Text("Distance").tag(Unit.distance)
-            }
-            .pickerStyle(.segmented)
+            Choices(
+                nil, look: .segments, options: [.init(.time, "Time"), .init(.distance, "Distance")], selection: unit
+            )
             switch wishes.length {
             case .distance(let km):
                 ValueSlider(
@@ -69,8 +69,6 @@ struct WishesForm: View {
 
 /// A ride made to order, or an existing one with other wishes.
 struct CustomRideView: View {
-    private static let end = "end"
-
     @Environment(OdoModel.self) private var odo
     private let route: Route?
     private let onFound: (Route) -> Void
@@ -93,27 +91,50 @@ struct CustomRideView: View {
         ScrollViewReader { page in
             SheetPage(title: route == nil ? "Plan a ride" : "Edit this route") {
                 VStack(spacing: 26) {
-                    WishesForm(wishes: $wishes)
-                    DatePicker("When?", selection: $time).font(.odo(15, bold: true))
-                    VStack(spacing: 12) {
-                        FieldLabel(text: "Where do you start?")
-                        if let start { PlaceTag(label: start.label) }
-                        PlaceSearch(near: start?.position, showing: $placesShowing) { start = $0 }
+                    VStack(spacing: 10) {
+                        FieldLabel(text: "Start")
+                        PlacePicker(place: start, showing: $placesShowing) { start = $0 }
                     }
-                    Problem(message: problem)
-                    if searching { Searching(wishes: wishes, color: Palette.primary) }
-                    WideButton("Find my ride", action: find).id(Self.end)
+                    DatePicker("When", selection: $time).font(.odo(15, bold: true))
+                    WishesForm(wishes: $wishes)
                 }
             }
-            // The search shows up below everything that was asked, so bring it into view.
-            .onChange(of: searching) {
-                withAnimation { page.scrollTo(Self.end, anchor: .bottom) }
+            // Stays in reach however far the wishes have been scrolled. The keyboard leaves no room for it.
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if placesShowing == nil { footer }
             }
             .onChange(of: placesShowing) {
                 guard placesShowing != nil else { return }
                 withAnimation(.smooth(duration: 0.25)) { page.scrollTo(PlaceSearch.field, anchor: .top) }
             }
         }
+    }
+
+    private var footer: some View {
+        VStack(spacing: 12) {
+            if searching {
+                Searching(wishes: wishes, color: Palette.primary).padding(.vertical, 14).card()
+            }
+            Problem(message: problem)
+            WideButton("Find my ride", action: find)
+        }
+        .padding(.horizontal, 24)
+        .padding(.top, 14)
+        .padding(.bottom, 8)
+        .background(alignment: .top) {
+            // The wishes fade out above the button instead of being cut.
+            Palette.background
+                .overlay(alignment: .top) {
+                    LinearGradient(
+                        colors: [Palette.background.opacity(0), Palette.background], startPoint: .top, endPoint: .bottom
+                    )
+                    .frame(height: 24)
+                    .offset(y: -24)
+                    .allowsHitTesting(false)
+                }
+                .ignoresSafeArea(edges: .bottom)
+        }
+        .animation(.smooth(duration: 0.25), value: searching)
     }
 
     private func find() async {

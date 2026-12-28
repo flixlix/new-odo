@@ -1,4 +1,5 @@
-import type { Rider, Route } from '@odo/contract';
+import type { Place, Rider, Route } from '@odo/contract';
+import { distanceBetween } from '@odo/engine';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { ChevronDown, ChevronLeft, Download, Ellipsis, Navigation, Pencil, Share } from 'lucide-react';
@@ -6,13 +7,15 @@ import { useId, useState } from 'react';
 import type { JSX } from 'react';
 import { z } from 'zod';
 
-import { Button, Field, Problem } from '#web/components/controls.tsx';
+import { Button, Problem } from '#web/components/controls.tsx';
 import { Sheet } from '#web/components/sheet.tsx';
+import { WhenPicker } from '#web/components/when.tsx';
 import { request } from '#web/lib/api.ts';
-import { formatStart, toInputTime, toOffsetTime } from '#web/lib/format.ts';
+import { formatStart, toOffsetTime } from '#web/lib/format.ts';
 import { gpxHref, riderQuery } from '#web/lib/queries.ts';
 import type { RouteSource } from '#web/lib/queries.ts';
 import { useDesk } from '#web/lib/use-media.ts';
+import { toLocalTime } from '#web/lib/when.ts';
 
 import { CustomRide } from './custom-ride.tsx';
 
@@ -34,7 +37,8 @@ const shareLink = async (id: string): Promise<'copied' | 'shared'> => {
   return 'copied';
 };
 
-const ITEM = 'flex min-h-12 w-full items-center justify-between gap-8 px-4 text-left active:bg-tint';
+const ITEM =
+  'flex min-h-12 w-full items-center justify-between gap-8 px-4 text-left transition-colors hover:bg-canvas active:bg-tint';
 
 const Menu = ({
   route,
@@ -62,18 +66,18 @@ const Menu = ({
         type="button"
         aria-label="More"
         popoverTarget={id}
-        className="press grid size-11 place-items-center rounded-full"
+        className="press grid size-11 place-items-center rounded-full hover:bg-ink/5"
       >
         <Ellipsis className="size-6" aria-hidden />
       </button>
       <div
         id={id}
         popover="auto"
-        className="inset-auto top-[calc(60px+env(safe-area-inset-top,0px))] right-3 m-0 min-[1100px]:right-auto min-[1100px]:left-[150px] overflow-hidden rounded-2xl border border-line bg-white py-1 shadow-float"
+        className="inset-auto top-[calc(3.75rem+env(safe-area-inset-top,0px))] right-3 m-0 min-[1100px]:right-auto min-[1100px]:left-[9.375rem] min-w-60 overflow-hidden rounded-[1.25rem] bg-white py-1.5 shadow-float menu"
       >
         {source.kind === 'own' ? (
           <button type="button" className={ITEM} popoverTarget={id} onClick={onEdit}>
-            Edit Route <Pencil className="size-5" aria-hidden />
+            Edit route <Pencil className="size-5" aria-hidden />
           </button>
         ) : null}
         {source.kind === 'own' && desk ? (
@@ -111,33 +115,31 @@ const TimeSheet = ({
   readonly onClose: () => void;
   readonly onPick: (time: string) => void;
 }): JSX.Element => {
-  const [value, setValue] = useState(() => toInputTime(startTime));
+  const [value, setValue] = useState(() => toLocalTime(new Date(startTime)));
   return (
     <Sheet title="When do you start?" open={open} onClose={onClose}>
       <form
-        className="space-y-5"
+        className="space-y-4"
         onSubmit={(event) => {
           event.preventDefault();
           onPick(toOffsetTime(new Date(value)));
         }}
       >
-        <Field
-          label="Date and time"
-          type="datetime-local"
-          required
-          value={value}
-          onChange={(event) => {
-            setValue(event.currentTarget.value);
-          }}
-        />
-        <p className="text-[15px] text-muted">Weather, wind and warnings follow the time you choose.</p>
-        <Button type="submit" disabled={value === ''}>
-          Set start time
-        </Button>
+        <div className="card overflow-hidden">
+          <WhenPicker value={value} onChange={setValue} />
+        </div>
+        <p className="text-[0.9375rem] text-muted">The forecast follows the time you choose.</p>
+        <Button type="submit">Set start time</Button>
       </form>
     </Sheet>
   );
 };
+
+/** Metres around home within which a route starts there. */
+const AT_HOME = 200;
+
+const startOf = ({ start }: Route, { home }: Rider): Place =>
+  home !== null && distanceBetween(home, start) < AT_HOME ? home : { ...start, label: 'Start of this route' };
 
 const EditSheet = ({
   open,
@@ -154,7 +156,7 @@ const EditSheet = ({
     {rider === undefined ? (
       <Problem>Your settings are still loading.</Problem>
     ) : (
-      <CustomRide rider={rider} route={route} start={route.start} />
+      <CustomRide rider={rider} route={route} start={startOf(route, rider)} />
     )}
   </Sheet>
 );
@@ -166,19 +168,20 @@ export const RouteHeader = ({ route, source, startTime, onStartTime }: RouteHead
     setSheet(null);
   };
   return (
-    <header className="flex items-center gap-1 bg-canvas px-2 pt-[calc(6px+env(safe-area-inset-top,0px))] pb-2">
+    <header className="flex items-center gap-1 bg-canvas px-2 pt-[calc(0.375rem+env(safe-area-inset-top,0px))] pb-2 lg:pt-4 lg:pb-3">
       <Link
         to="/"
         aria-label="Back to the map"
-        className="press grid size-11 shrink-0 place-items-center rounded-full"
+        viewTransition
+        className="press grid size-11 shrink-0 place-items-center rounded-full hover:bg-ink/5"
       >
         <ChevronLeft className="size-7" aria-hidden />
       </Link>
       <div className="min-w-0 flex-1 text-center">
-        <h1 className="truncate text-lg leading-tight font-bold">{route.name}</h1>
+        <h1 className="truncate text-lg leading-tight font-bold tracking-[-0.01em]">{route.name}</h1>
         <button
           type="button"
-          className="numbers -my-1.5 inline-flex items-center gap-1 rounded-full px-2 py-1.5 text-[13px] text-muted"
+          className="press numbers -my-1.5 inline-flex items-center gap-1 rounded-full px-2 py-1.5 text-[0.875rem] text-muted"
           onClick={() => {
             setSheet('time');
           }}

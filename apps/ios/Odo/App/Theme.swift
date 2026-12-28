@@ -22,11 +22,9 @@ nonisolated extension Color {
     }
 }
 
-/// Satoshi for words and Fira Code for numbers. Both come from `pnpm ios:fonts`;
-/// without them the app looks right in San Francisco.
+/// Satoshi for everything. It comes from `pnpm ios:fonts`; without it the app looks right in San Francisco.
 enum Typeface {
     private static var hasText = false
-    private static var hasNumbers = false
 
     static func register() {
         let fonts = ["otf", "ttf"].flatMap { type in
@@ -36,16 +34,14 @@ enum Typeface {
             CTFontManagerRegisterFontsForURL(font as CFURL, .process, nil)
         }
         hasText = UIFont(name: "Satoshi-Medium", size: 17) != nil
-        hasNumbers = UIFont(name: "FiraCode-Regular", size: 17) != nil
         styleBars()
     }
 
     /// Titles and segmented controls are drawn by UIKit, which does not know the font of the views around them.
     private static func styleBars() {
         let color = UIColor(Palette.text)
-        if let title = UIFont(name: "Satoshi-Bold", size: 17), let large = UIFont(name: "Satoshi-Bold", size: 32) {
+        if let title = UIFont(name: "Satoshi-Bold", size: 17) {
             UINavigationBar.appearance().titleTextAttributes = [.font: title, .foregroundColor: color]
-            UINavigationBar.appearance().largeTitleTextAttributes = [.font: large, .foregroundColor: color]
         }
         if let segment = UIFont(name: "Satoshi-Medium", size: 14) {
             UISegmentedControl.appearance().setTitleTextAttributes([.font: segment], for: .normal)
@@ -57,12 +53,6 @@ enum Typeface {
             ? .custom(bold ? "Satoshi-Bold" : "Satoshi-Medium", size: size, relativeTo: style)
             : .system(size: size, weight: bold ? .bold : .medium)
     }
-
-    static func numbers(_ size: CGFloat, style: Font.TextStyle) -> Font {
-        hasNumbers
-            ? .custom("FiraCode-Regular", size: size, relativeTo: style)
-            : .system(size: size, design: .monospaced)
-    }
 }
 
 extension Font {
@@ -70,8 +60,9 @@ extension Font {
         Typeface.text(size, bold: bold, style: style)
     }
 
-    static func numbers(_ size: CGFloat, style: TextStyle = .body) -> Font {
-        Typeface.numbers(size, style: style)
+    /// Digits of one width, so that a changing number moves nothing.
+    static func numbers(_ size: CGFloat, bold: Bool = false, style: TextStyle = .body) -> Font {
+        Typeface.text(size, bold: bold, style: style).monospacedDigit()
     }
 }
 
@@ -81,9 +72,33 @@ extension View {
         compositingGroup().shadow(color: .black.opacity(0.14), radius: 12, y: 5)
     }
 
-    /// White, rounded and outlined, like the cards in the design.
+    /// Lets a page that scrolls below something else fade out at its edges instead of being cut.
+    func fadingEdges(bottom: CGFloat = 0) -> some View {
+        mask {
+            VStack(spacing: 0) {
+                LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: 12)
+                Color.black
+                LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: bottom)
+            }
+            // At the top, the safe area ends below the title of the page, which is where the fade belongs.
+            .ignoresSafeArea(edges: [.horizontal, .bottom])
+        }
+    }
+
+    /// A group on a page. White on the canvas is enough to see where it ends.
     func card(radius: CGFloat = 24) -> some View {
-        background(Palette.surface, in: .rect(cornerRadius: radius))
-            .overlay { RoundedRectangle(cornerRadius: radius).strokeBorder(Palette.line) }
+        background {
+            RoundedRectangle(cornerRadius: radius)
+                .fill(Palette.surface)
+                .shadow(color: .black.opacity(0.06), radius: 1.5, y: 1)
+        }
+    }
+
+    /// The frame of something to type into.
+    func field() -> some View {
+        padding(.horizontal, 16)
+            .frame(minHeight: 52)
+            .background(Palette.surface, in: .rect(cornerRadius: 16))
+            .overlay { RoundedRectangle(cornerRadius: 16).strokeBorder(Color(hex: "#CFD7D1")) }
     }
 }

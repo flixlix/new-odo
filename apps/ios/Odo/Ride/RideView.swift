@@ -49,6 +49,10 @@ struct RideView: View {
             .padding(.horizontal, 16)
             .padding(.bottom, 8)
         }
+        // Keeps the clock readable above the names on the map.
+        .overlay(alignment: .top) {
+            Rectangle().fill(.ultraThinMaterial).ignoresSafeArea(edges: .top).frame(height: 0).allowsHitTesting(false)
+        }
         .animation(.smooth(duration: 0.25), value: tracker.guidance?.offRoute)
         .task { await tracker.follow() }
         .task(id: tracker.route.id) { await watchForRain() }
@@ -82,13 +86,19 @@ struct RideView: View {
         let at = ((tracker.guidance?.at ?? 0) / 25).rounded() * 25
         // Home is where the ride ends. After a reroute it starts wherever the rider was.
         var markers = route.track.last.map { [MapMarker(id: "home", kind: .home, position: $0.position, label: "Home")] } ?? []
+        // On the doorstep, its mark would lie under the rider.
+        if let position = tracker.position { markers.removeAll { $0.position.distance(to: position) < 100 } }
         markers += route.stops.map(MapMarker.init(stop:))
         if let position = tracker.position {
             markers.append(MapMarker(id: "rider", kind: .rider, position: position, label: "You"))
         }
+        // Where a loop meets itself, only the stronger green tells which way to go.
+        let next = Stretch(from: at, to: min(route.track.length, at + 500))
+        let ahead = MapLine(track: route.track.slice(next), color: Palette.primary, width: [MapLine].core)
         return RouteMap(
-            lines: [MapLine(track: route.track.slice(Stretch(from: 0, to: at)), color: Palette.surface, width: 5)]
-                + .outlined(route.track.slice(Stretch(from: at, to: route.track.length)), color: Palette.primary),
+            lines: [MapLine(track: route.track.slice(Stretch(from: 0, to: at)), color: Palette.recess, width: 5)]
+                + .outlined(route.track.slice(Stretch(from: at, to: route.track.length)), color: Palette.routeLater)
+                + [ahead],
             markers: markers,
             frame: route.track,
             center: route.start,
@@ -124,7 +134,7 @@ struct RideView: View {
         return HStack(spacing: 16) {
             Image(systemName: words.icon).font(.system(size: 34, weight: .semibold)).frame(width: 46)
             VStack(alignment: .leading, spacing: 2) {
-                Text(words.title).font(.numbers(26, style: .title)).lineLimit(1).minimumScaleFactor(0.7)
+                Text(words.title).font(.numbers(32, bold: true, style: .title)).tracking(-0.6).lineLimit(1).minimumScaleFactor(0.7)
                 Text(words.text)
             }
             Spacer(minLength: 0)
@@ -138,7 +148,7 @@ struct RideView: View {
 
     private func banner(_ icon: String, _ text: String, _ action: String, run: @escaping () async -> Void) -> some View {
         HStack(spacing: 12) {
-            Image(systemName: icon).font(.system(size: 20, weight: .semibold)).foregroundStyle(Palette.roadStreet)
+            Image(systemName: icon).font(.system(size: 20, weight: .semibold)).foregroundStyle(Palette.primary)
             Text(text).frame(maxWidth: .infinity, alignment: .leading)
             Button {
                 Task { await run() }
@@ -184,7 +194,7 @@ struct RideView: View {
 
     private func figure(_ value: String, _ label: String) -> some View {
         VStack(spacing: 1) {
-            Text(value).font(.numbers(19)).lineLimit(1).minimumScaleFactor(0.7)
+            Amount(value, size: 21).minimumScaleFactor(0.7)
             Text(label).font(.odo(13)).foregroundStyle(Palette.textMuted)
         }
         .frame(maxWidth: .infinity)

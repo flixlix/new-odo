@@ -10,20 +10,32 @@ struct YouView: View {
     @State private var problem: String?
     @State private var leaving = false
     @State private var placesShowing: Int?
+    /// Whether the greeting has left the page, which is when the bar takes it over.
+    @State private var greeted = false
 
     var body: some View {
         ScrollViewReader { page in
             ScrollView {
                 if let rider = odo.rider {
                     VStack(alignment: .leading, spacing: 36) {
-                        Text(learned(from: rider)).foregroundStyle(Palette.textMuted)
+                        // A part of the page, because the fade at its top would hide the large title of the bar.
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text(greeting)
+                                .font(.odo(32, bold: true, style: .largeTitle))
+                                .accessibilityAddTraits(.isHeader)
+                            Text(learned(from: rider)).foregroundStyle(Palette.textMuted)
+                        }
                         group("Your rides") { rides }
                         group("Route profiles") { profiles }
                         group("How you ride") { settings(rider) }
                         group("Account") { account(rider) }
                     }
-                    .padding(20)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 20)
                 }
+            }
+            .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 56 } action: { _, new in
+                greeted = new
             }
             .onChange(of: placesShowing) {
                 guard placesShowing != nil else { return }
@@ -31,9 +43,10 @@ struct YouView: View {
             }
         }
         .scrollDismissesKeyboard(.interactively)
+        .fadingEdges()
         .background(Palette.background)
-        .navigationTitle("Hi \(odo.rider?.name ?? "")")
-        .navigationBarTitleDisplayMode(.large)
+        .navigationTitle(greeted ? greeting : "")
+        .navigationBarTitleDisplayMode(.inline)
         .onAppear {
             minutes = odo.rider?.usualMinutes ?? minutes
             speed = odo.rider?.averageSpeed
@@ -41,6 +54,8 @@ struct YouView: View {
         }
         .sheet(isPresented: $leaving) { DeleteAccountView().presentationDetents([.medium]) }
     }
+
+    private var greeting: String { "Hi \(odo.rider?.name ?? "")" }
 
     private func learned(from rider: Rider) -> String {
         let rides = rider.calibration.rides
@@ -83,18 +98,30 @@ struct YouView: View {
                     row(divider: route.id != routes.last?.id) {
                         path.append(.route(route.id))
                     } label: {
-                        Capsule().fill(Color(hex: route.color)).frame(width: 6, height: 44)
+                        Hills(
+                            heights: route.sparkline, low: route.minElevation, high: route.maxElevation,
+                            color: Color(hex: route.color)
+                        )
+                        .padding(.top, 8)
+                        .frame(width: 64, height: 48)
+                        .background(Palette.recess)
+                        .clipShape(.rect(cornerRadius: 12))
                         VStack(alignment: .leading, spacing: 2) {
                             Text(route.name).font(.odo(17, bold: true)).lineLimit(1)
-                            Text("\(Format.duration(route.duration)) · \(Format.distance(route.distance))")
-                                .font(.numbers(13))
+                            Text("\(Format.duration(route.duration)) · \(Format.distance(route.distance)) · ↑ \(Format.metres(route.ascent))")
+                                .font(.numbers(14))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.8)
                                 .foregroundStyle(Palette.textMuted)
                         }
                         Spacer(minLength: 8)
                         if route.ridden {
-                            Text("Ridden").font(.odo(14)).foregroundStyle(Palette.primary)
+                            Image(systemName: "checkmark.circle")
+                                .font(.system(size: 19, weight: .semibold))
+                                .foregroundStyle(Palette.primary)
+                                .accessibilityLabel("Ridden")
                         } else {
-                            DifficultyDots(difficulty: route.difficulty)
+                            Self.chevron
                         }
                     }
                 }
@@ -109,22 +136,32 @@ struct YouView: View {
                 row(divider: true) {
                     path.append(.profile(profile))
                 } label: {
-                    Circle().fill(Color(hex: profile.color)).frame(width: 24, height: 24)
-                    Text(profile.name).font(.odo(17, bold: true)).lineLimit(1)
-                    Spacer()
-                    Image(systemName: "chevron.right").foregroundStyle(Palette.textMuted)
+                    Circle().fill(Color(hex: profile.color)).frame(width: 28, height: 28)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(profile.name).font(.odo(17, bold: true)).lineLimit(1)
+                        Text(profile.wishes.summary).font(.numbers(14)).foregroundStyle(Palette.textMuted).lineLimit(1)
+                    }
+                    Spacer(minLength: 8)
+                    Self.chevron
                 }
             }
             row(divider: false) {
                 path.append(.profile(nil))
             } label: {
-                Image(systemName: "plus").frame(width: 24)
-                Text("Add a profile")
+                Image(systemName: "plus").font(.system(size: 18, weight: .bold)).frame(width: 28)
+                Text("Add a profile").font(.odo(17, bold: true))
                 Spacer()
             }
             .foregroundStyle(Palette.primary)
         }
         .card()
+    }
+
+    private static var chevron: some View {
+        Image(systemName: "chevron.right")
+            .font(.system(size: 14, weight: .semibold))
+            .foregroundStyle(Palette.textMuted)
+            .accessibilityHidden(true)
     }
 
     private func row(
@@ -164,14 +201,13 @@ struct YouView: View {
     private func settings(_ rider: Rider) -> some View {
         VStack(spacing: 26) {
             VStack(spacing: 12) {
-                FieldLabel(text: "Your usual start")
-                if let home = rider.home { PlaceTag(label: home.label) }
-                PlaceSearch(near: rider.home?.position, hereLabel: "Home", showing: $placesShowing) {
+                FieldLabel(text: "Usual start")
+                PlacePicker(place: rider.home, hereLabel: "Home", showing: $placesShowing) {
                     send(RiderUpdate(home: $0))
                 }
             }
             Choices("Rider type", options: Options.levels, selection: change(rider.level) { RiderUpdate(level: $0) })
-            Choices("Bike", columns: 3, options: Options.bikes, selection: change(rider.bike) { RiderUpdate(bike: $0) })
+            Choices("Bike", options: Options.bikes, selection: change(rider.bike) { RiderUpdate(bike: $0) })
             Choices(
                 "Looking for", options: Options.priorities, selection: change(rider.priorities) { RiderUpdate(priorities: $0) }
             )
@@ -192,7 +228,7 @@ struct YouView: View {
         VStack(spacing: 14) {
             Text(rider.email).foregroundStyle(Palette.textMuted).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
             WideButton("Sign out", icon: "rectangle.portrait.and.arrow.right", tone: .quiet) { await odo.signOut() }
-            Button("Delete account", role: .destructive) { leaving = true }.frame(minHeight: 44)
+            TextButton(title: "Delete account", color: Palette.danger) { leaving = true }
         }
     }
 }
@@ -208,9 +244,7 @@ private struct DeleteAccountView: View {
                 Text("Your profiles, routes, photos and everything odo learned about you are deleted for good.")
                 SecureField("Your password", text: $password)
                     .textContentType(.password)
-                    .padding(.horizontal, 16)
-                    .frame(minHeight: 52)
-                    .card(radius: 16)
+                    .field()
                 Problem(message: problem)
                 WideButton("Delete everything", tone: .danger) {
                     do {

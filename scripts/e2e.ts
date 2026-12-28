@@ -165,9 +165,22 @@ const ride = async (page: Page): Promise<void> => {
   await page.waitForURL(`${WEB}/`);
 };
 
+/** Next month, so that it does not matter which day this runs on. */
+const pickTime = async (page: Page): Promise<void> => {
+  const when = page.getByRole('button', { name: /^When/u });
+  await when.click();
+  await page.getByRole('button', { name: /next month/iu }).click();
+  await page.getByRole('button', { name: / 15th, /u }).click();
+  await shoot(page, 'custom-ride-calendar');
+  await page.getByRole('radio', { exact: true, name: '09:30' }).click();
+  await page.getByRole('radio', { exact: true, name: '09:30' }).waitFor({ state: 'hidden' });
+  assert.match((await when.textContent()) ?? '', /15 .*09:30/u, 'The chosen day and time are set');
+};
+
 const customRide = async (page: Page): Promise<void> => {
   await page.getByRole('button', { name: 'Plan a custom ride' }).click();
   await shoot(page, 'custom-ride');
+  await pickTime(page);
   await page.getByText('Hilly').click();
   await page.getByRole('button', { name: 'Find my ride' }).click();
   await page.waitForURL('**/route/**', { timeout: 90_000 });
@@ -239,6 +252,19 @@ const onPhone = async (page: Page): Promise<void> => {
   await newProfile(page);
 };
 
+/** The map has to show what a warning is about. */
+const showCobblestones = async (page: Page): Promise<void> => {
+  await page.getByRole('button', { exact: true, name: 'Climbs' }).click();
+  // Not every real ride has cobblestones.
+  const cobblestones = page.getByRole('button', { name: /^Cobblestones, /u }).first();
+  if (!LIVE || (await cobblestones.isVisible())) {
+    await cobblestones.click();
+    await page.getByRole('button', { exact: true, name: 'Surface', pressed: true }).waitFor();
+    await shoot(page, 'planner-cobblestones');
+    await page.getByRole('button', { name: 'Whole ride' }).click();
+  }
+};
+
 const onDesk = async (page: Page): Promise<void> => {
   await signUp(page, `desk-${Date.now()}@example.com`);
   await onboard(page);
@@ -249,6 +275,7 @@ const onDesk = async (page: Page): Promise<void> => {
   await shoot(page, 'planner');
   await page.getByRole('button', { exact: true, name: 'Surface' }).click();
   await shoot(page, 'planner-surface');
+  await showCobblestones(page);
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('Space');
   await page.getByRole('button', { name: 'Pause' }).click();
@@ -257,6 +284,14 @@ const onDesk = async (page: Page): Promise<void> => {
   await page.getByRole('button', { name: 'Saved' }).waitFor();
   await page.getByRole('button', { name: 'More' }).click();
   await page.getByRole('link', { name: 'Start navigation' }).waitFor();
+  await shoot(page, 'planner-menu');
+  await page.goto(WEB);
+  await page.getByRole('button', { name: 'Plan a custom ride' }).click();
+  await shoot(page, 'custom-ride');
+  await pickTime(page);
+  await page.goto(`${WEB}/you`);
+  await page.getByRole('listitem').filter({ hasText: 'km' }).first().waitFor();
+  await shoot(page, 'you');
 };
 
 const data = await mkdtemp(path.join(tmpdir(), 'odo-e2e-'));

@@ -51,9 +51,10 @@ nonisolated final class RideFlowTests: XCTestCase {
         ] {
             press("Continue")
             XCTAssert(app.staticTexts[question].waitForExistence(timeout: 5))
-            if question == "How long are you usually out?" { setSpeed("02-onboarding-speed") }
+            if question == "How long are you usually out?" { setSpeed("02-onboarding-speed", to: 0.6) }
         }
         searchPlace()
+        press("Change")
         press("Use my location")
         let allow = springboard.buttons["Allow While Using App"]
         if allow.waitForExistence(timeout: 5) { allow.tap() }
@@ -78,11 +79,14 @@ nonisolated final class RideFlowTests: XCTestCase {
         XCTAssert(app.buttons["Find my first rides"].waitForExistence(timeout: 5))
     }
 
-    func setSpeed(_ name: String) {
+    func setSpeed(_ name: String, to position: CGFloat) {
         let slider = app.sliders["Your average speed"]
-        XCTAssert(slider.waitForExistence(timeout: 5))
+        XCTAssert(slider.wait(for: \.isHittable, toEqual: true, timeout: 10))
+        // The page may still move in.
+        wait(1)
         let before = slider.value as? String
-        slider.adjust(toNormalizedSliderPosition: 0.6)
+        slider.adjust(toNormalizedSliderPosition: position)
+        for _ in 0..<20 where slider.value as? String == before { wait(0.5) }
         XCTAssertNotEqual(slider.value as? String, before)
         shoot(name)
     }
@@ -127,6 +131,14 @@ nonisolated final class RideFlowTests: XCTestCase {
         asphalt.tap()
         wait(2)
         shoot("10-surface-kind")
+        // Not every ride has cobblestones, but where there are some, the map shows them.
+        let cobblestones = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Cobblestones,'")).firstMatch
+        guard cobblestones.exists else { return }
+        for _ in 0..<6 where !cobblestones.isHittable { details.swipeDown(velocity: .slow) }
+        cobblestones.tap()
+        wait(2)
+        shoot("10-cobblestones")
+        press("Whole ride")
     }
 
     func preview() {
@@ -168,7 +180,7 @@ nonisolated final class RideFlowTests: XCTestCase {
         app.swipeUp()
         shoot("17-you")
         for _ in 0..<3 where !app.sliders["Your average speed"].isHittable { app.swipeUp() }
-        setSpeed("17-you-speed")
+        setSpeed("17-you-speed", to: 0.75)
         app.swipeUp()
         shoot("18-you")
         for _ in 0..<3 { app.swipeDown() }

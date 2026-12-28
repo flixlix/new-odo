@@ -18,6 +18,7 @@ struct HomeView: View {
     @State private var path: [Screen] = []
     @State private var visible: String?
     @State private var sheet: Sheet?
+    @State private var tilesHeight: CGFloat = 190
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -25,13 +26,11 @@ struct HomeView: View {
                 map
                 VStack(spacing: 14) {
                     buttons
-                    tiles
+                    tiles.onGeometryChange(for: CGFloat.self, of: \.size.height) { tilesHeight = $0 }
                 }
                 .padding(.bottom, 12)
             }
-            .overlay(alignment: .topTrailing) {
-                RoundButton(label: "Your profile", icon: "person") { path.append(.you) }.padding(.trailing, 16)
-            }
+            .overlay(alignment: .top) { header }
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: Screen.self) { screen in
                 switch screen {
@@ -46,7 +45,6 @@ struct HomeView: View {
             case .start:
                 SheetPage(title: "Where do you start?") {
                     VStack(spacing: 16) {
-                        if let start = odo.start { PlaceTag(label: start.label) }
                         PlaceSearch(near: odo.start?.position) { place in
                             odo.choose(start: place)
                             self.sheet = nil
@@ -95,7 +93,9 @@ struct HomeView: View {
             markers: markers,
             frame: route?.track,
             center: odo.start?.position ?? LatLon(lat: 47.85, lon: 9.01),
-            padding: UIEdgeInsets(top: 120, left: 44, bottom: 370, right: 44)
+            padding: UIEdgeInsets(top: 120, left: 44, bottom: 370, right: 44),
+            // Across from the button for a custom ride. The top belongs to the start.
+            sourcesAboveBottom: tilesHeight + 38
         )
         .ignoresSafeArea()
         .accessibilityLabel("Map with the suggested ride")
@@ -109,10 +109,46 @@ struct HomeView: View {
         return [start].compactMap(\.self) + (route?.stops ?? []).map(MapMarker.init(stop:))
     }
 
+    /// Where the ride starts, and whose rides these are.
+    private var header: some View {
+        HStack(spacing: 12) {
+            Button {
+                sheet = .start
+            } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: "mappin.and.ellipse").foregroundStyle(Palette.primary)
+                    Text(odo.start?.label ?? "Choose where you start").font(.odo(17, bold: true)).lineLimit(1)
+                    Image(systemName: "chevron.down").font(.system(size: 12, weight: .bold)).foregroundStyle(Palette.textMuted)
+                }
+                .foregroundStyle(Palette.text)
+                .padding(.horizontal, 16)
+                .frame(minHeight: 48)
+                .background(.white, in: .capsule)
+            }
+            .buttonStyle(.press)
+            .floating()
+            .accessibilityLabel("Start: \(odo.start?.label ?? "not chosen")")
+            Spacer(minLength: 0)
+            Button {
+                path.append(.you)
+            } label: {
+                Text((odo.rider?.name.first.map(String.init) ?? "").uppercased())
+                    .font(.odo(18, bold: true))
+                    .foregroundStyle(Palette.primary)
+                    .frame(width: 48, height: 48)
+                    .background(.white, in: .circle)
+            }
+            .buttonStyle(.press)
+            .floating()
+            .accessibilityLabel("Your profile")
+        }
+        .padding(.horizontal, 16)
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
+    }
+
     private var buttons: some View {
         HStack(spacing: 12) {
             Spacer()
-            RoundButton(label: "Start somewhere else", icon: "location") { sheet = .start }
             RoundButton(label: "Plan a custom ride", icon: "plus", primary: true) { sheet = .custom }
         }
         .padding(.horizontal, 16)

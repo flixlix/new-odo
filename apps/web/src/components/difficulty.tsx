@@ -9,7 +9,7 @@ export const Dots = ({ difficulty }: { readonly difficulty: Difficulty }): JSX.E
   return (
     <span className="flex gap-1" aria-hidden>
       {DIFFICULTIES.map((step, index) => (
-        <span key={step} className={`size-2 rounded-full ${index <= level ? 'bg-ink' : 'bg-[#d4dad7]'}`} />
+        <span key={step} className={`size-2 rounded-full ${index <= level ? 'bg-ink' : 'bg-ink/18'}`} />
       ))}
     </span>
   );
@@ -24,6 +24,6 @@ export const DifficultyDots = ({
 }): JSX.Element => (
   <span className={`flex items-center gap-2 ${labelFirst ? 'flex-row-reverse' : ''}`}>
     <Dots difficulty={difficulty} />
-    <span className="numbers text-[13px]">{DIFFICULTY_LABEL[difficulty]}</span>
+    <span className="text-[0.875rem]">{DIFFICULTY_LABEL[difficulty]}</span>
   </span>
 );

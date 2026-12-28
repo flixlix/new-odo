@@ -4,7 +4,7 @@ import type { JSX } from 'react';
 
 import { elevationAt, ticksBetween } from '#web/lib/along.ts';
 import type { Stretch } from '#web/lib/along.ts';
-import { formatMetres } from '#web/lib/format.ts';
+import { formatEnd, formatMetres } from '#web/lib/format.ts';
 
 import { ProfileChart } from './profile-chart.tsx';
 import type { Area } from './profile-chart.tsx';
@@ -23,6 +23,9 @@ type RideGraphProps = {
   readonly onTouch: () => void;
   readonly className: string;
 };
+
+/** A graph with no more ticks than this is one on a phone, where the end of the axis takes a larger share. */
+const NARROW = 4;
 
 const highest = (samples: readonly ElevationSample[]): ElevationSample | undefined => {
   let [peak] = samples;
@@ -78,7 +81,7 @@ export const RideGraph = ({
         ) : null}
         {marked || peak === undefined ? null : (
           <span
-            className="numbers pointer-events-none absolute -translate-x-1/2 -translate-y-full pb-0.5 text-[11px] leading-none whitespace-nowrap text-muted"
+            className="numbers pointer-events-none absolute -translate-x-1/2 -translate-y-full pb-1 text-[0.75rem] leading-none whitespace-nowrap text-muted"
             style={{
               left: `${Math.max(7, Math.min(93, scale.x(peak.at)))}%`,
               top: `${scale.y(peak.elevation)}%`,
@@ -88,9 +91,9 @@ export const RideGraph = ({
           </span>
         )}
       </Scrubber>
-      <div className="numbers relative mt-1 h-3.5 text-[11px] leading-none text-muted" aria-hidden>
+      <div className="numbers relative mt-1 h-3.5 text-[0.75rem] leading-none text-muted" aria-hidden>
         {ticksBetween(shown, ticks)
-          .filter((tick) => scale.x(tick) < 91)
+          .filter((tick) => scale.x(tick) < (ticks > NARROW ? 86 : 80))
           .map((tick) => (
             <span
               key={tick}
@@ -100,7 +103,7 @@ export const RideGraph = ({
               {tick / 1000}
             </span>
           ))}
-        <span className="absolute top-0 right-0">km</span>
+        <span className="absolute top-0 right-0">{formatEnd(shown.to)}</span>
       </div>
     </div>
   );

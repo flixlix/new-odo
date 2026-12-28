@@ -4,7 +4,7 @@ import { Bike, Bookmark, BookmarkCheck, BookmarkX, Navigation, Share2 } from 'lu
 import { useState } from 'react';
 import type { JSX } from 'react';
 
-import { Button, Problem } from '#web/components/controls.tsx';
+import { Button, Knob, Problem, Steady, TextButton } from '#web/components/controls.tsx';
 import { Sheet } from '#web/components/sheet.tsx';
 import { gpxHref, useUpdateRoute } from '#web/lib/queries.ts';
 import type { RouteSource } from '#web/lib/queries.ts';
@@ -70,20 +70,18 @@ const ReadySheet = ({
         >
           <Share2 className="size-5" aria-hidden /> Send to bike computer
         </Button>
-        <p className="px-2 text-center text-[14px] font-normal text-muted">
+        <p className="px-2 text-center text-[0.875rem] font-normal text-muted">
           odo hands over a GPX file, which Garmin Connect, Wahoo and Hammerhead can open.
         </p>
         {failed ? <Problem>The file could not be handed over. Try again.</Problem> : null}
-        <button
-          type="button"
-          className="press mx-auto flex min-h-11 items-center gap-2 px-4 text-muted"
+        <TextButton
           onClick={() => {
             update.mutate({ saved: false });
             onClose();
           }}
         >
           <BookmarkX className="size-5" aria-hidden /> Remove from saved
-        </button>
+        </TextButton>
       </div>
     </Sheet>
   );
@@ -99,7 +97,7 @@ const SaveButton = ({ route }: { readonly route: Route }): JSX.Element => {
       <button
         type="button"
         aria-label={route.saved ? 'Ride this route' : 'Save this route'}
-        className="press relative size-15 shrink-0 rounded-full bg-primary text-white shadow-float"
+        className="press relative size-15 shrink-0 rounded-full bg-primary text-white shadow-float hover:bg-deep"
         onClick={() => {
           if (route.saved) {
             setReady(true);
@@ -133,8 +131,13 @@ const VIEWS: readonly (readonly [View, string])[] = [
   ['preview', 'Preview'],
 ];
 
-const ViewSwitch = ({ view }: { readonly view: View }): JSX.Element => (
+const ViewSwitch = ({ view, knob }: { readonly view: View; readonly knob?: string }): JSX.Element => (
   <>
+    <Knob
+      at={VIEWS.findIndex(([value]) => value === view)}
+      of={VIEWS.length}
+      {...(knob === undefined ? {} : { className: knob })}
+    />
     {VIEWS.map(([value, label]) => (
       <Link
         key={value}
@@ -142,9 +145,9 @@ const ViewSwitch = ({ view }: { readonly view: View }): JSX.Element => (
         search={(previous) => ({ ...previous, view: value })}
         replace
         aria-current={value === view ? 'page' : undefined}
-        className="press rounded-full px-5 py-3 text-[16px] aria-[current=page]:bg-tint aria-[current=page]:font-bold aria-[current=page]:text-primary"
+        className="press rounded-full px-5 py-3 text-center text-[1rem] aria-[current=page]:font-bold aria-[current=page]:text-deep"
       >
-        {label}
+        <Steady>{label}</Steady>
       </Link>
     ))}
   </>
@@ -160,9 +163,11 @@ export const RouteBar = ({
   readonly view: View;
   readonly own: boolean;
 }): JSX.Element => (
-  <div className="pointer-events-none fixed inset-x-0 bottom-0 z-10 flex items-center justify-between px-5 pb-[calc(20px+env(safe-area-inset-bottom,0px))]">
-    <nav aria-label="Route" className="pointer-events-auto flex rounded-full bg-white p-1.5 shadow-float">
-      <ViewSwitch view={view} />
+  <div
+    className={`${view === 'preview' ? 'pt-2' : 'pt-10'} pointer-events-none fixed inset-x-0 bottom-0 z-10 mx-auto flex max-w-2xl items-center justify-between bg-linear-to-t from-canvas from-70% to-canvas/0 px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))]`}
+  >
+    <nav aria-label="Route" className="pointer-events-auto segments bg-white [--inset:0.375rem] shadow-float">
+      <ViewSwitch view={view} knob="bg-tint" />
     </nav>
     {own ? (
       <span className="pointer-events-auto">
@@ -174,7 +179,10 @@ export const RouteBar = ({
 
 /** On a desk the switch belongs to the text that it changes. */
 export const DeskViews = ({ view }: { readonly view: View }): JSX.Element => (
-  <nav aria-label="Route" className="flex px-5 pt-2 pb-4">
+  <nav
+    aria-label="Route"
+    className="mx-5 mt-1 segments bg-recess [--inset:0.125rem] [&_a]:py-2 [&_a]:text-[0.9375rem] [&_a]:text-muted [&_a]:hover:text-ink [&_a]:aria-[current=page]:text-ink"
+  >
     <ViewSwitch view={view} />
   </nav>
 );
@@ -190,13 +198,13 @@ export const DeskActions = ({
   const update = useUpdateRoute(route.id);
   const { failed, send } = useSendTrack(route, source);
   return (
-    <div className="shrink-0 space-y-3 border-t border-line px-5 py-3">
+    <div className="shrink-0 space-y-3 px-5 pt-3 pb-5">
       {failed ? <Problem>The file could not be handed over. Try again.</Problem> : null}
       <div className="flex gap-2">
         {source.kind === 'own' ? (
           <Button
             tone={route.saved ? 'quiet' : 'primary'}
-            className="flex-1 px-3! text-[16px]!"
+            className="flex-1 px-3! text-[1rem]!"
             aria-pressed={route.saved}
             onClick={() => {
               update.mutate({ saved: !route.saved });
@@ -208,7 +216,7 @@ export const DeskActions = ({
         ) : null}
         <Button
           tone="quiet"
-          className="flex-[1.4] px-3! text-[16px]!"
+          className="flex-[1.4] px-3! text-[1rem]!"
           onClick={() => {
             void send();
           }}

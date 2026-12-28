@@ -37,7 +37,7 @@ const climbing = (route: Route, section: Section): Words => {
     `+${formatMetres(ascent)}`,
     climb === undefined
       ? 'No climbs'
-      : `Up to ${Math.round(climb.maxGrade)} %, climb ${route.climbs.indexOf(climb) + 1}`,
+      : `Up to ${Math.round(climb.maxGrade)}%, climb ${route.climbs.indexOf(climb) + 1}`,
   ];
 };
 
@@ -51,8 +51,8 @@ const ground = (route: Route, section: Section): string => {
 
 const Fact = ({ words: [title, text] }: { readonly words: Words }): JSX.Element => (
   <li className="min-w-0">
-    <span className="block truncate text-[15px] font-bold">{title}</span>
-    <span className="block truncate text-[13px] text-muted">{text}</span>
+    <span className="block truncate text-[0.9375rem] font-bold">{title}</span>
+    <span className="block truncate text-[0.8125rem] text-muted">{text}</span>
   </li>
 );
 
@@ -63,7 +63,7 @@ const PhotoButton = ({ photo }: { readonly photo: Photo }): JSX.Element => {
       <button
         type="button"
         aria-label="Show the photo of this section"
-        className="press relative z-10 size-11 shrink-0 overflow-hidden rounded-xl bg-[#e9efec]"
+        className="press relative z-10 size-11 shrink-0 overflow-hidden rounded-xl bg-recess"
         onClick={() => {
           setOpen(true);
         }}
@@ -81,9 +81,9 @@ const PhotoButton = ({ photo }: { readonly photo: Photo }): JSX.Element => {
           <img
             src={photo.url}
             alt="Taken along this section"
-            className="max-h-[70dvh] w-full rounded-2xl bg-[#e9efec] object-contain"
+            className="max-h-[70dvh] w-full rounded-2xl bg-recess object-contain"
           />
-          <figcaption className="pt-3 text-[13px] text-muted">
+          <figcaption className="pt-3 text-[0.8125rem] text-muted">
             {photo.creditUrl === null ? (
               photo.credit
             ) : (
@@ -137,23 +137,24 @@ const SectionCard = ({
       {/* As tall as a photo, so that nothing moves when the photos arrive. */}
       <div className="flex min-h-11 items-center gap-3">
         {photo === undefined ? null : <PhotoButton photo={photo} />}
-        <h3 className="min-w-0 flex-1 truncate text-[17px] font-bold">
+        <h3 className="min-w-0 flex-1 truncate text-[1.0625rem] font-bold">
           <button type="button" className="outline-none after:absolute after:inset-0" onClick={onShow}>
             {section.name}
           </button>
         </h3>
-        <span className="numbers shrink-0 text-[13px] text-muted">
+        <span className="numbers shrink-0 text-[0.8125rem] text-muted">
           {clock(from)} · {formatDistance(to - from)}
         </span>
       </div>
       <ul className="mt-2.5 grid grid-cols-2 gap-x-4 gap-y-2">
         <Fact words={climbing(route, section)} />
         <Fact words={[ground(route, section), here?.trafficTitle ?? '']} />
+        {/* The number already says how warm it is, so only the sky needs words. */}
         <Fact
           words={[
             weather === null
               ? 'No forecast yet'
-              : `${Math.round(weather.temperature)}° ${weather.title.toLowerCase()}`,
+              : `${Math.round(weather.temperature)}° ${weather.title.toLowerCase().split(' & ')[0] ?? ''}`,
             `Around ${clock((from + to) / 2)}`,
           ]}
         />
@@ -186,7 +187,7 @@ const SectionCards = ({
     <li
       key={section.from}
       aria-current={index === focus.section ? 'step' : undefined}
-      className={`relative rounded-3xl border border-line bg-white p-4 transition-colors duration-200 has-focus-visible:outline-2 has-focus-visible:outline-primary aria-[current=step]:border-primary ${cardClass}`}
+      className={`relative card p-4 pt-2 transition-shadow duration-200 has-focus-visible:outline-2 has-focus-visible:outline-primary aria-[current=step]:shadow-chosen ${cardClass}`}
     >
       <SectionCard
         route={route}
@@ -252,7 +253,7 @@ export const PreviewCards = (props: PreviewProps): JSX.Element => {
       >
         <SectionCards
           {...props}
-          cardClass="w-[min(322px,calc(100%-24px))] shrink-0 snap-start"
+          cardClass="w-[min(20.125rem,calc(100%-1.5rem))] shrink-0 snap-start"
           onShow={(index) => {
             swiped.current = false;
             showSection(index);
@@ -276,7 +277,7 @@ export const PreviewList = ({
   return (
     <section aria-label="Preview" className={`relative overflow-y-auto overscroll-contain px-5 ${className}`}>
       <h2 className="sr-only">Preview</h2>
-      <ol ref={list} className="space-y-3 pb-6">
+      <ol ref={list} className="space-y-3 pt-3 pb-6">
         <SectionCards
           {...props}
           cardClass="scroll-my-3"

@@ -46,6 +46,7 @@ private struct LoadedRouteView: View {
     @State private var topics: [Lens: Topic]
     @State private var size = CGSize.zero
     @State private var tab = Tab.details
+    @Namespace private var tabs
     @State private var conditions: Loadable<Conditions> = .loading
     @State private var sheet: Sheet?
     @State private var shared: SharedItem?
@@ -72,7 +73,7 @@ private struct LoadedRouteView: View {
                 samples: samples,
                 ride: ride,
                 preview: tab == .preview,
-                mapHeight: tab == .preview ? nil : size.height < 620 ? 170 : 216
+                mapHeight: tab == .preview ? nil : size.height < 620 ? 170 : size.height < 700 ? 216 : 252
             )
             switch tab {
             case .details: DetailsView(route: route, topics: topics, conditions: conditions)
@@ -153,7 +154,7 @@ private struct LoadedRouteView: View {
                 VStack(spacing: 1) {
                     Text(route.name).font(.odo(17, bold: true)).lineLimit(1)
                     HStack(spacing: 4) {
-                        Text(Format.start(route.startTime)).font(.numbers(12, style: .caption))
+                        Text(Format.start(route.startTime)).font(.numbers(13, style: .caption))
                         Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold))
                     }
                     .foregroundStyle(Palette.textMuted)
@@ -179,6 +180,7 @@ private struct LoadedRouteView: View {
                 tabButton("Details", .details)
                 tabButton("Preview", .preview)
             }
+            .animation(.smooth(duration: 0.22), value: tab)
             .padding(6)
             .background(.white, in: .capsule)
             .floating()
@@ -186,7 +188,18 @@ private struct LoadedRouteView: View {
             saveButton
         }
         .padding(.horizontal, 20)
+        // The cards of the preview end above the bar, so there is nothing to fade.
+        .padding(.top, tab == .preview ? 4 : 36)
         .padding(.bottom, 10)
+        .background {
+            // The page fades out below the bar, so that its words do not run into the buttons.
+            LinearGradient(
+                stops: [.init(color: Palette.background.opacity(0), location: 0), .init(color: Palette.background, location: 0.3)],
+                startPoint: .top, endPoint: .bottom
+            )
+            .ignoresSafeArea(edges: .bottom)
+            .allowsHitTesting(false)
+        }
     }
 
     private func tabButton(_ title: String, _ value: Tab) -> some View {
@@ -196,11 +209,15 @@ private struct LoadedRouteView: View {
         } label: {
             Text(title)
                 .font(.odo(16, bold: on))
-                .foregroundStyle(on ? Palette.primary : Palette.text)
+                .foregroundStyle(on ? Palette.primaryDeep : Palette.text)
                 .padding(.horizontal, 20)
                 .frame(minHeight: 48)
-                .background(on ? Palette.primaryTint : .clear, in: .capsule)
-                .animation(.smooth(duration: 0.2), value: on)
+                .background {
+                    if on {
+                        Capsule().fill(Palette.primaryTint).matchedGeometryEffect(id: "tab", in: tabs)
+                    }
+                }
+                .contentShape(.capsule)
         }
         .buttonStyle(.press)
         .accessibilityAddTraits(on ? .isSelected : [])
@@ -304,9 +321,7 @@ private struct ReadyView: View {
                     .font(.odo(14))
                     .foregroundStyle(Palette.textMuted)
                     .multilineTextAlignment(.center)
-                Button("Remove from saved", systemImage: "bookmark.slash", action: onRemove)
-                    .foregroundStyle(Palette.textMuted)
-                    .frame(minHeight: 44)
+                TextButton(title: "Remove from saved", icon: "bookmark.slash", action: onRemove)
             }
         }
     }

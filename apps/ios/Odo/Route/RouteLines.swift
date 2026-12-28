@@ -9,7 +9,7 @@ struct Paint: Hashable {
 
 extension [MapLine] {
     private static let edge = 8.0
-    private static let core = 5.0
+    static let core = 5.0
 
     /// A route that stands out on every ground, because its edge is dark.
     static func outlined(_ track: [TrackPoint], color: Color) -> [MapLine] {

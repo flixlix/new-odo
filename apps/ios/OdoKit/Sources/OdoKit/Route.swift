@@ -150,6 +150,9 @@ public struct RouteSummary: Codable, Hashable, Sendable, Identifiable {
     public var distance: Double
     public var duration: Double
     public var ascent: Double
+    public var minElevation: Double
+    public var maxElevation: Double
+    public var sparkline: [Double]
     public var saved: Bool
     public var ridden: Bool
 }
