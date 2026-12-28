@@ -40,9 +40,12 @@ describe('the routing queue', () => {
 });
 
 describe('the public routing server', () => {
-  it('is asked for an all-round way when the one for the bike takes a ferry', async () => {
+  it('is asked for all-round ways once the one for the bike took a ferry', async () => {
+    const asked: (string | null)[] = [];
     const engineFor = createBrouter('http://test', async (url) => {
-      const way = new URL(url).searchParams.get('profile') === 'gravel' ? 'route=ferry' : 'highway=track';
+      const profile = new URL(url).searchParams.get('profile');
+      asked.push(profile);
+      const way = profile === 'gravel' ? 'route=ferry' : 'highway=track';
       const messages = [
         ['Longitude', 'Latitude', 'WayTags'],
         ['9000000', '47100000', way],
@@ -54,9 +57,12 @@ describe('the public routing server', () => {
       return Response.json({ features: [{ geometry: { coordinates }, properties: { messages } }] });
     });
 
-    const { ways } = await engineFor('gravel', true)(from(9));
+    const engine = engineFor('gravel', true);
+    const { ways } = await engine(from(9));
+    await engine(from(9));
 
     expect(ways).toStrictEqual([{ highway: 'track' }]);
+    expect(asked).toStrictEqual(['gravel', 'trekking', 'trekking']);
   });
 
   it('is asked for ways without ferries', async () => {

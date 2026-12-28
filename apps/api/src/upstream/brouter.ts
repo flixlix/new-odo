@@ -151,6 +151,7 @@ export const createBrouter = (base: string, fetch: Fetch): RouteEngineFor => {
     // A ride takes several requests. The one that began first is finished first, or all would finish last.
     rides += 1;
     const turn = urgent ? 0 : rides;
+    let ferries = false;
     return async ({ waypoints, wishes, avoid }) => {
       const url = (profile: string): URL => {
         const target = new URL('/brouter', base);
@@ -168,12 +169,15 @@ export const createBrouter = (base: string, fetch: Fetch): RouteEngineFor => {
         return target;
       };
       try {
-        const profile = profileFor(bike, wishes);
+        // The gravel profile takes ferries whatever it is told. The all-round one listens, so once a
+        // Ride met a ferry, its other loops ask that one right away instead of every time twice.
+        const profile = ferries ? FALLBACK : profileFor(bike, wishes);
         const route = toRawRoute(await askWithFallback(client, url, profile, turn));
-        // The gravel profile takes ferries whatever it is told. The all-round one listens.
-        return profile !== FALLBACK && route.ways.some(isFerry)
-          ? toRawRoute(await client.get(url(FALLBACK), Answer, turn))
-          : route;
+        if (profile === FALLBACK || !route.ways.some(isFerry)) {
+          return route;
+        }
+        ferries = true;
+        return toRawRoute(await client.get(url(FALLBACK), Answer, turn));
       } catch (error) {
         if (isUnroutable(error)) {
           throw new NoRouteError('There is no road odo knows here', { cause: error });

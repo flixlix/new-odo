@@ -36,8 +36,8 @@ const readTile = (png: Uint8Array): Tile => {
 };
 
 export const createTerrain = (base: string, fetch: Fetch, now: () => number): TerrainFinder => {
-  // Loops can be found without it, so nobody waits long for this.
-  const client = createClient({ fetch, parallel: 4, service: 'Terrain', timeout: 4000 });
+  // The tiles come from far away, but only once a day, and a ride is much better with them.
+  const client = createClient({ fetch, parallel: 4, service: 'Terrain', timeout: 8000 });
   const cached = remember<Tile>(24 * 60, now, 40);
   const root = base.endsWith('/') ? base : `${base}/`;
   return async (around, reach): Promise<HeightAt> => {

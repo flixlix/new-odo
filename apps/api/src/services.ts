@@ -29,8 +29,8 @@ export const PUBLIC_SERVICES: ServiceUrls = {
   // Knows Europe only, but is open to apps, unlike overpass-api.de, which also turns away cloud servers.
   overpass: 'https://ovp.dresel.systems',
   photon: 'https://photon.komoot.io',
-  // The copy in Frankfurt of https://registry.opendata.aws/terrain-tiles, next to where odo runs.
-  terrain: 'https://elevation-tiles-prod-eu.s3.eu-central-1.amazonaws.com',
+  // https://registry.opendata.aws/terrain-tiles. Its copy in Frankfurt turns everyone away.
+  terrain: 'https://s3.amazonaws.com/elevation-tiles-prod',
   wikimedia: 'https://commons.wikimedia.org',
 };
 
