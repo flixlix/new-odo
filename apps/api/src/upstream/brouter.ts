@@ -106,19 +106,16 @@ const isUnroutable = (error: unknown): boolean =>
   error instanceof UpstreamError &&
   /not mapped|no track found|not found in|target island/iu.test(error.message);
 
-/** The public server stops requests at random when it has too many. The same one often works a moment later. */
-const isOverload = (error: unknown): boolean =>
-  error instanceof UpstreamError && error.message.includes('watchdog');
+/** The public server stops requests at random when it has too many, and turns away who asked a lot. */
+const isBusy = (error: unknown): boolean =>
+  error instanceof UpstreamError &&
+  (error.status === 403 || error.status === 429 || error.message.includes('watchdog'));
 
 const hasNoSuchProfile = (error: unknown): boolean =>
   error instanceof UpstreamError && /profile/iu.test(error.message);
 
-/** It turns away who asked a lot in a short time, with the request to come back later. */
-const isTurnedAway = (error: unknown): boolean =>
-  error instanceof UpstreamError && (error.status === 403 || error.status === 429);
-
-/** Milliseconds to wait before asking again, once turned away. */
-const PAUSES: readonly number[] = [1000, 2500];
+/** Milliseconds to wait before asking a busy server again. The same request often works a moment later. */
+const PAUSES: readonly number[] = [500, 2000];
 
 /** Asks one profile, and the all-round one when a server does not have it. */
 const askWithFallback = async (
@@ -131,11 +128,8 @@ const askWithFallback = async (
   try {
     return await client.get(url(profile), Answer, turn);
   } catch (error) {
-    if (isOverload(error)) {
-      return client.get(url(profile), Answer, turn);
-    }
     const [pause, ...later] = pauses;
-    if (isTurnedAway(error) && pause !== undefined) {
+    if (isBusy(error) && pause !== undefined) {
       await setTimeout(pause);
       return askWithFallback(client, url, profile, turn, later);
     }

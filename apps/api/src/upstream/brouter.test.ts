@@ -111,6 +111,6 @@ describe('the public routing server', () => {
     const [first = 0, second = 0] = asked;
 
     expect(asked).toHaveLength(2);
-    expect(second - first).toBeGreaterThan(900);
+    expect(second - first).toBeGreaterThan(400);
   });
 });
