@@ -86,29 +86,6 @@ export const waypointsOf = (start: LatLon, candidate: Candidate): LatLon[] =>
     ? loopWaypoints(start, candidate.bearing, candidate.distance, candidate.clockwise, candidate.corners)
     : stopWaypoints(start, candidate.stop, candidate.distance, candidate.clockwise);
 
-/** How far a corner is moved in, as a share of its way to the centre. */
-const MOVED = 0.75;
-
-/** The same loop with the corner closest to a place moved in, or `null` when a stop decides where it leads. */
-export const awayFrom = (start: LatLon, candidate: Candidate, spot: LatLon): Candidate | null => {
-  if (candidate.stop !== null) {
-    return null;
-  }
-  const away = waypointsOf(start, candidate)
-    .slice(1, -1)
-    .map((corner) => distanceBetween(corner, spot));
-  const closest = away.indexOf(Math.min(...away));
-  const [a, b, c] = candidate.corners;
-  return {
-    ...candidate,
-    corners: [
-      a * (closest === 0 ? MOVED : 1),
-      b * (closest === 1 ? MOVED : 1),
-      c * (closest === 2 ? MOVED : 1),
-    ],
-  };
-};
-
 /** A stop is best this part of the ride away, as the way home is the longer one. */
 const STOP_AT = 2.6;
 

@@ -1,11 +1,8 @@
 import { describe, expect, it } from 'vite-plus/test';
 
 import type { Candidate } from './shapes.ts';
-import { awayFrom, waypointsOf } from './shapes.ts';
 import type { Trial } from './sizing.ts';
 import { nextSize } from './sizing.ts';
-
-const START = { lat: 47.74, lon: 8.97 };
 
 const loopOf = (distance: number): Candidate => ({
   bearing: 90,
@@ -44,14 +41,5 @@ describe('sizes for a loop', () => {
     const other: Trial = { candidate: { ...loopOf(50_000), bearing: 180 }, fit: 1.4 };
 
     expect(nextSize(short, [short, other])).toBe(50_000);
-  });
-});
-
-describe('a loop with a corner on a ferry line', () => {
-  it('moves that corner in and leaves the others', () => {
-    const loop = loopOf(40_000);
-    const pier = waypointsOf(START, loop)[2] ?? START;
-
-    expect(awayFrom(START, loop, pier)?.corners).toStrictEqual([1, 0.75, 1]);
   });
 });

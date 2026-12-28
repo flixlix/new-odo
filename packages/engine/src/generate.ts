@@ -7,7 +7,7 @@ import { outlookOf } from './relief.ts';
 import type { HeightAt, TerrainFinder } from './relief.ts';
 import { FITS, fitOf, lengthPenalty, scoreLine, targetDistance } from './score.ts';
 import type { GenerateRequest } from './score.ts';
-import { DETOUR, awayFrom, candidatesFor, landPenalty, shapesFor, waypointsOf } from './shapes.ts';
+import { DETOUR, candidatesFor, landPenalty, shapesFor, waypointsOf } from './shapes.ts';
 import type { Candidate } from './shapes.ts';
 import { isSameShape, nextSize, sizeAfter } from './sizing.ts';
 import type { Trial } from './sizing.ts';
@@ -39,12 +39,6 @@ const NO_STOP = 1;
 
 const isLoop = (line: Line, target: number): boolean =>
   line.track.length > 10 && trackLength(line.track) > target * 0.35;
-
-/** Where a ride would have to board a ferry. */
-const pierOf = (line: Line): LatLon | null => {
-  const pier = line.track[line.ways.findIndex(isFerry)];
-  return pier === undefined ? null : toLatLon(pier);
-};
 
 type Found = { readonly candidate: Candidate; readonly loop: Loop; readonly fit: number };
 
@@ -81,18 +75,6 @@ const PATIENCE = 9000;
 const WAY_OFF = 0.2;
 
 const patienceFor = (best: Found): number => (Math.abs(best.fit - 1) > WAY_OFF ? PATIENCE * 2 : PATIENCE);
-
-/** Moves the corner by the water where a loop only fails for its ferry. Doing so once has to be enough. */
-const ferryAvoider = (start: LatLon): ((trial: Trial, pier: LatLon) => Candidate | null) => {
-  const moved = new Set<number>();
-  return ({ candidate, fit }, pier) => {
-    if (Math.abs(fit - 1) > WAY_OFF || moved.has(candidate.bearing)) {
-      return null;
-    }
-    moved.add(candidate.bearing);
-    return awayFrom(start, candidate, pier);
-  };
-};
 
 type Surroundings = {
   /** Coasts and mountains: closer to the start there may be roads after all. */
@@ -154,9 +136,6 @@ export const generateLoop = async (
   const found: Found[] = [];
   /** Every loop there was, also those with a ferry, as they too show how long a shape turns out. */
   const trials: Trial[] = [];
-  /** A loop that would have been fine without its ferry, with the corner by the water moved. */
-  let dry: Candidate | null = null;
-  const withoutFerry = ferryAvoider(start);
   /** How long to ask for, from how long the last loop turned out. */
   let size: number | null = null;
   let failure = 'every loop was too short or took a ferry';
@@ -171,12 +150,7 @@ export const generateLoop = async (
       }
       const result = judge(line, candidate, request, stopless);
       trials.push(result);
-      const pier = pierOf(line);
-      if (pier !== null) {
-        dry = withoutFerry(result, pier);
-        return null;
-      }
-      return result;
+      return line.ways.some(isFerry) ? null : result;
     } catch (error) {
       failure = String(error);
       return null;
@@ -184,11 +158,6 @@ export const generateLoop = async (
   };
 
   const nextCandidate = (best: Found | undefined): Candidate | undefined => {
-    if (dry !== null) {
-      const candidate = dry;
-      dry = null;
-      return candidate;
-    }
     if (best !== undefined && !fits(best) && (roughness(best) - least < 1 || found.length > 2)) {
       const times = trials.filter(({ candidate }) => isSameShape(candidate, best.candidate)).length;
       const distance = nextSize(best, trials);
