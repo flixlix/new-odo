@@ -103,7 +103,7 @@ const hills: typeof worldEngine = async (request) => {
 };
 
 /** How far north a loop leads, in degrees. */
-const meanLat = async (elevation: 'flat' | 'max', seed: number): Promise<number> => {
+const latOf = async (elevation: 'flat' | 'max', seed: number): Promise<number> => {
   const loop = await generateLoop(
     { rider, seed, start: START, wishes: { ...wishes, elevation } },
     hills,
@@ -159,8 +159,8 @@ describe('loop generation', () => {
 
   it('looks where the land is for a ride with climbs and for one without', async () => {
     const seeds = [1, 2, 3, 4, 5];
-    const hilly = await Promise.all(seeds.map(async (seed) => meanLat('max', seed)));
-    const flat = await Promise.all(seeds.map(async (seed) => meanLat('flat', seed)));
+    const hilly = await Promise.all(seeds.map(async (seed) => latOf('max', seed)));
+    const flat = await Promise.all(seeds.map(async (seed) => latOf('flat', seed)));
 
     expect(Math.min(...hilly)).toBeGreaterThan(START.lat);
     expect(Math.max(...flat)).toBeLessThan(START.lat);
