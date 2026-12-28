@@ -41,7 +41,7 @@ const buildApp = async (works: { routing: boolean; map: boolean }): Promise<Hono
     database,
     now,
     services: createServices(
-      { brouter: base, openMeteo: base, overpass: base, photon: base, wikimedia: base },
+      { brouter: base, openMeteo: base, overpass: base, photon: base, terrain: base, wikimedia: base },
       async (url, init) => {
         if ((!works.routing && url.includes('/brouter')) || (!works.map && url.includes('/interpreter'))) {
           throw new TypeError('connection refused');

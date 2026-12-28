@@ -108,7 +108,7 @@ const latOf = async (elevation: 'flat' | 'max', seed: number): Promise<number> =
     { rider, seed, start: START, wishes: { ...wishes, elevation } },
     hills,
     async () => [],
-    async (places) => places.map(land),
+    async () => land,
   );
   return loop.track.reduce((sum, point) => sum + point[1], 0) / loop.track.length;
 };

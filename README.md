@@ -72,12 +72,13 @@ odo ride and OpenStreetMap data.
 Migrations are not applied by a deployment. Run `pnpm db:migrate` first.
 
 These have defaults and can point to your own instances: `BROUTER_URL`, `OPEN_METEO_URL`, `OVERPASS_URL`,
-`PHOTON_URL`, `WIKIMEDIA_URL`. `BETTER_AUTH_URL` pins the address of the API; without it the API
+`PHOTON_URL`, `TERRAIN_URL`, `WIKIMEDIA_URL`. `BETTER_AUTH_URL` pins the address of the API; without it the API
 trusts the address it was asked at.
 
 ## Where the data comes from
 
 - **Routes, surfaces and elevation**: [BRouter](https://brouter.de) on OpenStreetMap
+- **The lie of the land**, to aim loops at hills or away from them: [Terrain Tiles](https://registry.opendata.aws/terrain-tiles) ([sources](https://github.com/tilezen/joerd/blob/master/docs/attribution.md))
 - **Weather and wind**: [Open-Meteo](https://open-meteo.com)
 - **Drinking water and other stops**: Overpass, run by [dresel.systems](https://ovp.dresel.systems), Europe only
 - **Places**: [Photon](https://photon.komoot.io), asked by the apps themselves because it does not always answer cloud servers

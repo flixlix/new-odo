@@ -26,10 +26,15 @@ export type GenerateRequest = {
 
 export const ascentPerKm = (wishes: RideWishes): number => ASCENT_PER_KM[wishes.elevation];
 
-export const targetDistance = (wishes: RideWishes, rider: RiderModel): number =>
+/** `climbing` in metres per kilometre is what the land has to offer, if that is known. */
+export const targetDistance = (
+  wishes: RideWishes,
+  rider: RiderModel,
+  climbing = Math.min(20, ascentPerKm(wishes)),
+): number =>
   wishes.length.by === 'distance'
     ? wishes.length.km * 1000
-    : distanceForDuration(rider, wishes.length.minutes, Math.min(20, ascentPerKm(wishes)));
+    : distanceForDuration(rider, wishes.length.minutes, climbing);
 
 /**
  * How long the ride is compared to what was asked, where 1 is exactly right.

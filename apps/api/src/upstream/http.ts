@@ -26,6 +26,7 @@ const reasonOf = (error: unknown): string => {
 };
 
 export type Client = {
+  readonly bytes: (url: URL) => Promise<Uint8Array>;
   readonly get: <Schema extends z.ZodType>(
     url: URL,
     schema: Schema,
@@ -76,6 +77,17 @@ const limiter = (
 
 export const createClient = ({ service, fetch, timeout, parallel }: ClientOptions): Client => {
   const limit = limiter(parallel);
+  const send = async (url: URL, init: RequestInit, accept: string): Promise<Response> => {
+    try {
+      return await fetch(url.href, {
+        ...init,
+        headers: { accept, 'user-agent': 'odo-route-planner/0.1' },
+        signal: AbortSignal.timeout(timeout),
+      });
+    } catch (error) {
+      throw new UpstreamError(service, null, reasonOf(error));
+    }
+  };
   const request = async <Schema extends z.ZodType>(
     url: URL,
     init: RequestInit,
@@ -83,13 +95,7 @@ export const createClient = ({ service, fetch, timeout, parallel }: ClientOption
     turn = 0,
   ): Promise<z.output<Schema>> =>
     limit(async () => {
-      const response = await fetch(url.href, {
-        ...init,
-        headers: { accept: 'application/json', 'user-agent': 'odo-route-planner/0.1' },
-        signal: AbortSignal.timeout(timeout),
-      }).catch((error: unknown) => {
-        throw new UpstreamError(service, null, reasonOf(error));
-      });
+      const response = await send(url, init, 'application/json');
       const text = await response.text();
       if (!response.ok) {
         throw new UpstreamError(service, response.status, text);
@@ -101,6 +107,14 @@ export const createClient = ({ service, fetch, timeout, parallel }: ClientOption
       }
     }, turn);
   return {
+    bytes: async (url) =>
+      limit(async () => {
+        const response = await send(url, {}, '*/*');
+        if (!response.ok) {
+          throw new UpstreamError(service, response.status, await response.text());
+        }
+        return new Uint8Array(await response.arrayBuffer());
+      }, 0),
     get: async (url, schema, turn) => request(url, {}, schema, turn),
     post: async (url, body, schema) => request(url, { body, method: 'POST' }, schema),
   };

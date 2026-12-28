@@ -3,8 +3,8 @@ import type { LatLon, Place, RideWishes, Stop, TrackPoint } from '@odo/contract'
 import { bearingBetween, bearingDifference, pointAt, toLatLon, trackLength } from './geo.ts';
 import type { Line, RawRoute, WayTags } from './raw-route.ts';
 import { removeSpurs, toLine } from './raw-route.ts';
-import { surveyRelief } from './relief.ts';
-import type { HeightFinder, Relief } from './relief.ts';
+import { outlookOf } from './relief.ts';
+import type { HeightAt, TerrainFinder } from './relief.ts';
 import { FITS, fitOf, lengthPenalty, scoreLine, targetDistance } from './score.ts';
 import type { GenerateRequest } from './score.ts';
 import { DETOUR, candidatesFor, landPenalty, shapesFor, waypointsOf } from './shapes.ts';
@@ -64,6 +64,12 @@ const goodEnough = (best: Found, tried: number, least: number): boolean => {
 const resize = ({ candidate, fit }: Found): number =>
   candidate.distance * Math.max(0.5, Math.min(1.8, 1 / fit));
 
+/**
+ * How long to ask for in another shape. A loop that is far off mostly met something that only it had to
+ * go around, such as a river, so half of what it was off by is enough.
+ */
+const sizeAfter = (result: Found): number => Math.sqrt(result.candidate.distance * resize(result));
+
 const MAX_TRIES = 6;
 
 /** A shape is made longer or shorter this often before it is given up. */
@@ -77,22 +83,40 @@ const WAY_OFF = 0.2;
 
 const patienceFor = (best: Found): number => (Math.abs(best.fit - 1) > WAY_OFF ? PATIENCE * 2 : PATIENCE);
 
+type Surroundings = {
+  readonly places: readonly Place[];
+  readonly heightAt: HeightAt | null;
+  /** What the land has against even the best loop, such as no hills for a rider who wants some. */
+  readonly least: number;
+  /** Metres to plan for. */
+  readonly target: number;
+};
+
 /** What there is to know about the surroundings before the first route. */
 const survey = async (
   request: GenerateRequest,
-  target: number,
   findStops: StopFinder,
-  findHeights: HeightFinder,
-): Promise<{ places: readonly Place[]; relief: Relief | null; least: number }> => {
-  const { start, wishes } = request;
-  const reach = target / DETOUR / 2.05;
-  const [places, relief] = await Promise.all([
+  findTerrain: TerrainFinder,
+): Promise<Surroundings> => {
+  const { start, wishes, rider } = request;
+  const usual = targetDistance(wishes, rider);
+  const reach = usual / DETOUR / 2.05;
+  const [places, heightAt] = await Promise.all([
     wishes.stop === 'none' ? [] : findStops(wishes.stop, start, reach),
-    surveyRelief(start, reach, findHeights),
+    // Loops may turn out longer than planned.
+    findTerrain(start, reach * 1.5),
   ]);
-  const [likely] = candidatesFor(request, [], target, relief);
-  const least = relief === null || likely === undefined ? 0 : landPenalty(request, likely, relief);
-  return { least, places, relief };
+  const [likely] = candidatesFor(request, [], usual, heightAt);
+  if (heightAt === null || likely === undefined) {
+    return { heightAt: null, least: 0, places, target: usual };
+  }
+  const { climbing } = outlookOf(heightAt, waypointsOf(start, likely));
+  return {
+    heightAt,
+    least: landPenalty(request, likely, heightAt),
+    places,
+    target: targetDistance(wishes, rider, Math.min(25, climbing)),
+  };
 };
 
 /**
@@ -104,15 +128,14 @@ export const generateLoop = async (
   request: GenerateRequest,
   engine: RouteEngine,
   findStops: StopFinder,
-  findHeights: HeightFinder = async () => [],
+  findTerrain: TerrainFinder = async () => null,
 ): Promise<Loop> => {
   const { wishes, start } = request;
-  const target = targetDistance(wishes, request.rider);
-  const { places, relief, least } = await survey(request, target, findStops, findHeights);
+  const { places, heightAt, least, target } = await survey(request, findStops, findTerrain);
   const began = Date.now();
-  const shapes = shapesFor(request, places, target, relief);
+  const shapes = shapesFor(request, places, target, heightAt);
   // Coasts and mountains: closer to the start there may be roads after all.
-  const closer = candidatesFor({ ...request, seed: request.seed + 1 }, [], target * 0.7, relief);
+  const closer = candidatesFor({ ...request, seed: request.seed + 1 }, [], target * 0.7, heightAt);
 
   const found: Found[] = [];
   const resizes = new Map<string, number>();
@@ -166,7 +189,7 @@ export const generateLoop = async (
     const result = await attempt(candidate);
     if (result !== null) {
       found.push(result);
-      size = resize(result);
+      size = sizeAfter(result);
     }
     if (result === null || result.fit > 1 + WAY_OFF) {
       shapes.moveOn(candidate, size ?? target);

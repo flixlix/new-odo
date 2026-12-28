@@ -1,7 +1,8 @@
 import type { Direction, LatLon, Place } from '@odo/contract';
 
 import { bearingBetween, bearingDifference, destination, distanceBetween } from './geo.ts';
-import type { Relief } from './relief.ts';
+import { outlookOf } from './relief.ts';
+import type { HeightAt } from './relief.ts';
 import { climbPenalty } from './score.ts';
 import type { GenerateRequest } from './score.ts';
 
@@ -107,10 +108,13 @@ const straightestStops = (places: readonly Place[], request: GenerateRequest, ta
     .toSorted((a, b) => cost(a) - cost(b));
 };
 
+/** Roads around a lake are longer than the way across, and make a loop hard to plan. */
+const WATER_WEIGHT = 4;
+
 /** What the land says against a loop, before there is a route. */
-export const landPenalty = (request: GenerateRequest, candidate: Candidate, relief: Relief): number => {
-  const { climbing, water } = relief(waypointsOf(request.start, candidate));
-  return climbPenalty(climbing, request.wishes) + water * 2;
+export const landPenalty = (request: GenerateRequest, candidate: Candidate, heightAt: HeightAt): number => {
+  const { climbing, water } = outlookOf(heightAt, waypointsOf(request.start, candidate));
+  return climbPenalty(climbing, request.wishes) + water * WATER_WEIGHT;
 };
 
 /** Every stop from its better side first, and then from the other. */
@@ -118,7 +122,7 @@ const loopsVia = (
   stops: readonly Place[],
   request: GenerateRequest,
   target: number,
-  relief: Relief | null,
+  heightAt: HeightAt | null,
 ): Candidate[] => {
   const sides = stops.map((stop) => {
     const both = [true, false].map((clockwise) => ({
@@ -128,9 +132,9 @@ const loopsVia = (
       distance: target,
       stop,
     }));
-    return relief === null
+    return heightAt === null
       ? both
-      : both.toSorted((a, b) => landPenalty(request, a, relief) - landPenalty(request, b, relief));
+      : both.toSorted((a, b) => landPenalty(request, a, heightAt) - landPenalty(request, b, heightAt));
   });
   return [0, 1].flatMap((side) => sides.flatMap((both) => both[side] ?? []));
 };
@@ -145,12 +149,12 @@ const APART = 40;
 const loopsAround = (
   request: GenerateRequest,
   target: number,
-  relief: Relief | null,
+  heightAt: HeightAt | null,
   next: () => number,
 ): Candidate[] => {
   const { direction } = request.wishes;
   const base = direction === 'any' ? next() * 360 : BEARINGS[direction];
-  if (relief === null) {
+  if (heightAt === null) {
     const offsets = direction === 'any' ? [0, 180, 90, 270] : [0, -22, 22, 0];
     return offsets.map((offset, index) => {
       const side = 0.8 + next() * 0.35;
@@ -172,7 +176,7 @@ const loopsAround = (
     distance: target,
     stop: null,
   }))
-    .map((candidate) => ({ candidate, penalty: landPenalty(request, candidate, relief) }))
+    .map((candidate) => ({ candidate, penalty: landPenalty(request, candidate, heightAt) }))
     .toSorted((a, b) => a.penalty - b.penalty)
     .map(({ candidate }) => candidate);
   const apart = direction === 'any' ? APART : APART / 4;
@@ -193,18 +197,18 @@ export const candidatesFor = (
   request: GenerateRequest,
   stops: readonly Place[],
   target: number,
-  relief: Relief | null,
+  heightAt: HeightAt | null,
 ): Candidate[] => {
   const next = random(request.seed);
   if (stops.length === 0) {
-    return loopsAround(request, target, relief, next);
+    return loopsAround(request, target, heightAt, next);
   }
   // Different seeds start from different stops, but always among the best few.
   const offset = Math.floor(next() * Math.min(3, stops.length));
   const chosen = [0, 1, 2]
     .slice(0, stops.length)
     .flatMap((index) => stops[(offset + index) % stops.length] ?? []);
-  return loopsVia(chosen, request, target, relief);
+  return loopsVia(chosen, request, target, heightAt);
 };
 
 /** After this many stops that did not work out, a ride without one is tried. */
@@ -221,9 +225,9 @@ export const shapesFor = (
   request: GenerateRequest,
   places: readonly Place[],
   target: number,
-  relief: Relief | null,
+  heightAt: HeightAt | null,
 ): Shapes => {
-  let shapes = candidatesFor(request, straightestStops(places, request, target), target, relief);
+  let shapes = candidatesFor(request, straightestStops(places, request, target), target, heightAt);
   const missed: Place[] = [];
   return {
     moveOn: ({ stop }, length) => {
@@ -237,7 +241,7 @@ export const shapesFor = (
         { ...request, seed: request.seed + missed.length },
         missed.length < MAX_MISSED ? straightestStops(others, request, length) : [],
         target,
-        relief,
+        heightAt,
       );
     },
     next: (length) => {
