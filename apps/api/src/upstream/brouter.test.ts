@@ -92,4 +92,25 @@ describe('the public routing server', () => {
 
     expect(profiles).toStrictEqual(['gravel', 'gravel']);
   });
+
+  it('is asked again after a pause when it turned a request away', async () => {
+    const asked: number[] = [];
+    const engineFor = createBrouter('http://test', async () => {
+      asked.push(performance.now());
+      const coordinates = [
+        [9, 47],
+        [9, 47.1],
+      ];
+      return asked.length === 1
+        ? new Response('Please, retry later!', { status: 403 })
+        : Response.json({ features: [{ geometry: { coordinates }, properties: {} }] });
+    });
+
+    await engineFor('gravel')(from(9));
+
+    const [first = 0, second = 0] = asked;
+
+    expect(asked).toHaveLength(2);
+    expect(second - first).toBeGreaterThan(900);
+  });
 });

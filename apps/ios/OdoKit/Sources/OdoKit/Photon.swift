@@ -81,11 +81,11 @@ struct Photon: Sendable {
         guard feature.geometry.coordinates.count >= 2 else { return nil }
         let found = feature.properties
         let address = found.street.map { [$0, found.housenumber].compactMap(\.self).joined(separator: " ") }
-        let parts = [found.name ?? address, found.name == nil ? nil : address, found.city ?? found.county, found.country]
-        var label: [String] = []
-        for part in parts.compactMap(\.self) where !part.isEmpty && !label.contains(part) {
-            label.append(part)
-        }
+        let town = found.city ?? found.county
+        // A street says little without its town, even where the place is named after the town.
+        let street = found.name == nil || address == found.name ? nil : address
+        let parts = [found.name ?? address, street, street == nil && town == found.name ? nil : town, found.country]
+        let label = parts.compactMap(\.self).filter { !$0.isEmpty }
         return Place(
             lat: feature.geometry.coordinates[1],
             lon: feature.geometry.coordinates[0],

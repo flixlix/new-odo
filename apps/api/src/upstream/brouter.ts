@@ -1,3 +1,5 @@
+import { setTimeout } from 'node:timers/promises';
+
 import type { Bike, LatLon, RideWishes } from '@odo/contract';
 import { NoRouteError, isFerry } from '@odo/engine';
 import type { RawRoute, RouteEngine, WayTags } from '@odo/engine';
@@ -111,18 +113,31 @@ const isOverload = (error: unknown): boolean =>
 const hasNoSuchProfile = (error: unknown): boolean =>
   error instanceof UpstreamError && /profile/iu.test(error.message);
 
+/** It turns away who asked a lot in a short time, with the request to come back later. */
+const isTurnedAway = (error: unknown): boolean =>
+  error instanceof UpstreamError && (error.status === 403 || error.status === 429);
+
+/** Milliseconds to wait before asking again, once turned away. */
+const PAUSES: readonly number[] = [1000, 2500];
+
 /** Asks one profile, and the all-round one when a server does not have it. */
 const askWithFallback = async (
   client: Client,
   url: (profile: string) => URL,
   profile: string,
   turn: number,
+  pauses = PAUSES,
 ): Promise<z.infer<typeof Answer>> => {
   try {
     return await client.get(url(profile), Answer, turn);
   } catch (error) {
     if (isOverload(error)) {
       return client.get(url(profile), Answer, turn);
+    }
+    const [pause, ...later] = pauses;
+    if (isTurnedAway(error) && pause !== undefined) {
+      await setTimeout(pause);
+      return askWithFallback(client, url, profile, turn, later);
     }
     if (hasNoSuchProfile(error) && profile !== FALLBACK) {
       return client.get(url(FALLBACK), Answer, turn);

@@ -85,6 +85,14 @@ struct PhotonTests {
         #expect(try Photon.places(from: Data(answer.utf8)).first?.name == "Radolfzell am Bodensee")
     }
 
+    @Test func saysInWhichTownAStreetIs() throws {
+        let answer = #"""
+        {"features": [{"geometry": {"coordinates": [9, 47.8]}, "properties": {
+          "name": "Stockach", "street": "Bahnhofstraße", "city": "Stockach", "country": "Germany"}}]}
+        """#
+        #expect(try Photon.places(from: Data(answer.utf8)).first?.area == "Bahnhofstraße, Stockach, Germany")
+    }
+
     @Test func tellsNobodyWhoAsks() throws {
         let request = Photon.request("Café & Bar", near: LatLon(lat: 47.85281, lon: 9.01159))
         let address = try #require(request.url?.absoluteString)
@@ -183,7 +191,7 @@ struct WordTests {
         #expect(Format.distance(154) == "150 m")
         #expect(Format.percent(0.004) == "<1%")
         #expect(Format.range(Stretch(from: 5200, to: 7700)) == "5.2–7.7 km")
-        #expect(Format.range(Stretch(from: 18_900, to: 19_100)) == "19 km")
+        #expect(Format.range(Stretch(from: 18_900, to: 19_100)) == "at 19 km")
         #expect(RideWishes(elevation: .hilly, stop: .cafe).summary == "2 h · Hilly · Café")
         #expect(Turn(at: 0, kind: .roundabout, exit: 2).text == "Take the second exit")
     }

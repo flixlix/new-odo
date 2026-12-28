@@ -28,6 +28,13 @@ describe('place search', () => {
     expect(placesFrom({ features: [stop, town] })[0]?.label).toBe('Radolfzell am Bodensee');
   });
 
+  it('says in which town a street is, also when the place has the name of the town', () => {
+    const station = at(47.8, 'Konstanz');
+    const features = [{ ...station, properties: { ...station.properties, street: 'Bahnhofplatz' } }];
+
+    expect(placesFrom({ features })[0]?.label).toBe('Konstanz, Bahnhofplatz, Konstanz, Germany');
+  });
+
   it('shows no more places than fit under the search', () => {
     const features = Array.from({ length: 15 }, (_, index) => at(47, `Street ${index}`));
 

@@ -91,6 +91,8 @@ const STOP_WORDS: Readonly<Record<RealStop, readonly [string, string]>> = {
   water: ['No drinking water on the way', 'odo found none that fits this loop. Fill your bottles at home.'],
 };
 
+const UNKNOWN = 'odo could not look for one just now. Try again later.';
+
 /** Where the break is that the rider asked for, or that there is none. */
 export const PlannedStop = ({ route }: { readonly route: Route }): JSX.Element | null => {
   const { stop: wish } = route.wishes;
@@ -100,8 +102,11 @@ export const PlannedStop = ({ route }: { readonly route: Route }): JSX.Element |
     return null;
   }
   const Icon = STOP_ICON[kind];
+  const [missing, reason] = STOP_WORDS[kind];
   const [title, text] =
-    stop === undefined ? STOP_WORDS[kind] : [stop.label, `${STOP_NAME[kind]} after ${formatMark(stop.at)}`];
+    stop === undefined
+      ? [missing, route.stopUnknown === true ? UNKNOWN : reason]
+      : [stop.label, `${STOP_NAME[kind]} after ${formatMark(stop.at)}`];
   return (
     <section className="card mt-3 flex items-start gap-3.5 px-5 py-4.5">
       <span

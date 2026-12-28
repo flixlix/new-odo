@@ -20,7 +20,7 @@ describe('shares', () => {
 
 describe('ranges', () => {
   it('are one number where both ends round to the same', () => {
-    expect([formatRange(5200, 7700), formatRange(18_900, 19_100)]).toStrictEqual(['5.2–7.7 km', '19 km']);
+    expect([formatRange(5200, 7700), formatRange(18_900, 19_100)]).toStrictEqual(['5.2–7.7 km', 'at 19 km']);
   });
 });
 

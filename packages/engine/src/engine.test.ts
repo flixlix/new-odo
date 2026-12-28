@@ -462,6 +462,19 @@ describe('conditions', () => {
     expect(windEffects(track, [stationWith({ windFrom: 0 })], moving)[20]?.cross).toBeCloseTo(20, 0);
   });
 
+  it('says how much of the ride is windy', () => {
+    const against = stationWith({ windFrom: 90 });
+    const later = [2, 3].map((offset) => hour(offset, { windFrom: 90, windSpeed: 22 }));
+    const turning = { ...against, hours: [hour(0), hour(1), ...later] };
+
+    expect(buildForecast(track, [against], moving)?.windText).toBe(
+      'Expect some headwind for most of your ride.',
+    );
+    expect(buildForecast(track, [turning], { ...moving, duration: 10_800 })?.windText).toBe(
+      'Expect some headwind in the second half of your ride.',
+    );
+  });
+
   it('puts the sunset between the hours', () => {
     const tiles = buildForecast(track, [stationWith({})], moving)?.tiles.map((tile) => tile.type);
 

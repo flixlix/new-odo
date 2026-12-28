@@ -173,13 +173,15 @@ extension PrepareItem.Kind {
 
 /// Where the break is that the rider asked for, or that there is none.
 struct PlannedStop: View {
+    private static let unknown = "odo could not look for one just now. Try again later."
+
     let route: Route
 
     var body: some View {
         let stop = route.stops.first
         let kind = stop?.kind ?? route.wishes.stop
         if kind != .none {
-            let words = stop.map { ($0.label, "\(kind.stopName) after \(Format.mark($0.at))") } ?? kind.missing
+            let words = stop.map { ($0.label, "\(kind.stopName) after \(Format.mark($0.at))") } ?? (kind.missing.0, route.stopUnknown == true ? Self.unknown : kind.missing.1)
             HStack(alignment: .top, spacing: 14) {
                 Image(systemName: kind.symbol)
                     .font(.system(size: 16, weight: .semibold))

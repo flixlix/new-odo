@@ -105,6 +105,8 @@ export const Route = RouteSummary.extend({
   sections: z.array(Section),
   shareId: z.string().nullable(),
   start: LatLon,
+  /** The map service was silent, so nobody knows whether there is the stop that was asked for. */
+  stopUnknown: z.boolean().optional(),
   stops: z.array(StopPoint),
   terrain: z.array(TerrainSpan),
   texts: z.object({ elevation: z.string(), terrain: z.string(), roads: z.string() }),

@@ -63,15 +63,18 @@ const explain = (error: unknown, nothing = NO_RIDE): never => {
 /** Raised when the search gets better in a way that rides found earlier should not keep missing. */
 const SEARCH = 3;
 
-const WEEK = 7 * 24 * 60 * 60 * 1000;
+const HOUR = 60 * 60 * 1000;
+const DAY = 24 * HOUR;
 
 /**
  * A ride stays the suggestion until it was ridden or a week has passed, so odo opens without a search.
- * One without the stop that was asked for only stays a day, because the map service may just have been busy.
+ * One without the stop that was asked for only stays a day, and an hour if the map service was silent.
  */
 const isFresh = ({ route }: StoredRoute, now: number): boolean => {
   const incomplete = route.wishes.stop !== 'none' && route.stops.length === 0;
-  return !route.ridden && now - Date.parse(route.createdAt) < (incomplete ? WEEK / 7 : WEEK);
+  const usual = incomplete ? DAY : 7 * DAY;
+  const lasts = route.stopUnknown === true ? HOUR : usual;
+  return !route.ridden && now - Date.parse(route.createdAt) < lasts;
 };
 
 /** Repeatable, so the same profile and place lead to the same ride. */
@@ -90,15 +93,19 @@ export type Planner = {
 };
 
 export const createPlanner = ({ database, services, now }: Dependencies): Planner => {
-  /** A ride without its stop beats no ride, so a silent map service is not fatal. */
-  const findStops: StopFinder = async (kind, around, radius) =>
-    orElse(services.map.findStops(kind, around, radius), []);
   const engineOf = (rider: Rider, wishes: RideWishes): RouteEngine =>
     services.engineFor(wishes.bike ?? rider.bike);
 
   const plan = async (rider: Rider, order: Order): Promise<{ facts: RouteFacts; name: string }> => {
     const { wishes, start, seed } = order;
     const model = riderModel(rider, wishes.bike);
+    const map = { silent: false };
+    /** A ride without its stop beats no ride, so a silent map service is not fatal. */
+    const findStops: StopFinder = async (kind, around, radius) => {
+      const places = await orElse(services.map.findStops(kind, around, radius), null);
+      map.silent = places === null;
+      return places ?? [];
+    };
     const loop = await generateLoop(
       { rider: model, seed, start, wishes },
       engineOf(rider, wishes),
@@ -116,7 +123,7 @@ export const createPlanner = ({ database, services, now }: Dependencies): Planne
       unpavedShare: unpavedShare(facts),
       wishes,
     });
-    return { facts, name };
+    return { facts: map.silent ? { ...facts, stopUnknown: true } : facts, name };
   };
 
   return {

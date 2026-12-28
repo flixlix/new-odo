@@ -45,9 +45,8 @@ export const Climbs = ({ route, focus }: { readonly route: Route; readonly focus
                 <span className="numbers grid size-6 shrink-0 place-items-center rounded-full bg-ink text-[0.8125rem] font-bold text-white">
                   {index + 1}
                 </span>
-                <span className="numbers w-15 text-[0.9375rem] whitespace-nowrap">
-                  <span className="sr-only">at </span>
-                  {formatMark(climb.from)}
+                <span className="numbers w-20 shrink-0 text-[0.9375rem] whitespace-nowrap">
+                  {climb.from < 50 ? 'at the start' : `at ${formatMark(climb.from)}`}
                 </span>
                 <Steps climb={climb} longest={longest} />
                 <span className="sr-only">{DIFFICULTY_LABEL[climb.difficulty]}</span>

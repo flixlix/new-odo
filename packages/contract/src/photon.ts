@@ -25,8 +25,13 @@ type Feature = z.infer<typeof PhotonAnswer>['features'][number];
 const toPlace = ({ geometry, properties }: Feature): Place => {
   const { name, street, housenumber, city, county, country } = properties;
   const address = street === undefined ? undefined : [street, housenumber].filter(Boolean).join(' ');
-  const parts = [name ?? address, name === undefined ? undefined : address, city ?? county, country];
-  const label = [...new Set(parts.filter((part) => part !== undefined && part !== ''))].join(', ');
+  const town = city ?? county;
+  // A street says little without its town, even where the place is named after the town.
+  const parts =
+    name === undefined || address === undefined || address === name
+      ? [...new Set([name ?? address, town, country])]
+      : [name, address, town, country];
+  const label = parts.filter((part) => part !== undefined && part !== '').join(', ');
   const [lon, lat] = geometry.coordinates;
   return { label: label === '' ? 'Unnamed place' : label.slice(0, 200), lat, lon };
 };

@@ -108,6 +108,7 @@ const Controls = ({
       <button
         type="button"
         className="press pointer-events-auto flex h-12 min-w-0 items-center gap-2 rounded-full bg-white hover:bg-canvas pr-3.5 pl-4 shadow-float"
+        title={start?.label}
         onClick={onStart}
       >
         <MapPin className="size-5 shrink-0 text-primary" aria-hidden />

@@ -80,6 +80,7 @@ struct DetailsView: View {
             VStack(spacing: 0) {
                 ForEach(route.climbs.indices, id: \.self) { index in
                     let climb = route.climbs[index]
+                    let place = climb.from < 50 ? "at the start" : "at \(Format.mark(climb.from))"
                     PickRow(on: focus.climb == index) {
                         focus.toggle(climb: index)
                     } content: {
@@ -88,7 +89,7 @@ struct DetailsView: View {
                             .foregroundStyle(.white)
                             .frame(width: 24, height: 24)
                             .background(Palette.text, in: .circle)
-                        Text(Format.mark(climb.from)).frame(width: 62, alignment: .leading)
+                        Text(place).frame(width: 82, alignment: .leading)
                         ClimbSteps(climb: climb, longest: longest)
                         Text("+\(Format.metres(climb.ascent))").frame(width: 62, alignment: .trailing)
                         Text("\(Int(climb.averageGrade.rounded()))%")
@@ -98,7 +99,7 @@ struct DetailsView: View {
                     .font(.numbers(15))
                     .lineLimit(1)
                     .accessibilityLabel(
-                        "Climb \(index + 1) at \(Format.mark(climb.from)), \(climb.difficulty.label), "
+                        "Climb \(index + 1) \(place), \(climb.difficulty.label), "
                             + "\(Format.metres(climb.ascent)) up at \(Int(climb.averageGrade.rounded()))%"
                     )
                     .accessibilityIdentifier("climb-\(index + 1)")

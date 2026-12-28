@@ -24,8 +24,13 @@ const TAGS: readonly string[] = [
 ];
 
 const tagsAt = (place: LatLon, start: LatLon): string => {
-  if (distanceBetween(place, start) < 1200) {
+  const away = distanceBetween(place, start);
+  if (away < 1200) {
     return 'highway=residential surface=asphalt estimated_town_class=5';
+  }
+  // Every ride has cobblestones, so that the tests can always look for them.
+  if (away < 1800) {
+    return 'highway=residential surface=sett estimated_town_class=5';
   }
   const pick = Math.floor(Math.abs(Math.sin(place.lat * 60) + Math.cos(place.lon * 45)) * 3);
   return TAGS[pick] ?? 'highway=cycleway surface=asphalt';
