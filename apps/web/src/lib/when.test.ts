@@ -29,7 +29,6 @@ describe('when a ride starts', () => {
   it('starts now when the planned time is long gone', () => {
     const now = new Date('2026-05-09T15:05:00Z');
 
-
     expect(new Date(startingFrom('2026-05-08T15:05:00Z', now))).toStrictEqual(now);
     expect(startingFrom('2026-05-09T14:50:00Z', now)).toBe('2026-05-09T14:50:00Z');
     expect(startingFrom('2026-05-10T09:00:00Z', now)).toBe('2026-05-10T09:00:00Z');
