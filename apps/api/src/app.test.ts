@@ -27,7 +27,7 @@ const answers: Onboarding = {
 
 const now = (): number => NOW;
 
-const buildApp = async (routingWorks: { current: boolean }): Promise<Hono> => {
+const buildApp = async (works: { routing: boolean; map: boolean }): Promise<Hono> => {
   const database = await connectLocal(null);
   const fake = createFakeUpstreams();
   const base = 'http://fake';
@@ -43,7 +43,7 @@ const buildApp = async (routingWorks: { current: boolean }): Promise<Hono> => {
     services: createServices(
       { brouter: base, openMeteo: base, overpass: base, photon: base, wikimedia: base },
       async (url, init) => {
-        if (!routingWorks.current && url.includes('/brouter')) {
+        if ((!works.routing && url.includes('/brouter')) || (!works.map && url.includes('/interpreter'))) {
           throw new TypeError('connection refused');
         }
         return fake.request(url, init);
@@ -85,7 +85,7 @@ const signUp = async (app: Hono, email: string): Promise<Send> => {
 const Profiles = z.array(RouteProfile);
 
 describe('the API', { timeout: 30_000 }, () => {
-  const routingWorks = { current: true };
+  const works = { map: true, routing: true };
   let app: Hono;
   let send: Send;
   let profiles: RouteProfile[];
@@ -105,7 +105,7 @@ describe('the API', { timeout: 30_000 }, () => {
     });
 
   beforeAll(async () => {
-    app = await buildApp(routingWorks);
+    app = await buildApp(works);
     send = await signUp(app, 'rider@example.com');
     await send('POST', '/rider/onboarding', Rider, answers);
     profiles = await send('GET', '/profiles', Profiles);
@@ -272,12 +272,27 @@ describe('the API', { timeout: 30_000 }, () => {
     expect(refused.error.code).toBe('invalid');
   });
 
+  it('does not claim that there is no café when the map service is silent', async () => {
+    const wishes = { ...firstProfile().wishes, stop: 'cafe' as const };
+    works.map = false;
+    const ride = await send('POST', '/routes', Route, {
+      profileId: null,
+      start: START,
+      startTime: RIDE,
+      wishes,
+    });
+    works.map = true;
+
+    expect(ride.stops).toStrictEqual([]);
+    expect(ride.stopUnknown).toBe(true);
+  });
+
   it('says what went wrong when there is no road, or no routing service', async () => {
     const order = { profileId: null, startTime: RIDE, wishes: firstProfile().wishes };
     const atSea = await send('POST', '/routes', ApiError, { ...order, start: { lat: 45, lon: -30 } });
-    routingWorks.current = false;
+    works.routing = false;
     const offline = await send('POST', '/routes', ApiError, { ...order, start: START });
-    routingWorks.current = true;
+    works.routing = true;
 
     expect(atSea.error.code).toBe('no_route');
     expect(offline.error.code).toBe('upstream');

@@ -7,19 +7,32 @@ struct DetailsView: View {
     let route: Route
     let topics: [Lens: Topic]
     let conditions: Loadable<Conditions>
+    let onRetry: () async -> Void
     @State private var reached: Set<Lens> = []
+    /// In hundredths, because it is rounded to pixels.
+    @ScaledMetric private var growth = 100.0
+
+    /// How much wider the columns of the climbs are. Their text stops growing at some point.
+    private var textScale: Double { min(growth / 100, 1.25) }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 stats
                 if let warnings = conditions.value?.warnings, !warnings.isEmpty { WarningList(warnings: warnings) }
+                PlannedStop(route: route)
                 climbs.reading(.climbs, $reached)
                 composition(.surface, route.texts.terrain).reading(.surface, $reached)
                 composition(.roads, route.texts.roads).reading(.roads, $reached)
                 switch conditions {
                 case .loading: ProgressView().frame(maxWidth: .infinity).padding(.vertical, 40).card()
-                case .failed(let message): Problem(message: message).padding(20).card()
+                case .failed(let message):
+                    VStack(spacing: 14) {
+                        Problem(message: message)
+                        WideButton("Try again", tone: .quiet, action: onRetry)
+                    }
+                    .padding(20)
+                    .card()
                 case .loaded(let conditions):
                     if let forecast = conditions.forecast {
                         composition(.wind, forecast.windText, hours: forecast.wind).reading(.wind, $reached)
@@ -58,7 +71,7 @@ struct DetailsView: View {
     private func stat(_ name: String, @ViewBuilder value: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             value().minimumScaleFactor(0.7).frame(minHeight: 28)
-            Text(name).font(.odo(13)).foregroundStyle(Palette.textMuted).lineLimit(1)
+            Text(name).font(.odo(13)).foregroundStyle(Palette.textMuted).lineLimit(1).minimumScaleFactor(0.8)
         }
         .accessibilityElement(children: .combine)
     }
@@ -72,6 +85,7 @@ struct DetailsView: View {
             VStack(spacing: 0) {
                 ForEach(route.climbs.indices, id: \.self) { index in
                     let climb = route.climbs[index]
+                    let place = climb.from < 50 ? "at the start" : "at \(Format.mark(climb.from))"
                     PickRow(on: focus.climb == index) {
                         focus.toggle(climb: index)
                     } content: {
@@ -80,17 +94,18 @@ struct DetailsView: View {
                             .foregroundStyle(.white)
                             .frame(width: 24, height: 24)
                             .background(Palette.text, in: .circle)
-                        Text(Format.mark(climb.from)).frame(width: 62, alignment: .leading)
+                        Text(place).frame(width: 82 * textScale, alignment: .leading)
                         ClimbSteps(climb: climb, longest: longest)
-                        Text("+\(Format.metres(climb.ascent))").frame(width: 62, alignment: .trailing)
+                        Text("+\(Format.metres(climb.ascent))").frame(width: 62 * textScale, alignment: .trailing)
                         Text("\(Int(climb.averageGrade.rounded()))%")
                             .foregroundStyle(Palette.textMuted)
-                            .frame(width: 40, alignment: .trailing)
+                            .frame(width: 40 * textScale, alignment: .trailing)
                     }
                     .font(.numbers(15))
                     .lineLimit(1)
+                    .dynamicTypeSize(...DynamicTypeSize.xxLarge)
                     .accessibilityLabel(
-                        "Climb \(index + 1) at \(Format.mark(climb.from)), \(climb.difficulty.label), "
+                        "Climb \(index + 1) \(place), \(climb.difficulty.label), "
                             + "\(Format.metres(climb.ascent)) up at \(Int(climb.averageGrade.rounded()))%"
                     )
                     .accessibilityIdentifier("climb-\(index + 1)")

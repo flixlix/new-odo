@@ -186,6 +186,8 @@ public struct Route: Codable, Hashable, Sendable, Identifiable {
     public var ridden: Bool
     public var shareId: String?
     public var start: LatLon
+    /// The map service was silent, so nobody knows whether there is the stop that was asked for.
+    public var stopUnknown: Bool?
     public var stops: [StopPoint]
     public var climbs: [Climb]
     public var sections: [RouteSection]

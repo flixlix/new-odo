@@ -106,23 +106,15 @@ export const loopWaypoints = (
   return [start, ...corners, start];
 };
 
-/** A loop out to a stop and home another way. */
+/** Straight to a stop, and the wide way home. Every corner more may lie across a lake. */
 const stopWaypoints = (start: LatLon, stop: LatLon, distance: number, clockwise: boolean): LatLon[] => {
   const straight = distanceBetween(start, stop);
   const bearing = bearingBetween(start, stop);
-  const legs = distance / DETOUR / 2;
-  // Height of the triangle that makes both legs together as long as we need.
-  const height = Math.sqrt(Math.max(0, (legs / 2) ** 2 - (straight / 2) ** 2));
+  const back = distance / DETOUR - straight;
+  // Height of the triangle whose other two sides are as long as the way home should be.
+  const height = Math.sqrt(Math.max(0, (back / 2) ** 2 - (straight / 2) ** 2));
   const middle = destination(start, bearing, straight / 2);
-  const side = clockwise ? 90 : -90;
-  const offset = Math.max(800, height);
-  return [
-    start,
-    destination(middle, bearing - side, offset),
-    stop,
-    destination(middle, bearing + side, offset),
-    start,
-  ];
+  return [start, stop, destination(middle, bearing + (clockwise ? 90 : -90), Math.max(800, height)), start];
 };
 
 /** One loop worth trying. Its size can change without changing its shape. */
@@ -153,6 +145,9 @@ export const fitOf = (line: Line, { wishes, rider }: GenerateRequest): number =>
 
 const FIT_WEIGHT = 5;
 
+/** A ride without the stop that was asked for only wins where those with one are far too long or short. */
+const NO_STOP = 1;
+
 export const scoreLine = (line: Line, request: GenerateRequest): number => {
   const distance = trackLength(line.track);
   const { wishes, rider } = request;
@@ -182,9 +177,12 @@ export const scoreLine = (line: Line, request: GenerateRequest): number => {
   );
 };
 
+/** A stop is best this part of the ride away, as the way home is the longer one. */
+const STOP_AT = 2.6;
+
 const straightestStops = (places: readonly Place[], request: GenerateRequest, target: number): Place[] => {
   const { start, wishes } = request;
-  const ideal = target / DETOUR / 3;
+  const ideal = target / DETOUR / STOP_AT;
   const cost = (place: Place): number => {
     const away = Math.abs(distanceBetween(start, place) - ideal) / ideal;
     const turn =
@@ -226,10 +224,54 @@ const candidatesFor = (request: GenerateRequest, stops: readonly Place[], target
   }));
 };
 
+/** After this many stops that did not work out, a ride without one is tried. */
+const MAX_MISSED = 2;
+
+type Shapes = {
+  /** The next one to try, if possible with a stop that a ride of this length can reach. */
+  readonly next: (length: number) => Candidate | undefined;
+  /** Gives up on a stop that has no ride of this length. */
+  readonly moveOn: (tried: Candidate, length: number) => void;
+};
+
+const shapesFor = (request: GenerateRequest, places: readonly Place[], target: number): Shapes => {
+  let shapes = candidatesFor(request, straightestStops(places, request, target), target);
+  const missed: Place[] = [];
+  return {
+    moveOn: ({ stop }, length) => {
+      if (stop === null) {
+        return;
+      }
+      missed.push(stop);
+      // What is across a lake for one stop is across it for its neighbours too, so this looks elsewhere.
+      const others = places.filter((place) => missed.every((miss) => distanceBetween(miss, place) > 1000));
+      shapes = candidatesFor(
+        { ...request, seed: request.seed + missed.length },
+        missed.length < MAX_MISSED ? straightestStops(others, request, length) : [],
+        target,
+      );
+    },
+    next: (length) => {
+      const reach = length / DETOUR / 2.05;
+      const within = shapes.findIndex(
+        ({ stop }) => stop === null || distanceBetween(request.start, stop) < reach,
+      );
+      return shapes.splice(Math.max(0, within), 1)[0];
+    },
+  };
+};
+
 const usable = (line: Line, target: number): boolean =>
   line.track.length > 10 && trackLength(line.track) > target * 0.35 && !line.ways.some(isFerry);
 
 type Found = { readonly candidate: Candidate; readonly loop: Loop; readonly fit: number };
+
+/** `stopless` when there are stops of the kind that was asked for, and this candidate has none. */
+const judge = (line: Line, candidate: Candidate, request: GenerateRequest, stopless: boolean): Found => ({
+  candidate,
+  fit: fitOf(line, request),
+  loop: { ...line, score: scoreLine(line, request) + (stopless ? NO_STOP : 0), stop: candidate.stop },
+});
 
 /** Off by no more than this, a ride is as long as it was asked for. */
 const FITS = 0.1;
@@ -251,6 +293,11 @@ const MAX_TRIES = 6;
 /** Every try means waiting for a routing service, so after this many milliseconds the best so far has to do. */
 const PATIENCE = 9000;
 
+/** Off by more than this, a ride is not the one that was asked for, and worth waiting twice as long. */
+const WAY_OFF = 0.2;
+
+const patienceFor = (best: Found): number => (Math.abs(best.fit - 1) > WAY_OFF ? PATIENCE * 2 : PATIENCE);
+
 /**
  * Loops are searched for, not computed: route one, score it against the wishes,
  * and try another shape or size until one is good. One after the other, because
@@ -262,28 +309,28 @@ export const generateLoop = async (
   findStops: StopFinder,
 ): Promise<Loop> => {
   const { wishes, start } = request;
-  const began = Date.now();
   const target = targetDistance(wishes, request.rider);
   const places = wishes.stop === 'none' ? [] : await findStops(wishes.stop, start, target / DETOUR / 2.05);
-  const shapes = candidatesFor(request, straightestStops(places, request, target), target);
+  const began = Date.now();
+  const shapes = shapesFor(request, places, target);
   // Coasts and mountains: closer to the start there may be roads after all.
   const closer = candidatesFor({ ...request, seed: request.seed + 1 }, [], target * 0.7);
-
-  const ride = async (candidate: Candidate): Promise<Found | null> => {
-    const raw = await engine({ avoid: null, waypoints: waypointsOf(start, candidate), wishes });
-    const line = toLine(removeSpurs(raw, candidate.stop));
-    return usable(line, target)
-      ? {
-          candidate,
-          fit: fitOf(line, request),
-          loop: { ...line, score: scoreLine(line, request), stop: candidate.stop },
-        }
-      : null;
-  };
 
   const found: Found[] = [];
   const resized = new Set<string>();
   let failure = 'every loop was too short or took a ferry';
+  const attempt = async (candidate: Candidate): Promise<Found | null> => {
+    try {
+      const waypoints = waypointsOf(start, candidate);
+      const raw = await engine({ avoid: null, waypoints, wishes });
+      const line = toLine(removeSpurs(raw, candidate.stop));
+      const stopless = places.length > 0 && candidate.stop === null;
+      return usable(line, target) ? judge(line, candidate, request, stopless) : null;
+    } catch (error) {
+      failure = String(error);
+      return null;
+    }
+  };
   /** How long to ask for, from how long the last loop turned out. */
   let size: number | null = null;
 
@@ -293,9 +340,7 @@ export const generateLoop = async (
       resized.add(shape);
       return { ...best.candidate, distance: resize(best) };
     }
-    const reach = (size ?? target) / DETOUR / 2.05;
-    const within = shapes.findIndex(({ stop }) => stop === null || distanceBetween(start, stop) < reach);
-    const [shaped] = shapes.splice(Math.max(0, within), 1);
+    const shaped = shapes.next(size ?? target);
     if (shaped !== undefined) {
       return size === null ? shaped : { ...shaped, distance: size };
     }
@@ -307,7 +352,7 @@ export const generateLoop = async (
     const [best] = found.toSorted((a, b) => a.loop.score - b.loop.score);
     if (
       best !== undefined &&
-      (goodEnough(best, found.length) || tried > MAX_TRIES || Date.now() - began > PATIENCE)
+      (goodEnough(best, found.length) || tried > MAX_TRIES || Date.now() - began > patienceFor(best))
     ) {
       return best.loop;
     }
@@ -315,15 +360,14 @@ export const generateLoop = async (
     if (candidate === undefined || Date.now() - began > PATIENCE * 2) {
       break;
     }
-    try {
-      // oxlint-disable-next-line no-await-in-loop
-      const result = await ride(candidate);
-      if (result !== null) {
-        found.push(result);
-        size = resize(result);
-      }
-    } catch (error) {
-      failure = String(error);
+    // oxlint-disable-next-line no-await-in-loop
+    const result = await attempt(candidate);
+    if (result !== null) {
+      found.push(result);
+      size = resize(result);
+    }
+    if (result === null || result.fit > 1 + WAY_OFF) {
+      shapes.moveOn(candidate, size ?? target);
     }
   }
   const [best] = found.toSorted((a, b) => a.loop.score - b.loop.score);

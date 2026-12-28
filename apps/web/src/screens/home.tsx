@@ -11,9 +11,11 @@ import { RoundButton } from '#web/components/controls.tsx';
 import { RouteMap } from '#web/components/map.tsx';
 import type { MapMarker } from '#web/components/map.tsx';
 import { Sheet } from '#web/components/sheet.tsx';
+import { placeParts } from '#web/lib/places.ts';
 import { profilesQuery, riderQuery, suggestionQuery } from '#web/lib/queries.ts';
 import { outlined } from '#web/lib/route-lines.ts';
 import { useDesk } from '#web/lib/use-media.ts';
+import { useTitle } from '#web/lib/use-title.ts';
 import { useVisible } from '#web/lib/use-visible.ts';
 
 import { CustomRide } from './custom-ride.tsx';
@@ -24,10 +26,7 @@ import { Frame, TileBody } from './tile.tsx';
 const REST = 120;
 const LAKE_CONSTANCE: LatLon = { lat: 47.85, lon: 9.01 };
 
-const inOrder = (profiles: RouteProfile[]): RouteProfile[] => {
-  const now = new Date();
-  return orderForMoment(profiles, now.getDay(), now.getHours());
-};
+const inOrder = (profiles: RouteProfile[]): RouteProfile[] => orderForMoment(profiles, new Date());
 
 type StartControl = {
   readonly start: Place | null;
@@ -109,11 +108,14 @@ const Controls = ({
       <button
         type="button"
         className="press pointer-events-auto flex h-12 min-w-0 items-center gap-2 rounded-full bg-white hover:bg-canvas pr-3.5 pl-4 shadow-float"
+        title={start?.label}
         onClick={onStart}
       >
         <MapPin className="size-5 shrink-0 text-primary" aria-hidden />
         <span className="sr-only">Start: </span>
-        <span className="truncate font-bold">{start?.label ?? 'Choose where you start'}</span>
+        <span className="truncate font-bold">
+          {start === null ? 'Choose where you start' : placeParts(start.label).name}
+        </span>
         <ChevronDown className="size-4.5 shrink-0 text-muted" aria-hidden />
       </button>
       {desk ? (
@@ -151,6 +153,7 @@ export const Home = (): JSX.Element => {
   const { start, choose } = useStart(rider?.home ?? null);
   const [sheet, setSheet] = useState<'custom' | 'start' | null>(null);
   const desk = useDesk();
+  useTitle(null);
   // The order suits the moment the app was opened, and stays put while it is open.
   const { data: profiles = [] } = useQuery({ ...profilesQuery, select: inOrder });
   const { scroller, visible, setVisible } = useVisible(profiles.length, '0px', !desk);

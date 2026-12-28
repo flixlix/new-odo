@@ -231,6 +231,9 @@ const BADNESS: readonly Sky[] = [
   'thunderstorm',
 ];
 
+/** Percent from which rain is worth a word, even where the hour itself is only called cloudy. */
+export const LIKELY_RAIN = 60;
+
 const describeWeather = (tiles: readonly WeatherTile[]): string => {
   const hours = tiles.filter((tile) => tile.type === 'hour');
   if (hours.length === 0) {
@@ -241,7 +244,10 @@ const describeWeather = (tiles: readonly WeatherTile[]): string => {
     (sky, tile) => (BADNESS.indexOf(tile.sky) > BADNESS.indexOf(sky) ? tile.sky : sky),
     'sunny',
   );
-  return `Expect ${temperatureWord(mean)} weather with ${SKY_WORDS[worst]}.`;
+  const dry = BADNESS.indexOf(worst) < BADNESS.indexOf('drizzle');
+  const chance = Math.max(...hours.map((tile) => tile.rainChance));
+  const rain = dry && chance >= LIKELY_RAIN ? ', and probably some rain' : '';
+  return `Expect ${temperatureWord(mean)} weather with ${SKY_WORDS[worst]}${rain}.`;
 };
 
 const third = (at: number, distance: number): string => {
@@ -250,6 +256,27 @@ const third = (at: number, distance: number): string => {
     return 'at the start of';
   }
   return share < 2 / 3 ? 'halfway through' : 'at the end of';
+};
+
+/** Which part of the ride is windy: most of it, one half, or only around the windiest spot. */
+const windyPart = (
+  effects: readonly WindEffect[],
+  strength: (effect: WindEffect) => number,
+  at: number,
+  distance: number,
+): string => {
+  const most = Math.max(...effects.map(strength));
+  const shareOf = (part: readonly WindEffect[]): number =>
+    part.filter((effect) => strength(effect) >= most / 2).length / Math.max(1, part.length);
+  const first = shareOf(effects.filter((effect) => effect.at < distance / 2));
+  const second = shareOf(effects.filter((effect) => effect.at >= distance / 2));
+  if (first > 0.6 && second > 0.6) {
+    return 'for most of';
+  }
+  if (Math.max(first, second) > 0.6 && Math.min(first, second) < 0.3) {
+    return `in the ${first > second ? 'first' : 'second'} half of`;
+  }
+  return third(at, distance);
 };
 
 const describeWind = (effects: readonly WindEffect[], distance: number): string => {
@@ -265,12 +292,12 @@ const describeWind = (effects: readonly WindEffect[], distance: number): string 
     return 'Barely any wind to speak of.';
   }
   if (cross.cross > 25 && cross.cross > -head.effect) {
-    return `Expect some heavy crosswinds ${third(cross.at, distance)} your ride.`;
+    return `Expect some heavy crosswinds ${windyPart(effects, (effect) => effect.cross, cross.at, distance)} your ride.`;
   }
   if (-head.effect > tail.effect) {
-    return `Expect ${-head.effect > 22 ? 'a strong' : 'some'} headwind ${third(head.at, distance)} your ride.`;
+    return `Expect ${-head.effect > 22 ? 'a strong' : 'some'} headwind ${windyPart(effects, (effect) => -effect.effect, head.at, distance)} your ride.`;
   }
-  return `Enjoy a tailwind ${third(tail.at, distance)} your ride.`;
+  return `Enjoy a tailwind ${windyPart(effects, (effect) => effect.effect, tail.at, distance)} your ride.`;
 };
 
 export const buildForecast = (

@@ -1,6 +1,20 @@
 import OdoKit
 import SwiftUI
 
+/// A place on two lines, because places of the same name only differ in the second one.
+private struct PlaceName: View {
+    let place: Place
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(place.name).font(.odo(17, bold: true)).foregroundStyle(Palette.text)
+            if !place.area.isEmpty { Text(place.area).font(.odo(14)).foregroundStyle(Palette.textMuted) }
+        }
+        .lineLimit(1)
+        .accessibilityElement(children: .combine)
+    }
+}
+
 /// Finds a street, village or station, or uses where the rider is.
 struct PlaceSearch: View {
     /// Identifies the search, so that a page can scroll it to the top and leave room for the results.
@@ -16,6 +30,9 @@ struct PlaceSearch: View {
     let onPick: (Place) -> Void
     @State private var text = ""
     @State private var found: [Place] = []
+    /// The text that `found` answers, which is older than `text` while the rider types.
+    @State private var answered = ""
+    @State private var searching = false
     @State private var problem: String?
     @FocusState private var focused: Bool
 
@@ -32,6 +49,10 @@ struct PlaceSearch: View {
                     .submitLabel(.search)
                     .autocorrectionDisabled()
                     .accessibilityLabel("Search for a place or address")
+                    .onSubmit {
+                        if answered == text, let best = found.first { pick(best) }
+                    }
+                if searching { ProgressView() }
             }
             .field()
             Problem(message: problem)
@@ -43,10 +64,10 @@ struct PlaceSearch: View {
                         } label: {
                             HStack(spacing: 12) {
                                 Image(systemName: "mappin").foregroundStyle(Palette.primary)
-                                Text(place.label).multilineTextAlignment(.leading)
+                                PlaceName(place: place)
                             }
-                            .padding(.vertical, 12)
-                            .frame(maxWidth: .infinity, minHeight: 50, alignment: .leading)
+                            .padding(.vertical, 8)
+                            .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
                             .contentShape(.rect)
                         }
                         .buttonStyle(.press)
@@ -86,13 +107,17 @@ struct PlaceSearch: View {
         let query = text.trimmingCharacters(in: .whitespaces)
         guard query.count > 2 else {
             found = []
+            problem = nil
             return
         }
         do {
             // Typing cancels this task, so only a pause leads to a search.
             try await Task.sleep(for: .milliseconds(300))
+            searching = true
+            defer { searching = false }
             found = try await odo.client.places(matching: query, near: near)
-            problem = found.isEmpty ? "Nothing found. Try the name of the town." : nil
+            answered = text
+            problem = found.isEmpty ? "Nothing found. Try the village or a street nearby." : nil
         } catch is CancellationError {
             return
         } catch {
@@ -114,7 +139,7 @@ struct PlacePicker: View {
             if let place {
                 HStack(spacing: 12) {
                     Image(systemName: "mappin.and.ellipse").foregroundStyle(Palette.primary).accessibilityHidden(true)
-                    Text(place.label).font(.odo(17, bold: true)).lineLimit(2).padding(.vertical, 8)
+                    PlaceName(place: place).padding(.vertical, 8)
                     Spacer(minLength: 8)
                     Button(changing ? "Cancel" : "Change") { changing.toggle() }
                         .font(.odo(16, bold: true))
@@ -122,7 +147,7 @@ struct PlacePicker: View {
                         .frame(minHeight: 44)
                 }
                 .padding(.horizontal, 18)
-                .frame(minHeight: 58)
+                .frame(minHeight: 60)
                 .card(radius: 20)
             }
             if place == nil || changing {

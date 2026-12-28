@@ -25,7 +25,7 @@ export const formatMark = (metres: number): string => `${(metres / 1000).toFixed
 
 export const formatRange = (from: number, to: number): string => {
   const [start, end] = [formatKilometres(from), formatKilometres(to)];
-  return start === end ? `${start} km` : `${start}–${end} km`;
+  return start === end ? `at ${start} km` : `${start}–${end} km`;
 };
 
 export const formatMetres = (metres: number): string => `${Math.round(metres)} m`;

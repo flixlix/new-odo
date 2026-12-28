@@ -5,6 +5,7 @@ import SwiftUI
 struct WishesForm: View {
     private enum Unit { case time, distance }
 
+    @Environment(OdoModel.self) private var odo
     @Binding var wishes: RideWishes
 
     var body: some View {
@@ -35,8 +36,9 @@ struct WishesForm: View {
     private var unit: Binding<Unit> {
         Binding {
             if case .distance = wishes.length { .distance } else { .time }
-        } set: { unit in
-            wishes.length = unit == .distance ? .distance(km: 40) : .duration(minutes: 120)
+        } set: { next in
+            guard next != self.unit.wrappedValue else { return }
+            wishes.length = wishes.length.otherWayRound(speed: odo.rider?.pace ?? 20)
         }
     }
 
@@ -69,6 +71,9 @@ struct WishesForm: View {
 
 /// A ride made to order, or an existing one with other wishes.
 struct CustomRideView: View {
+    /// How long after its start a ride is no longer the one that a rider means to edit.
+    private static let late: TimeInterval = 30 * 60
+
     @Environment(OdoModel.self) private var odo
     private let route: Route?
     private let onFound: (Route) -> Void
@@ -84,7 +89,9 @@ struct CustomRideView: View {
         self.onFound = onFound
         _wishes = State(initialValue: route?.wishes ?? RideWishes(usualFor: rider))
         _start = State(initialValue: start)
-        _time = State(initialValue: route?.startTime ?? .now)
+        // A ride that was planned for a day gone by starts now.
+        let planned = route?.startTime ?? .now
+        _time = State(initialValue: planned < .now - Self.late ? .now : planned)
     }
 
     var body: some View {

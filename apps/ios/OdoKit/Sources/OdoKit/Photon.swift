@@ -16,10 +16,19 @@ struct Photon: Sendable {
             var city: String?
             var county: String?
             var country: String?
+            var osm_key: String?
+            var osm_value: String?
         }
         var geometry: Geometry
         var properties: Properties
+
+        var isSettlement: Bool {
+            properties.osm_key == "place" && ["city", "town", "village"].contains(properties.osm_value)
+        }
     }
+
+    /// Few enough to read while typing.
+    private static let shown = 6
 
     private static let failure = OdoError(
         code: .upstream, message: "Place search is not answering. Try again in a moment."
@@ -44,7 +53,8 @@ struct Photon: Sendable {
     }
 
     static func request(_ text: String, near: LatLon?) -> URLRequest {
-        var query = [URLQueryItem(name: "limit", value: "6"), URLQueryItem(name: "q", value: text)]
+        // More than are shown, because the map often has the same place several times.
+        var query = [URLQueryItem(name: "limit", value: "15"), URLQueryItem(name: "q", value: text)]
         if let near {
             // About a kilometre is enough to sort by, and does not give away where the rider lives.
             query.append(URLQueryItem(name: "lat", value: Self.coarse(near.lat)))
@@ -56,7 +66,11 @@ struct Photon: Sendable {
     }
 
     static func places(from data: Data) throws -> [Place] {
-        try JSONDecoder().decode(Answer.self, from: data).features.compactMap(place)
+        var seen: Set<String> = []
+        let features = try JSONDecoder().decode(Answer.self, from: data).features
+        // A town before the stations and bus stops that carry its name.
+        let places = (features.filter(\.isSettlement) + features.filter { !$0.isSettlement }).compactMap(place)
+        return Array(places.filter { seen.insert($0.label).inserted }.prefix(shown))
     }
 
     private static func coarse(_ degrees: Double) -> String {
@@ -67,11 +81,11 @@ struct Photon: Sendable {
         guard feature.geometry.coordinates.count >= 2 else { return nil }
         let found = feature.properties
         let address = found.street.map { [$0, found.housenumber].compactMap(\.self).joined(separator: " ") }
-        let parts = [found.name ?? address, found.name == nil ? nil : address, found.city ?? found.county, found.country]
-        var label: [String] = []
-        for part in parts.compactMap(\.self) where !part.isEmpty && !label.contains(part) {
-            label.append(part)
-        }
+        let town = found.city ?? found.county
+        // A street says little without its town, even where the place is named after the town.
+        let street = found.name == nil || address == found.name ? nil : address
+        let parts = [found.name ?? address, street, street == nil && town == found.name ? nil : town, found.country]
+        let label = parts.compactMap(\.self).filter { !$0.isEmpty }
         return Place(
             lat: feature.geometry.coordinates[1],
             lon: feature.geometry.coordinates[0],

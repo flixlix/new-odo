@@ -154,6 +154,12 @@ const ride = async (page: Page): Promise<void> => {
   await page.waitForURL('**/ride/**');
   await page.getByText('to go').waitFor();
   await shoot(page, 'ride');
+  // Ending a ride that never began leads back to it, without a question about how it was.
+  await page.getByRole('button', { name: 'End' }).click();
+  await page.waitForURL('**/route/**');
+  await page.getByRole('button', { name: 'Ride this route' }).click();
+  await page.getByRole('button', { name: 'Start navigation' }).click();
+  await page.getByText('to go').waitFor();
   await page.context().setGeolocation({ latitude: 47.87, longitude: 9.2 });
   await page.getByRole('button', { name: 'Reroute' }).click({ timeout: 30_000 });
   await page.getByText('Find a way back').waitFor({ state: 'detached', timeout: 60_000 });

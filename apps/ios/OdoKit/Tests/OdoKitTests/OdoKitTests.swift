@@ -60,7 +60,8 @@ struct PhotonTests {
            "properties": {"name": "Bahnhof Stockach", "city": "Stockach", "country": "Germany"}},
           {"geometry": {"coordinates": [9.17, 47.66]},
            "properties": {"street": "Seestraße", "housenumber": "3", "city": "Konstanz", "country": "Germany"}},
-          {"geometry": {"coordinates": [9.1, 47.7]}, "properties": {"name": "Konstanz", "city": "Konstanz"}}
+          {"geometry": {"coordinates": [9.1, 47.7]}, "properties": {"name": "Konstanz", "city": "Konstanz"}},
+          {"geometry": {"coordinates": [9.2, 47.7]}, "properties": {"name": "Konstanz", "city": "Konstanz"}}
         ]}
         """#
         let places = try Photon.places(from: Data(answer.utf8))
@@ -68,6 +69,28 @@ struct PhotonTests {
             "Bahnhof Stockach, Stockach, Germany", "Seestraße 3, Konstanz, Germany", "Konstanz",
         ])
         #expect(places.first?.lat == 47.8528)
+        #expect(places.map(\.name) == ["Bahnhof Stockach", "Seestraße 3", "Konstanz"])
+        #expect(places.map(\.area) == ["Stockach, Germany", "Konstanz, Germany", ""])
+    }
+
+    @Test func putsTownsFirst() throws {
+        let answer = #"""
+        {"features": [
+          {"geometry": {"coordinates": [9, 47.7]},
+           "properties": {"name": "Radolfzell", "city": "Langenargen", "osm_key": "highway", "osm_value": "bus_stop"}},
+          {"geometry": {"coordinates": [9, 47.7]},
+           "properties": {"name": "Radolfzell am Bodensee", "osm_key": "place", "osm_value": "town"}}
+        ]}
+        """#
+        #expect(try Photon.places(from: Data(answer.utf8)).first?.name == "Radolfzell am Bodensee")
+    }
+
+    @Test func saysInWhichTownAStreetIs() throws {
+        let answer = #"""
+        {"features": [{"geometry": {"coordinates": [9, 47.8]}, "properties": {
+          "name": "Stockach", "street": "Bahnhofstraße", "city": "Stockach", "country": "Germany"}}]}
+        """#
+        #expect(try Photon.places(from: Data(answer.utf8)).first?.area == "Bahnhofstraße, Stockach, Germany")
     }
 
     @Test func tellsNobodyWhoAsks() throws {
@@ -168,7 +191,7 @@ struct WordTests {
         #expect(Format.distance(154) == "150 m")
         #expect(Format.percent(0.004) == "<1%")
         #expect(Format.range(Stretch(from: 5200, to: 7700)) == "5.2–7.7 km")
-        #expect(Format.range(Stretch(from: 18_900, to: 19_100)) == "19 km")
+        #expect(Format.range(Stretch(from: 18_900, to: 19_100)) == "at 19 km")
         #expect(RideWishes(elevation: .hilly, stop: .cafe).summary == "2 h · Hilly · Café")
         #expect(Turn(at: 0, kind: .roundabout, exit: 2).text == "Take the second exit")
     }
@@ -190,9 +213,11 @@ struct WordTests {
 
     @Test func startsWithTheProfileOfTheMoment() throws {
         let profiles: [RouteProfile] = try fixture("profiles")
-        #expect(profiles.ordered(day: 3, hour: 18).first?.name == "Chill Ride")
-        #expect(profiles.ordered(day: 0, hour: 6).first?.name == "Most elevation")
-        #expect(profiles.ordered(day: 3, hour: 2).map(\.position) == [0, 1, 2, 3])
+        #expect(profiles.ordered(month: 7, day: 3, hour: 18).first?.name == "Chill Ride")
+        #expect(profiles.ordered(month: 7, day: 0, hour: 6).first?.name == "Most elevation")
+        #expect(profiles.ordered(month: 7, day: 3, hour: 13).first?.name == "Go for a swim")
+        #expect(profiles.ordered(month: 12, day: 3, hour: 13).first?.name == "Chill Ride")
+        #expect(profiles.ordered(month: 7, day: 3, hour: 2).map(\.position) == [0, 1, 2, 3])
     }
 
     @Test func addsUpShares() {
@@ -283,6 +308,12 @@ struct PaceTests {
     ])
     func expectsTheSameAsTheAPI(level: RiderLevel, bike: Bike, speed: Double) {
         #expect(abs(Pace.expected(level: level, bike: bike) - speed) < 0.001)
+    }
+
+    @Test func switchesBetweenTimeAndDistance() {
+        #expect(RideLength.duration(minutes: 150).otherWayRound(speed: 19) == .distance(km: 50))
+        #expect(RideLength.distance(km: 50).otherWayRound(speed: 19) == .duration(minutes: 165))
+        #expect(RideLength.distance(km: 200).otherWayRound(speed: 10) == .duration(minutes: 480))
     }
 
     @Test func saysWhatItLooksFor() {

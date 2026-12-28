@@ -3,7 +3,7 @@ import type { PrepareItem, TerrainSpan, Warning } from '@odo/contract';
 import type { RiderModel } from './effort.ts';
 import type { WayTags } from './raw-route.ts';
 import type { Moving, WeatherHour, WeatherStation } from './weather.ts';
-import { timeAt, weatherAt } from './weather.ts';
+import { LIKELY_RAIN, timeAt, weatherAt } from './weather.ts';
 
 const samplesAlong = (
   stations: readonly WeatherStation[],
@@ -91,7 +91,13 @@ export const prepareFor = (
       });
     }
     if (samples.some((sample) => sample.weather.night)) {
-      items.push({ count: 1, kind: 'lights', text: 'Part of this ride is in the dark.', title: 'Lights' });
+      const all = samples.every((sample) => sample.weather.night);
+      items.push({
+        count: 1,
+        kind: 'lights',
+        text: `${all ? 'All' : 'Part'} of this ride is in the dark.`,
+        title: 'Lights',
+      });
     }
   }
   return items;
@@ -169,6 +175,16 @@ const weatherWarnings = (stations: readonly WeatherStation[], moving: Moving, sh
           : 'Thunderstorms are forecast here. Consider starting at another time.',
       title: storm === null ? 'Rain' : 'Thunderstorm',
       ...rain,
+    });
+  }
+  const likely =
+    rain === null ? longestRun(samples, ({ weather }) => weather.rainChance >= LIKELY_RAIN) : null;
+  if (likely !== null) {
+    warnings.push({
+      kind: 'rain',
+      text: `Up to ${Math.round(Math.max(...samples.map(({ weather }) => weather.rainChance)))}% chance of rain. Take a jacket, and brake early where it is wet.`,
+      title: 'Rain is likely',
+      ...likely,
     });
   }
   const ice = longestRun(samples, ({ weather }) => weather.temperature <= 2);

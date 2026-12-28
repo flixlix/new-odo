@@ -1,5 +1,5 @@
 import type { Onboarding, RideWishes, Route, RouteProfile, TerrainSpan, TrackPoint } from '@odo/contract';
-import { describe, expect, it } from 'vite-plus/test';
+import { describe, expect, it, vi } from 'vite-plus/test';
 
 import type { Line, RoutingRequest, RiderModel, WeatherHour, WeatherStation } from './index.ts';
 import {
@@ -45,7 +45,13 @@ import {
 } from './index.ts';
 import { START, worldEngine } from './world.fixture.ts';
 
-const rider: RiderModel = { bike: 'gravel', calibration: UNCALIBRATED, level: 'intermediate', pace: 1 };
+const rider: RiderModel = {
+  bike: 'gravel',
+  calibration: UNCALIBRATED,
+  level: 'intermediate',
+  pace: 1,
+  usualMinutes: 120,
+};
 const wishes: RideWishes = {
   bike: null,
   direction: 'any',
@@ -114,6 +120,29 @@ describe('loop generation', () => {
     expect(duration / 60).toBeLessThan(120 * 1.2);
   });
 
+  it('waits longer for a slow routing service while no ride is nearly long enough', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      const loop = await generateLoop(
+        { rider, seed: 4, start: START, wishes },
+        async (request) => {
+          vi.setSystemTime(Date.now() + 5000);
+          // Where roads are this direct, loops turn out much shorter than expected.
+          const waypoints = request.waypoints.map(({ lat, lon }) => ({
+            lat: START.lat + (lat - START.lat) * 0.4,
+            lon: START.lon + (lon - START.lon) * 0.4,
+          }));
+          return worldEngine({ ...request, waypoints });
+        },
+        async () => [],
+      );
+
+      expect(trackLength(loop.track)).toBeGreaterThan(40_000 * 0.8);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('rides towards the direction in the profile', async () => {
     const loop = await generateLoop(
       { rider, seed: 1, start: START, wishes: { ...wishes, direction: 'n' } },
@@ -135,6 +164,23 @@ describe('loop generation', () => {
 
     expect(loop.stop?.label).toBe('Strandbad');
     expect(nearestOnTrack(loop.track, lake).offset).toBeLessThan(50);
+  });
+
+  it('looks for another stop when the first ones are hard to reach', async () => {
+    const lake = { label: 'Across the lake', lat: 47.77, lon: 9.06 };
+    const near = { label: 'On this side', lat: 47.93, lon: 8.96 };
+    const loop = await generateLoop(
+      { rider, seed: 2, start: START, wishes: { ...wishes, stop: 'cafe' } },
+      async (request) => {
+        if (request.waypoints.some((point) => distanceBetween(point, lake) < 100)) {
+          throw new Error('operation killed');
+        }
+        return worldEngine(request);
+      },
+      async () => [lake, near],
+    );
+
+    expect(loop.stop?.label).toBe('On this side');
   });
 
   it('gives the same loop for the same seed and another one for the next', async () => {
@@ -390,6 +436,12 @@ describe('effort', () => {
     expect(difficultyFor({ ...rider, level: 'expert' }, 60_000, 900, 0)).toBe('moderate');
     expect(difficultyFor({ ...rider, level: 'beginner' }, 60_000, 900, 0)).toBe('extreme');
   });
+
+  it('never calls an ordinary ride demanding', () => {
+    const beginner: RiderModel = { ...rider, level: 'beginner' };
+
+    expect(difficultyFor(beginner, distanceForDuration(beginner, 120, 5), 100, 0)).toBe('moderate');
+  });
 });
 
 describe('conditions', () => {
@@ -427,6 +479,19 @@ describe('conditions', () => {
     expect(windEffects(track, [stationWith({ windFrom: 0 })], moving)[20]?.cross).toBeCloseTo(20, 0);
   });
 
+  it('says how much of the ride is windy', () => {
+    const against = stationWith({ windFrom: 90 });
+    const later = [2, 3].map((offset) => hour(offset, { windFrom: 90, windSpeed: 22 }));
+    const turning = { ...against, hours: [hour(0), hour(1), ...later] };
+
+    expect(buildForecast(track, [against], moving)?.windText).toBe(
+      'Expect some headwind for most of your ride.',
+    );
+    expect(buildForecast(track, [turning], { ...moving, duration: 10_800 })?.windText).toBe(
+      'Expect some headwind in the second half of your ride.',
+    );
+  });
+
   it('puts the sunset between the hours', () => {
     const tiles = buildForecast(track, [stationWith({})], moving)?.tiles.map((tile) => tile.type);
 
@@ -450,6 +515,14 @@ describe('conditions', () => {
     expect(wet).toStrictEqual(['water', 'food', 'rain_jacket', 'warm_layer']);
   });
 
+  it('says that rain is likely, also where hardly any will fall', () => {
+    const stations = [stationWith({ cloudCover: 100, code: 3, rain: 0.1, rainChance: 95 })];
+    const warnings = warningsFor({ hazards: [], moving, shade: 0, stations, terrain: [] });
+
+    expect(warnings.map((warning) => warning.title)).toStrictEqual(['Rain is likely']);
+    expect(buildForecast(track, stations, moving)?.weatherText).toContain('some rain');
+  });
+
   it('warns about sun, cobblestones and reported hazards, in riding order', () => {
     const warnings = warningsFor({
       hazards: [{ kind: 'construction', from: 3000, to: 6000, note: '' }],
@@ -469,6 +542,7 @@ describe('average speed', () => {
     bike: 'gravel',
     calibration: UNCALIBRATED,
     level: 'intermediate',
+    usualMinutes: 120,
   } as const;
   const ride: TerrainSpan[] = [{ from: 0, kind: 'asphalt', to: 50_000 }];
 
@@ -532,9 +606,24 @@ describe('profiles', () => {
   }));
 
   it('opens with the profile that fits the moment', () => {
-    expect(orderForMoment(profiles, 6, 9)[0]?.name).toBe('Most elevation');
-    expect(orderForMoment(profiles, 3, 13)[0]?.name).toBe('Go for a swim');
-    expect(orderForMoment(profiles, 3, 18)[0]?.name).toBe('Chill Ride');
+    expect(orderForMoment(profiles, new Date(2026, 6, 4, 9))[0]?.name).toBe('Most elevation');
+    expect(orderForMoment(profiles, new Date(2026, 6, 1, 13))[0]?.name).toBe('Go for a swim');
+    expect(orderForMoment(profiles, new Date(2026, 6, 1, 18))[0]?.name).toBe('Chill Ride');
+  });
+
+  it('does not send anyone swimming in December', () => {
+    expect(orderForMoment(profiles, new Date(2026, 11, 28, 13))[0]?.name).toBe('Chill Ride');
+  });
+
+  it('listens to what makes a ride a good one', () => {
+    const wishful = defaultProfiles({
+      ...answers,
+      avoid: ['climbs'],
+      priorities: ['cafes', 'viewpoints'],
+    });
+
+    expect(wishful.map((input) => input.wishes.stop)).toStrictEqual(['cafe', 'swim', 'none', 'viewpoint']);
+    expect(wishful.at(-1)?.moment).toBeNull();
   });
 });
 

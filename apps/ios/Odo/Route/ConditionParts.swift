@@ -69,7 +69,14 @@ private struct Strip<Item: Hashable, Column: View>: View {
 }
 
 struct WeatherPart: View {
+    /// Percent from which the chance of rain gets a line of its own, for all hours or for none.
+    private static let worthKnowing = 30.0
+
     let forecast: Forecast
+
+    private var rainy: Bool {
+        forecast.tiles.contains { if case .hour(let hour) = $0 { hour.rainChance >= Self.worthKnowing } else { false } }
+    }
 
     var body: some View {
         Part(title: "Weather", text: forecast.weatherText) {
@@ -78,6 +85,12 @@ struct WeatherPart: View {
                 case .hour(let hour):
                     SkyIcon(sky: hour.sky, night: hour.night)
                     Text("\(Int(hour.temperature.rounded()))°").font(.numbers(17, bold: true))
+                    if rainy {
+                        Text("\(Int(hour.rainChance.rounded()))%")
+                            .font(.numbers(13, bold: true))
+                            .foregroundStyle(Color(hex: "#2F6EA5"))
+                            .accessibilityLabel("\(Int(hour.rainChance.rounded()))% chance of rain")
+                    }
                     Text(Format.hour(hour.time)).font(.numbers(13)).foregroundStyle(Palette.textMuted)
                 case .sunrise(let time): sun("Sunrise", "sunrise", time)
                 case .sunset(let time): sun("Sunset", "sunset", time)
@@ -106,7 +119,13 @@ struct WindHours: View {
                 .rotationEffect(.degrees(hour.from + 180))
                 .accessibilityHidden(true)
             Text(hour.compass).font(.odo(13)).accessibilityLabel("Wind from \(hour.compass)")
-            Text("\(Int(hour.speed.rounded()))").font(.numbers(17, bold: true)).accessibilityLabel(Format.speed(hour.speed))
+            HStack(alignment: .firstTextBaseline, spacing: 2) {
+                Text("\(Int(hour.speed.rounded()))").font(.numbers(17, bold: true))
+                Text("km/h").font(.odo(11)).foregroundStyle(Palette.textMuted)
+            }
+            .fixedSize()
+            .accessibilityElement()
+            .accessibilityLabel(Format.speed(hour.speed))
             Text(Format.hour(hour.time)).font(.numbers(13)).foregroundStyle(Palette.textMuted)
         }
     }
@@ -152,6 +171,72 @@ extension PrepareItem.Kind {
     }
 }
 
+/// Where the break is that the rider asked for, or that there is none.
+struct PlannedStop: View {
+    let route: Route
+
+    var body: some View {
+        let stop = route.stops.first
+        let kind = stop?.kind ?? route.wishes.stop
+        if kind != .none {
+            let words = stop.map { ($0.label, "\(kind.stopName) after \(Format.mark($0.at))") } ?? (route.stopUnknown == true ? kind.unknown : kind.missing)
+            HStack(alignment: .top, spacing: 14) {
+                Image(systemName: kind.symbol)
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(stop == nil ? Palette.textMuted : Palette.primaryDeep)
+                    .frame(width: 36, height: 36)
+                    .background(stop == nil ? Palette.recess : Palette.primaryTint, in: .circle)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(words.0).font(.odo(17, bold: true))
+                    Text(words.1).font(.odo(15)).foregroundStyle(Palette.textMuted)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 18)
+            .card()
+            .accessibilityElement(children: .combine)
+        }
+    }
+}
+
+private extension StopWish {
+    var symbol: String {
+        switch self {
+        case .none: "minus"
+        case .swim: "water.waves"
+        case .cafe: "cup.and.saucer"
+        case .viewpoint: "mountain.2"
+        case .water: "waterbottle"
+        }
+    }
+
+    /// What to say when the map service did not answer.
+    var unknown: (String, String) {
+        let sought = switch self {
+        case .none: "a stop"
+        case .swim: "a swimming spot"
+        case .cafe: "a café"
+        case .viewpoint: "a viewpoint"
+        case .water: "drinking water"
+        }
+        return ("Could not look for \(sought)", "The map service is not answering. Try again later.")
+    }
+
+    /// What to say when no stop of this kind was found.
+    var missing: (String, String) {
+        switch self {
+        case .none: ("", "")
+        case .swim:
+            ("No swimming spot on this one", "odo found no place to swim that fits this loop. Another ride may have one.")
+        case .cafe: ("No café on this one", "odo found none that fits this loop. Another ride may have one.")
+        case .viewpoint: ("No viewpoint on this one", "odo found none that fits this loop. Another ride may have one.")
+        case .water: ("No drinking water on the way", "odo found none that fits this loop. Fill your bottles at home.")
+        }
+    }
+}
+
 /// First of all, because they can change whether to go at all. Tapping a place shows it.
 struct WarningList: View {
     /// Warnings that say the same, and every place they are about.
@@ -184,7 +269,9 @@ struct WarningList: View {
             let places = [warning.stretch].compactMap(\.self)
             let notice = Notice(warning: warning, places: places)
             if let index = notices.firstIndex(where: { $0.id == notice.id }) {
-                notices[index].places += places
+                // Two road works next to each other would read as the same place twice.
+                let known = notices[index].places.map(Format.range)
+                notices[index].places += places.filter { !known.contains(Format.range($0)) }
             } else {
                 notices.append(notice)
             }

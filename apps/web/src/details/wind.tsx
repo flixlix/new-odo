@@ -20,7 +20,10 @@ export const WindHours = ({ hours }: { readonly hours: readonly WindHour[] }): J
           <span className="sr-only">Wind from </span>
           {hour.compass}
         </span>
-        <span className="numbers text-[1.0625rem] font-bold">{Math.round(hour.speed)}</span>
+        <span className="numbers text-[1.0625rem] font-bold">
+          {Math.round(hour.speed)}
+          <span className="ml-0.5 text-[0.6875rem] font-medium text-muted">km/h</span>
+        </span>
         <span className="numbers text-[0.8125rem] text-muted">{formatHour(hour.time)}</span>
       </li>
     ))}

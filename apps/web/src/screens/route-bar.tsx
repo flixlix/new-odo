@@ -173,7 +173,14 @@ export const RouteBar = ({
       <span className="pointer-events-auto">
         <SaveButton route={route} />
       </span>
-    ) : null}
+    ) : (
+      <Link
+        to="/"
+        className="press pointer-events-auto grid h-15 place-items-center rounded-full bg-primary px-5 font-bold whitespace-nowrap text-white shadow-float hover:bg-deep"
+      >
+        Plan a ride
+      </Link>
+    )}
   </div>
 );
 
@@ -197,6 +204,7 @@ export const DeskActions = ({
 }): JSX.Element => {
   const update = useUpdateRoute(route.id);
   const { failed, send } = useSendTrack(route, source);
+  const navigate = useNavigate();
   return (
     <div className="shrink-0 space-y-3 px-5 pt-3 pb-5">
       {failed ? <Problem>The file could not be handed over. Try again.</Problem> : null}
@@ -213,7 +221,16 @@ export const DeskActions = ({
             {route.saved ? <BookmarkCheck className="size-5" aria-hidden /> : null}
             {route.saved ? 'Saved' : 'Save ride'}
           </Button>
-        ) : null}
+        ) : (
+          <Button
+            className="flex-1 px-3! text-[1rem]!"
+            onClick={() => {
+              void navigate({ to: '/' });
+            }}
+          >
+            Plan a ride
+          </Button>
+        )}
         <Button
           tone="quiet"
           className="flex-[1.4] px-3! text-[1rem]!"

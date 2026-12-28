@@ -28,6 +28,11 @@ public enum Pace {
     }
 }
 
+extension Rider {
+    /// In km/h, their own number or what odo expects.
+    public var pace: Double { averageSpeed ?? Pace.expected(level: level, bike: bike) }
+}
+
 extension RideWishes {
     /// What odo weighs while it searches, from the wishes of this very ride.
     public var searchPhrases: [String] {

@@ -26,6 +26,8 @@ final class OdoModel {
     private(set) var profiles: [RouteProfile] = []
     private(set) var suggestions: [String: Loadable<Route>] = [:]
     private(set) var routes: [String: Route] = [:]
+    /// Counts up whenever all suggestions are out of date, so that home asks for new ones and forgets late answers.
+    private(set) var round = 0
     /// Where rides start when that is not home.
     private(set) var chosenStart: Place?
 
@@ -119,7 +121,7 @@ final class OdoModel {
 
     func update(_ update: RiderUpdate) async throws {
         rider = try await client.update(update)
-        suggestions = [:]
+        startOver()
     }
 
     func save(_ profile: RouteProfileInput, id: String?) async throws {
@@ -135,15 +137,21 @@ final class OdoModel {
 
     /// The order suits the moment the app was opened, and stays put while it is open.
     private func loadProfiles() async throws {
-        let now = Calendar.current.dateComponents([.weekday, .hour], from: .now)
-        profiles = try await client.profiles().ordered(day: (now.weekday ?? 1) - 1, hour: now.hour ?? 0)
+        let now = Calendar.current.dateComponents([.month, .weekday, .hour], from: .now)
+        profiles = try await client.profiles()
+            .ordered(month: now.month ?? 1, day: (now.weekday ?? 1) - 1, hour: now.hour ?? 0)
     }
 
     // MARK: Routes
 
     func choose(start: Place) {
         chosenStart = start
+        startOver()
+    }
+
+    private func startOver() {
         suggestions = [:]
+        round += 1
     }
 
     /// Finds the ride for a profile, unless there is one already.
@@ -155,15 +163,16 @@ final class OdoModel {
         default: break
         }
         suggestions[profile.id] = .loading
+        let asked = round
         // Finding a ride takes a while, so it goes on in a task of its own when the rider swipes to the next tile.
         await Task {
             do {
                 let route = try await client.suggestion(profile: profile.id, start: start.position, refresh: refresh)
-                guard start == self.start else { return }
+                guard asked == round else { return }
                 remember(route)
                 suggestions[profile.id] = .loaded(route)
             } catch {
-                guard start == self.start else { return }
+                guard asked == round else { return }
                 suggestions[profile.id] = .failed(error.localizedDescription)
             }
         }.value

@@ -1,3 +1,4 @@
+import CoreLocation
 import XCTest
 
 /// Walks through the whole app against a running API: `pnpm dev`, then the simulator placed near Stockach
@@ -47,7 +48,7 @@ nonisolated final class RideFlowTests: XCTestCase {
         shoot("02-onboarding")
         for question in [
             "What do you ride?", "What makes a ride a good one?", "How long are you usually out?",
-            "What do you rather avoid?", "This is you",
+            "What do you rather avoid?", "Where do you usually start?",
         ] {
             press("Continue")
             XCTAssert(app.staticTexts[question].waitForExistence(timeout: 5))
@@ -163,6 +164,18 @@ nonisolated final class RideFlowTests: XCTestCase {
         XCTAssert(app.staticTexts["to go"].waitForExistence(timeout: 10) || app.buttons["End"].exists)
         wait(5)
         shoot("14-ride")
+        // Ending a ride that never began leads back to it, without a question about how it was.
+        press("End")
+        press("Ride this route")
+        press("Start navigation")
+        // At the front door there is no way home to look for.
+        XCUIDevice.shared.location = XCUILocation(location: CLLocation(latitude: 47.87, longitude: 9.05))
+        wait(3)
+        press("Report a problem or go home")
+        press("Take me home")
+        XCTAssert(app.staticTexts["to go"].waitForExistence(timeout: 10) || app.buttons["End"].exists)
+        wait(5)
+        shoot("14-ride-home")
         press("End")
         XCTAssert(app.buttons["Finish"].waitForExistence(timeout: 10) || app.buttons["Just right"].exists)
         shoot("15-feedback")
@@ -185,6 +198,9 @@ nonisolated final class RideFlowTests: XCTestCase {
         shoot("18-you")
         for _ in 0..<3 { app.swipeDown() }
         // A tap on a page that still moves only stops it.
+        wait(1)
+        // Below the fold on a small screen.
+        if !app.buttons["Add a profile"].isHittable { app.swipeUp(velocity: .slow) }
         wait(1)
         press("Add a profile")
         XCTAssert(app.buttons["Save profile"].waitForExistence(timeout: 10) || app.staticTexts["Colour"].exists)

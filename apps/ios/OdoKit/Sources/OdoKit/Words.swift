@@ -36,7 +36,7 @@ public enum Format {
 
     public static func range(_ stretch: Stretch) -> String {
         let (from, to) = (kilometres(stretch.from), kilometres(stretch.to))
-        return from == to ? "\(from) km" : "\(from)–\(to) km"
+        return from == to ? "at \(from) km" : "\(from)–\(to) km"
     }
 
     public static func metres(_ metres: Double) -> String { "\(Int(metres.rounded())) m" }
@@ -173,6 +173,15 @@ extension StopWish {
         case .cafe: "Café"
         case .viewpoint: "Viewpoint"
         case .water: "Drinking water"
+        }
+    }
+
+    /// The break itself, not the wish for one.
+    public var stopName: String {
+        switch self {
+        case .swim: "Swim stop"
+        case .cafe: "Café stop"
+        case .none, .viewpoint, .water: label
         }
     }
 }

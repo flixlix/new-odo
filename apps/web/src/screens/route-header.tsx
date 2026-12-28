@@ -3,7 +3,7 @@ import { distanceBetween } from '@odo/engine';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { ChevronDown, ChevronLeft, Download, Ellipsis, Navigation, Pencil, Share } from 'lucide-react';
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import type { JSX } from 'react';
 import { z } from 'zod';
 
@@ -37,6 +37,9 @@ const shareLink = async (id: string): Promise<'copied' | 'shared'> => {
   return 'copied';
 };
 
+/** Milliseconds that a menu item says what it did, before it offers to do it again. */
+const NOTE_TIME = 2500;
+
 const ITEM =
   'flex min-h-12 w-full items-center justify-between gap-8 px-4 text-left transition-colors hover:bg-canvas active:bg-tint';
 
@@ -52,6 +55,12 @@ const Menu = ({
   const id = useId();
   const desk = useDesk();
   const [note, setNote] = useState<string | null>(null);
+  useEffect(() => {
+    const timer = note === null ? undefined : setTimeout(setNote, NOTE_TIME, null);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [note]);
   const share = async (): Promise<void> => {
     try {
       setNote((await shareLink(route.id)) === 'copied' ? 'Link copied' : null);
@@ -171,11 +180,16 @@ export const RouteHeader = ({ route, source, startTime, onStartTime }: RouteHead
     <header className="flex items-center gap-1 bg-canvas px-2 pt-[calc(0.375rem+env(safe-area-inset-top,0px))] pb-2 lg:pt-4 lg:pb-3">
       <Link
         to="/"
-        aria-label="Back to the map"
+        aria-label={source.kind === 'own' ? 'Back to the map' : 'odo'}
         viewTransition
         className="press grid size-11 shrink-0 place-items-center rounded-full hover:bg-ink/5"
       >
-        <ChevronLeft className="size-7" aria-hidden />
+        {source.kind === 'own' ? (
+          <ChevronLeft className="size-7" aria-hidden />
+        ) : (
+          // Whoever opens a shared link has no map to go back to, but may wonder where they are.
+          <img src="/icon.svg" alt="" className="size-8 rounded-[0.625rem]" />
+        )}
       </Link>
       <div className="min-w-0 flex-1 text-center">
         <h1 className="truncate text-lg leading-tight font-bold tracking-[-0.01em]">{route.name}</h1>

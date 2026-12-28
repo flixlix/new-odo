@@ -1,4 +1,5 @@
 import type { Elevation, RideWishes, Stop, SurfacePreference } from '@odo/contract';
+import { useQuery } from '@tanstack/react-query';
 import { Coffee, GlassWater, Mountain, Waves } from 'lucide-react';
 import type { JSX } from 'react';
 
@@ -7,6 +8,8 @@ import { Chips, Segmented, Slider, Switch } from '#web/components/controls.tsx';
 import type { Option } from '#web/components/controls.tsx';
 import { formatDuration } from '#web/lib/format.ts';
 import { BIKES } from '#web/lib/options.ts';
+import { riderQuery } from '#web/lib/queries.ts';
+import { averageSpeedOf } from '#web/lib/speed.ts';
 
 const ELEVATIONS: readonly Option<Elevation>[] = [
   { label: 'Flat', value: 'flat' },
@@ -36,8 +39,19 @@ const LENGTHS = [
 
 type WishesProps = { readonly wishes: RideWishes; readonly onChange: (wishes: RideWishes) => void };
 
+const within = (value: number, step: number, min: number, max: number): number =>
+  Math.min(max, Math.max(min, Math.round(value / step) * step));
+
+/** The same ride in the other unit, so that switching between time and distance keeps what was chosen. */
+const otherWayRound = (length: RideWishes['length'], speed: number): RideWishes['length'] =>
+  length.by === 'duration'
+    ? { by: 'distance', km: within((length.minutes / 60) * speed, 5, 10, 200) }
+    : { by: 'duration', minutes: within((length.km / speed) * 60, 15, 30, 480) };
+
 const LengthPicker = ({ wishes, onChange }: WishesProps): JSX.Element => {
   const { length } = wishes;
+  const { data: rider } = useQuery(riderQuery);
+  const speed = rider === undefined ? 20 : averageSpeedOf(rider);
   return (
     <div className="space-y-4">
       <Segmented
@@ -49,7 +63,7 @@ const LengthPicker = ({ wishes, onChange }: WishesProps): JSX.Element => {
         onChange={(by) => {
           onChange({
             ...wishes,
-            length: by === 'distance' ? { by, km: 40 } : { by, minutes: 120 },
+            length: length.by === by ? length : otherWayRound(length, speed),
           });
         }}
       />

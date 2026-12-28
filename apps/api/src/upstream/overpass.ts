@@ -1,5 +1,5 @@
 import type { LatLon, Place, Stop, TrackPoint } from '@odo/contract';
-import { nearestOnTrack, pointAt, trackLength } from '@odo/engine';
+import { destination, nearestOnTrack, pointAt, trackLength } from '@odo/engine';
 import type { RouteHazard, StopFinder } from '@odo/engine';
 import { z } from 'zod';
 
@@ -51,12 +51,12 @@ export type Overpass = {
 
 export const createOverpass = (base: string, fetch: Fetch, now: () => number): Overpass => {
   // A ride can do without a stop, so riders do not wait long for a busy server.
-  const client = createClient({ fetch, parallel: 2, service: 'Overpass', timeout: 6000 });
+  const client = createClient({ fetch, parallel: 2, service: 'Overpass', timeout: 8000 });
   const url = new URL('/api/interpreter', base);
   const stops = remember<Place[]>(24 * 60, now);
   const works = remember<RouteHazard[]>(6 * 60, now);
   const query = async (text: string): Promise<z.infer<typeof Answer>> =>
-    client.post(url, new URLSearchParams({ data: `[out:json][timeout:6];${text}` }), Answer);
+    client.post(url, new URLSearchParams({ data: `[out:json][timeout:8];${text}` }), Answer);
 
   return {
     findConstruction: async (key, track) =>
@@ -88,10 +88,13 @@ export const createOverpass = (base: string, fetch: Fetch, now: () => number): O
       }),
     findStops: async (kind, around, radius) => {
       // About a kilometre is exact enough, and does not give away where the rider lives.
-      const area = `(around:${Math.round(radius)},${around.lat.toFixed(2)},${around.lon.toFixed(2)})`;
+      // A box, because the server takes many times longer to look around a point.
+      const [south, west] = [destination(around, 180, radius).lat, destination(around, 270, radius).lon];
+      const [north, east] = [destination(around, 0, radius).lat, destination(around, 90, radius).lon];
+      const area = `(${[south, west, north, east].map((degrees) => degrees.toFixed(2)).join(',')})`;
       return stops(`${kind}${area}`, async () => {
         const parts = FILTERS[kind].map((filter) => `nwr${filter}${area};`).join('');
-        const { elements } = await query(`(${parts});out center tags 120;`);
+        const { elements } = await query(`(${parts});out center tags 300;`);
         return elements.flatMap((element) => {
           const position = positionOf(element);
           const label = (element.tags['name'] ?? UNNAMED[kind]).slice(0, 60);

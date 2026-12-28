@@ -41,15 +41,16 @@ type Order = {
 /** The hour on the rider's clock, which the client sends as part of the offset time. */
 const localHour = (time: string): number => Number(time.slice(11, 13));
 
-const explain = (error: unknown): never => {
+const NO_RIDE = 'odo found no ride here. Try another start or a shorter distance.';
+const NO_WAY = 'odo found no way from here. Ride on for a moment and try again.';
+
+const explain = (error: unknown, nothing = NO_RIDE): never => {
   if (error instanceof NoRouteError) {
     throw error.message.includes('UpstreamError')
       ? new RequestError('upstream', 'The routing service is not answering. Try again in a moment.', {
           cause: error,
         })
-      : new RequestError('no_route', 'odo found no ride here. Try another start or a shorter distance.', {
-          cause: error,
-        });
+      : new RequestError('no_route', nothing, { cause: error });
   }
   if (error instanceof Error && error.name === 'UpstreamError') {
     throw new RequestError('upstream', 'The routing service is not answering. Try again in a moment.', {
@@ -60,13 +61,21 @@ const explain = (error: unknown): never => {
 };
 
 /** Raised when the search gets better in a way that rides found earlier should not keep missing. */
-const SEARCH = 2;
+const SEARCH = 4;
 
-const WEEK = 7 * 24 * 60 * 60 * 1000;
+const HOUR = 60 * 60 * 1000;
+const DAY = 24 * HOUR;
 
-/** A ride stays the suggestion until it was ridden or a week has passed, so odo opens without a search. */
-const isFresh = ({ route }: StoredRoute, now: number): boolean =>
-  !route.ridden && now - Date.parse(route.createdAt) < WEEK;
+/**
+ * A ride stays the suggestion until it was ridden or a week has passed, so odo opens without a search.
+ * One without the stop that was asked for only stays a day, and an hour if the map service was silent.
+ */
+const isFresh = ({ route }: StoredRoute, now: number): boolean => {
+  const incomplete = route.wishes.stop !== 'none' && route.stops.length === 0;
+  const usual = incomplete ? DAY : 7 * DAY;
+  const lasts = route.stopUnknown === true ? HOUR : usual;
+  return !route.ridden && now - Date.parse(route.createdAt) < lasts;
+};
 
 /** Repeatable, so the same profile and place lead to the same ride. */
 const seedOf = (text: string): number => {
@@ -84,20 +93,24 @@ export type Planner = {
 };
 
 export const createPlanner = ({ database, services, now }: Dependencies): Planner => {
-  /** A ride without its stop beats no ride, so a silent map service is not fatal. */
-  const findStops: StopFinder = async (kind, around, radius) =>
-    orElse(services.map.findStops(kind, around, radius), []);
   const engineOf = (rider: Rider, wishes: RideWishes): RouteEngine =>
     services.engineFor(wishes.bike ?? rider.bike);
 
   const plan = async (rider: Rider, order: Order): Promise<{ facts: RouteFacts; name: string }> => {
     const { wishes, start, seed } = order;
     const model = riderModel(rider, wishes.bike);
+    const map = { silent: false };
+    /** A ride without its stop beats no ride, so a silent map service is not fatal. */
+    const findStops: StopFinder = async (kind, around, radius) => {
+      const places = await orElse(services.map.findStops(kind, around, radius), null);
+      map.silent = places === null;
+      return places ?? [];
+    };
     const loop = await generateLoop(
       { rider: model, seed, start, wishes },
       engineOf(rider, wishes),
       findStops,
-    ).catch(explain);
+    ).catch((error: unknown) => explain(error));
     const facts = describeRoute(loop, model, wishes, loop.stop);
     const [longest] = facts.sections.toSorted((a, b) => b.to - b.from - (a.to - a.from));
     const name = nameRoute({
@@ -110,7 +123,7 @@ export const createPlanner = ({ database, services, now }: Dependencies): Planne
       unpavedShare: unpavedShare(facts),
       wishes,
     });
-    return { facts, name };
+    return { facts: map.silent ? { ...facts, stopUnknown: true } : facts, name };
   };
 
   return {
@@ -138,14 +151,15 @@ export const createPlanner = ({ database, services, now }: Dependencies): Planne
       const { track, wishes, color, profileName, profileId, name, start } = planned.route;
       const engine = services.engineFor(wishes.bike ?? rider.bike, true);
       const goHome = reason === 'rain' || reason === 'tired';
-      const line = goHome
-        ? await generateReturn(position, start, { ...wishes, elevation: 'flat' }, engine).catch(explain)
-        : await generateRejoin(
+      const way = goHome
+        ? generateReturn(position, start, { ...wishes, elevation: 'flat' }, engine)
+        : generateRejoin(
             position,
             { at: nearestOnTrack(track, position).at, blocked: reason === 'blocked', track },
             wishes,
             engine,
-          ).catch(explain);
+          );
+      const line = await way.catch((error: unknown) => explain(error, NO_WAY));
       return storeRoute(
         database,
         {

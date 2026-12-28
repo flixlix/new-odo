@@ -1,6 +1,7 @@
 import type {
   Moment,
   Onboarding,
+  Priority,
   RideWishes,
   RouteProfile,
   RouteProfileInput,
@@ -32,6 +33,8 @@ export const defaultProfiles = (answers: Onboarding): RouteProfileInput[] => {
     stop: 'none',
     surface,
   };
+  const wants = (stop: 'cafe' | 'viewpoint', priority: Priority): RideWishes['stop'] =>
+    answers.priorities.includes(priority) ? stop : 'none';
   const minutes = (factor: number): RideWishes['length'] => ({
     by: 'duration',
     minutes: Math.max(20, Math.min(900, Math.round((answers.usualMinutes * factor) / 5) * 5)),
@@ -41,7 +44,7 @@ export const defaultProfiles = (answers: Onboarding): RouteProfileInput[] => {
       color: '#2b9671',
       moment: { days: WORKDAYS, fromHour: 16, toHour: 22 },
       name: 'Chill Ride',
-      wishes: { ...base, elevation: 'flat', quiet: true },
+      wishes: { ...base, elevation: 'flat', quiet: true, stop: wants('cafe', 'cafes') },
     },
     {
       color: '#9dcae8',
@@ -57,9 +60,10 @@ export const defaultProfiles = (answers: Onboarding): RouteProfileInput[] => {
     },
     {
       color: '#5f5b6d',
-      moment: { days: WEEKEND, fromHour: 5, toHour: 14 },
+      // Still there for a brave day, but not the first thing for somebody who avoids climbs.
+      moment: answers.avoid.includes('climbs') ? null : { days: WEEKEND, fromHour: 5, toHour: 14 },
       name: 'Most elevation',
-      wishes: { ...base, elevation: 'max', length: minutes(1.5) },
+      wishes: { ...base, elevation: 'max', length: minutes(1.5), stop: wants('viewpoint', 'viewpoints') },
     },
   ];
 };
@@ -67,17 +71,19 @@ export const defaultProfiles = (answers: Onboarding): RouteProfileInput[] => {
 const fits = (moment: Moment | null, day: number, hour: number): boolean =>
   moment !== null && moment.days.includes(day) && hour >= moment.fromHour && hour < moment.toHour;
 
+/** May to September. Lakes are only known in Europe, so the other half of the world needs no season of its own. */
+const isSwimSeason = (now: Date): boolean => now.getMonth() >= 4 && now.getMonth() <= 8;
+
 const width = (moment: Moment | null): number =>
   moment === null ? Number.POSITIVE_INFINITY : moment.days.length * (moment.toHour - moment.fromHour);
 
 /** The profile whose moment is now comes first; the narrower moment wins a tie. */
-export const orderForMoment = (
-  profiles: readonly RouteProfile[],
-  day: number,
-  hour: number,
-): RouteProfile[] => {
+export const orderForMoment = (profiles: readonly RouteProfile[], now: Date): RouteProfile[] => {
   const [first] = profiles
-    .filter((profile) => fits(profile.moment, day, hour))
+    .filter(
+      ({ moment, wishes }) =>
+        fits(moment, now.getDay(), now.getHours()) && (wishes.stop !== 'swim' || isSwimSeason(now)),
+    )
     .toSorted((a, b) => width(a.moment) - width(b.moment));
   const rest = profiles
     .toSorted((a, b) => a.position - b.position)

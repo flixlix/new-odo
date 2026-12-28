@@ -54,7 +54,7 @@ jobs:
           PHOTON_URL: http://localhost:8788
           WIKIMEDIA_URL: http://localhost:8788
         run: |
-          PORT=8788 ROUTE_DELAY=500 nohup node src/testing/main.ts > "$RUNNER_TEMP/stand-ins.log" 2>&1 &
+          PORT=8788 ROUTE_DELAY=2000 nohup node src/testing/main.ts > "$RUNNER_TEMP/stand-ins.log" 2>&1 &
           nohup node src/main.ts > "$RUNNER_TEMP/api.log" 2>&1 &
           curl --retry 30 --retry-delay 1 --retry-all-errors -fsS http://localhost:8787/api/health
       - name: Walk through the app

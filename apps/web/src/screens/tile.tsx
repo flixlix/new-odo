@@ -70,14 +70,20 @@ const Ride = ({
       <p className="pointer-events-none absolute top-4 right-14 text-[0.875rem] leading-5 text-muted">
         {DIFFICULTY_LABEL[route.difficulty]}
       </p>
-      <Hills
-        heights={route.sparkline}
-        min={route.minElevation}
-        max={route.maxElevation}
-        color={profile.color}
-        deep
-        className="mt-auto h-24 lg:h-21"
-      />
+      {refresh.error === null ? (
+        <Hills
+          heights={route.sparkline}
+          min={route.minElevation}
+          max={route.maxElevation}
+          color={profile.color}
+          deep
+          className="mt-auto h-24 lg:h-21"
+        />
+      ) : (
+        <p role="alert" className="line-clamp-3 px-5 pt-2 text-[0.9375rem] text-pretty text-danger">
+          {refresh.error.message}
+        </p>
+      )}
       <button
         type="button"
         aria-label="Suggest another ride"

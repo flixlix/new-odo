@@ -91,6 +91,7 @@ const VISITOR = {
   bike: 'gravel',
   calibration: { capacity: 1, rides: 0, speed: 1, trafficTolerance: 0, unpavedTaste: 0 },
   level: 'intermediate',
+  usualMinutes: 120,
 } as const;
 
 export const sharedRoutes = (dependencies: Dependencies): Hono => {

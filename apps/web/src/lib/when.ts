@@ -29,3 +29,10 @@ export const onDay = (value: string, day: Date, now: string): string => {
   const next = atClock(toLocalTime(day), clockOf(value));
   return next < now && dayOf(next) === dayOf(now) ? now : next;
 };
+
+/** Milliseconds after which a start that has passed is no longer the one a rider means. */
+const LATE = 30 * 60_000;
+
+/** The planned start, or now for a ride that was planned for a day gone by. */
+export const startingFrom = (planned: string, now = new Date()): string =>
+  Date.parse(planned) < now.getTime() - LATE ? toOffsetTime(now) : planned;

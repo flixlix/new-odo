@@ -43,6 +43,21 @@ public enum RideLength: Codable, Hashable, Sendable {
     }
 }
 
+extension RideLength {
+    /// The same ride in the other unit, so that switching between time and distance keeps what was chosen.
+    /// `speed` is in km/h.
+    public func otherWayRound(speed: Double) -> RideLength {
+        switch self {
+        case .distance(let km): .duration(minutes: Int(Self.within(30...480, km / speed * 60, step: 15)))
+        case .duration(let minutes): .distance(km: Self.within(10...200, Double(minutes) / 60 * speed, step: 5))
+        }
+    }
+
+    private static func within(_ range: ClosedRange<Double>, _ value: Double, step: Double) -> Double {
+        min(range.upperBound, max(range.lowerBound, (value / step).rounded() * step))
+    }
+}
+
 public struct RideWishes: Codable, Hashable, Sendable {
     /// `nil` rides the bike from the rider's own settings.
     public var bike: Bike?
@@ -154,8 +169,10 @@ public struct RouteProfileInput: Encodable, Hashable, Sendable {
 
 extension [RouteProfile] {
     /// The profile whose moment is now comes first; the narrower moment wins a tie.
-    public func ordered(day: Int, hour: Int) -> [RouteProfile] {
+    /// A swim only does so from May to September, as in `packages/engine/src/defaults.ts`.
+    public func ordered(month: Int, day: Int, hour: Int) -> [RouteProfile] {
         let first = filter { $0.moment?.includes(day: day, hour: hour) == true }
+            .filter { $0.wishes.stop != .swim || (5...9).contains(month) }
             .min { ($0.moment?.width ?? .max) < ($1.moment?.width ?? .max) }
         let rest = sorted { $0.position < $1.position }.filter { $0.id != first?.id }
         return (first.map { [$0] } ?? []) + rest
