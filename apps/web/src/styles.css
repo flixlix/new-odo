@@ -418,6 +418,15 @@ dialog.sheet {
   }
 }
 
+/* While the page is a card behind a sheet. See lib/behind.ts. */
+.stepped-back {
+  background: black;
+
+  & #root {
+    background: var(--color-canvas);
+  }
+}
+
 /* Twice, because the map brings a typeface of its own. */
 .maplibregl-map.maplibregl-map {
   font-family: var(--font-sans);

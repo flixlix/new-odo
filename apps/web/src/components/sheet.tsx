@@ -2,6 +2,8 @@ import { X } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { JSX, ReactNode } from 'react';
 
+import { stepBack } from '#web/lib/behind.ts';
+
 type SheetProps = {
   readonly title: string;
   readonly open: boolean;
@@ -25,6 +27,7 @@ export const Sheet = ({ title, open, onClose, children }: SheetProps): JSX.Eleme
       dialog.current?.close();
     }
   }, [open]);
+  useEffect(() => (open ? stepBack() : undefined), [open]);
   useEffect(() => {
     if (open || !filled) {
       return;
