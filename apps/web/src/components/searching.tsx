@@ -66,7 +66,7 @@ export const Searching = ({
         <path d={LOOP} pathLength={100} className="loop-rider" stroke="white" strokeWidth="15" />
         <path d={LOOP} pathLength={100} className="loop-rider" stroke={color} strokeWidth="10" />
       </svg>
-      <p key={turn} className="phrase text-[15px] text-muted" aria-hidden>
+      <p key={turn} className="phrase text-[0.9375rem] text-muted" aria-hidden>
         {phrase}
       </p>
     </output>

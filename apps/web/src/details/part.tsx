@@ -16,8 +16,8 @@ export const Part = ({
   readonly children: ReactNode;
 }): JSX.Element => (
   <section data-lens={lens} className="card mt-3 px-5 pt-4.5 pb-5">
-    <h2 className="text-[19px] font-bold tracking-[-0.015em]">{title}</h2>
-    {text === undefined ? null : <p className="mt-0.5 text-[15px] text-pretty text-muted">{text}</p>}
+    <h2 className="text-[1.1875rem] font-bold tracking-[-0.015em]">{title}</h2>
+    {text === undefined ? null : <p className="mt-0.5 text-[0.9375rem] text-pretty text-muted">{text}</p>}
     <div className="mt-4">{children}</div>
   </section>
 );

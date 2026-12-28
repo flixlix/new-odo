@@ -80,7 +80,7 @@ const PlayButton = ({
   <button
     type="button"
     aria-label={playing ? 'Pause' : 'Ride through'}
-    className="press mb-4.5 grid size-11 shrink-0 place-items-center rounded-full bg-primary text-white"
+    className="press mb-4.5 grid size-11 shrink-0 place-items-center rounded-full bg-primary text-white hover:bg-deep"
     onClick={onToggle}
   >
     {playing ? (
@@ -176,7 +176,7 @@ export const RideCard = ({
         {stretch === null || preview ? null : (
           <button
             type="button"
-            className="press absolute top-3 left-3 flex h-9 items-center gap-2 rounded-full bg-white px-3.5 text-[14px] font-bold shadow-float before:absolute before:-inset-1.5"
+            className="press absolute top-3 left-3 flex h-9 items-center gap-2 rounded-full bg-white px-3.5 text-[0.875rem] font-bold shadow-float before:absolute before:-inset-1.5"
             onClick={reset}
           >
             <Maximize2 className="size-4" aria-hidden /> Whole ride

@@ -58,7 +58,7 @@ export const CustomRide = ({ rider, start, route }: CustomRideProps): JSX.Elemen
       }}
     >
       <div>
-        <h3 className="mb-2.5 text-[15px] font-bold">Start</h3>
+        <h3 className="mb-2.5 text-[0.9375rem] font-bold">Start</h3>
         <PlacePicker place={from} hereLabel="Current location" onPick={setFrom} />
       </div>
       <Field

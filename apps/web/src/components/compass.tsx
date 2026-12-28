@@ -27,9 +27,11 @@ export const Compass = ({
   readonly onChange: (value: Direction) => void;
 }): JSX.Element => (
   <fieldset>
-    <legend className="mb-2.5 text-[15px] font-bold">Direction</legend>
+    <legend className="mb-2.5 text-[0.9375rem] font-bold">Direction</legend>
     <div className="relative mx-auto size-60 rounded-full bg-white shadow-card">
-      <label className={`${LOOK} top-1/2 left-1/2 size-22 bg-recess text-center text-[15px] leading-tight`}>
+      <label
+        className={`${LOOK} top-1/2 left-1/2 size-22 bg-recess text-center text-[0.9375rem] leading-tight`}
+      >
         <input
           type="radio"
           name="direction"
@@ -46,7 +48,7 @@ export const Compass = ({
         return (
           <label
             key={direction}
-            className={`${LOOK} size-11 text-[15px] ${direction.length === 1 ? 'font-bold' : 'text-muted'}`}
+            className={`${LOOK} size-11 text-[0.9375rem] ${direction.length === 1 ? 'font-bold' : 'text-muted'}`}
             style={{ left: `${50 + Math.sin(angle) * REACH}%`, top: `${50 - Math.cos(angle) * REACH}%` }}
           >
             <input

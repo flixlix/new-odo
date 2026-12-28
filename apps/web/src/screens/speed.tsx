@@ -22,7 +22,7 @@ export const SpeedSlider = ({
       value={averageSpeedOf(rider)}
       onChange={onChange}
     />
-    <p className="mt-1 text-[14px] text-muted">
+    <p className="mt-1 text-[0.875rem] text-muted">
       {rider.averageSpeed === null
         ? 'A guess from your rider type and bike. Move it to what your rides usually show.'
         : 'On an ordinary ride. odo adjusts it for hills and surface.'}

@@ -22,6 +22,8 @@
 
 @layer base {
   html {
+    /* Larger where the window is both very wide and very high, so that a huge screen is not full of tiny words. */
+    font-size: clamp(100%, min(0.7vw, 1.1vh), 137.5%);
     background: var(--color-canvas);
     color: var(--color-ink);
     -webkit-tap-highlight-color: transparent;
@@ -56,7 +58,7 @@
   input,
   select,
   textarea {
-    font-size: 16px;
+    font-size: 1rem;
   }
 
   :focus-visible {
@@ -88,6 +90,48 @@
   }
 }
 
+/* Equal parts side by side, with a knob behind the chosen one. */
+@utility segments {
+  --inset: 0.25rem;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  border-radius: 999px;
+  padding: var(--inset);
+}
+
+@utility knob {
+  position: absolute;
+  z-index: -1;
+  inset-block: var(--inset);
+  left: var(--inset);
+  width: calc((100% - 2 * var(--inset)) / var(--of));
+  border-radius: 999px;
+  transition:
+    translate 220ms var(--ease-swift),
+    opacity 150ms ease;
+
+  @media (forced-colors: active) {
+    background: Highlight;
+  }
+}
+
+/* Words with an unseen bold copy below them, which keeps the width when they turn bold. */
+@utility steady {
+  display: inline-grid;
+  justify-items: center;
+
+  &::after {
+    content: attr(data-words) / '';
+    height: 0;
+    overflow: hidden;
+    visibility: hidden;
+    font-weight: 700;
+  }
+}
+
 @utility no-scrollbar {
   scrollbar-width: none;
 
@@ -103,7 +147,7 @@
 
 /* A group on a page. White on the canvas is enough to see where it ends. */
 @utility card {
-  border-radius: 24px;
+  border-radius: 1.5rem;
   background: white;
   box-shadow: var(--shadow-card);
 }
@@ -130,9 +174,9 @@
   overscroll-behavior-x: contain;
   scroll-snap-type: x proximity;
   scrollbar-width: none;
-  margin-inline: -20px;
-  padding-inline: 12px;
-  scroll-padding-inline: 12px;
+  margin-inline: -1.25rem;
+  padding-inline: 0.75rem;
+  scroll-padding-inline: 0.75rem;
 
   &::-webkit-scrollbar {
     display: none;
@@ -141,12 +185,12 @@
 
 /* `--at` is the value between 0 and 1. The filled part ends under the middle of the thumb. */
 @utility slider {
-  --thumb: 28px;
-  --rail: 6px;
+  --thumb: 1.75rem;
+  --rail: 0.375rem;
   --edge: calc(var(--thumb) / 2 + var(--at, 0) * (100% - var(--thumb)));
   display: block;
   width: 100%;
-  height: 44px;
+  height: 2.75rem;
   margin: 0;
   appearance: none;
   background: none;
@@ -217,6 +261,40 @@
   animation: phrase 260ms var(--ease-swift);
 }
 
+/* A ride that odo just found: the land rises, and the words settle on it. */
+@media (prefers-reduced-motion: no-preference) {
+  .arrive > * {
+    animation: phrase 300ms var(--ease-swift) backwards;
+  }
+
+  .arrive .ridge {
+    transform-origin: bottom;
+    animation: rise 480ms var(--ease-swift) backwards;
+  }
+
+  .arrive .ridge-far {
+    animation-delay: 60ms;
+  }
+
+  .landscape > * {
+    transform-origin: bottom;
+    animation: rise 700ms var(--ease-swift) backwards;
+    animation-delay: calc(60ms * (sibling-index() - 1));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arrive > * {
+    animation: appear 200ms ease;
+  }
+}
+
+@keyframes rise {
+  from {
+    transform: scaleY(0.25);
+  }
+}
+
 @keyframes loop {
   to {
     stroke-dashoffset: -100;
@@ -267,14 +345,14 @@ dialog.sheet {
   inset: auto 0 0;
   width: 100%;
   max-width: 100%;
-  max-height: min(88dvh, 760px);
+  max-height: min(88dvh, 47.5rem);
   margin: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  border-radius: 28px 28px 0 0;
+  border-radius: 1.75rem 1.75rem 0 0;
   background: var(--color-canvas);
   color: var(--color-ink);
-  padding: 12px 20px calc(20px + env(safe-area-inset-bottom, 0px));
+  padding: 0.75rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom, 0px));
 
   &,
   &::backdrop {
@@ -324,10 +402,10 @@ dialog.sheet {
     --leave: 160ms;
     --arrive: 240ms;
     inset: 0;
-    width: 480px;
+    width: 30rem;
     height: fit-content;
     margin: auto;
-    border-radius: 28px;
+    border-radius: 1.75rem;
   }
 }
 
@@ -349,7 +427,7 @@ dialog.sheet {
 .maplibregl-ctrl-attrib.maplibregl-compact {
   background: rgb(255 255 255 / 0.8);
   margin: 6px;
-  font-size: 10px;
+  font-size: 0.625rem;
 }
 
 /* Only where there is room beside the content, so a phone does not even load it. */
@@ -416,4 +494,15 @@ dialog.sheet {
   .map-backdrop {
     display: none;
   }
+}
+
+/* One page gives way to the next. Short, because nobody came for this. */
+::view-transition-group(root) {
+  animation-duration: 180ms;
+  animation-timing-function: var(--ease-swift);
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 180ms;
 }

@@ -4,7 +4,7 @@ import { useState } from 'react';
 import type { JSX } from 'react';
 
 import { Button, Field, Problem, TextButton } from '#web/components/controls.tsx';
-import { MapBackdrop } from '#web/components/map-backdrop.tsx';
+import { Landscape } from '#web/components/landscape.tsx';
 import { signIn, signUp } from '#web/lib/api.ts';
 import { riderQuery } from '#web/lib/queries.ts';
 
@@ -24,10 +24,10 @@ export const Welcome = (): JSX.Element => {
     onSuccess: async (rider) => navigate({ to: rider.onboarded ? '/' : '/onboarding' }),
   });
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center px-6 py-10 [@media(max-height:740px)]:py-5">
-      <MapBackdrop />
+    <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center px-6 py-10 [--land:20dvh] [@media(min-height:880px)]:pb-[calc(var(--land)+2.5rem)] [@media(max-height:740px)]:py-5">
+      <Landscape />
       <img src="/icon.svg" alt="" className="size-14 rounded-2xl [@media(max-height:740px)]:size-11" />
-      <h1 className="mt-6 [@media(max-height:740px)]:mt-4 [@media(max-height:740px)]:text-[30px] text-[36px] leading-[1.05] font-bold tracking-[-0.03em] text-balance">
+      <h1 className="mt-6 [@media(max-height:740px)]:mt-4 [@media(max-height:740px)]:text-[1.875rem] text-[2.25rem] leading-[1.05] font-bold tracking-[-0.03em] text-balance">
         Rides that fit you and the moment.
       </h1>
       <p className="mt-3 text-lg text-pretty text-muted [@media(max-height:740px)]:mt-2 [@media(max-height:740px)]:text-base">

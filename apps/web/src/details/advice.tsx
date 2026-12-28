@@ -46,7 +46,7 @@ export const Prepare = ({ conditions }: { readonly conditions: Conditions }): JS
             </span>
             <span className="pt-0.5">
               <span className="block font-bold">{item.title}</span>
-              <span className="block text-[15px] font-normal text-pretty text-muted">{item.text}</span>
+              <span className="block text-[0.9375rem] font-normal text-pretty text-muted">{item.text}</span>
             </span>
           </li>
         );
@@ -99,7 +99,7 @@ const WarningRow = ({
       </span>
       <div className="min-w-0 flex-1">
         <h3 className="font-bold">{warning.title}</h3>
-        <p className="text-[15px] text-pretty text-muted">{warning.text}</p>
+        <p className="text-[0.9375rem] text-pretty text-muted">{warning.text}</p>
         {places.length === 0 ? null : (
           <ul className="mt-2 flex flex-wrap gap-1.5">
             {places.map((place) => (
@@ -108,7 +108,7 @@ const WarningRow = ({
                   type="button"
                   aria-label={`${warning.title}, ${formatRange(place.from, place.to)}`}
                   aria-pressed={stretch?.from === place.from && stretch.to === place.to}
-                  className="press numbers relative h-8 rounded-full bg-recess px-3 text-[14px] font-bold before:absolute before:-inset-x-0.5 before:-inset-y-1.5 aria-pressed:bg-primary aria-pressed:text-white"
+                  className="press numbers relative h-8 rounded-full bg-recess px-3 text-[0.875rem] font-bold before:absolute before:-inset-x-0.5 before:-inset-y-1.5 aria-pressed:bg-primary aria-pressed:text-white"
                   onClick={() => {
                     onStretch(place);
                   }}

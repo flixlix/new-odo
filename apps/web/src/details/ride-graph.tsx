@@ -81,7 +81,7 @@ export const RideGraph = ({
         ) : null}
         {marked || peak === undefined ? null : (
           <span
-            className="numbers pointer-events-none absolute -translate-x-1/2 -translate-y-full pb-1 text-[12px] leading-none whitespace-nowrap text-muted"
+            className="numbers pointer-events-none absolute -translate-x-1/2 -translate-y-full pb-1 text-[0.75rem] leading-none whitespace-nowrap text-muted"
             style={{
               left: `${Math.max(7, Math.min(93, scale.x(peak.at)))}%`,
               top: `${scale.y(peak.elevation)}%`,
@@ -91,7 +91,7 @@ export const RideGraph = ({
           </span>
         )}
       </Scrubber>
-      <div className="numbers relative mt-1 h-3.5 text-[12px] leading-none text-muted" aria-hidden>
+      <div className="numbers relative mt-1 h-3.5 text-[0.75rem] leading-none text-muted" aria-hidden>
         {ticksBetween(shown, ticks)
           .filter((tick) => scale.x(tick) < (ticks > NARROW ? 86 : 80))
           .map((tick) => (

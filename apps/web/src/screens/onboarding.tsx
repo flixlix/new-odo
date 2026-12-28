@@ -195,7 +195,7 @@ export const Onboarding = (): JSX.Element => {
     globalThis.scrollTo(0, 0);
   };
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col px-6 pt-[calc(16px+env(safe-area-inset-top,0px))] md:min-h-0 md:pt-[max(16px,(100dvh-630px)*0.35)] pb-[calc(20px+env(safe-area-inset-bottom,0px))]">
+    <main className="mx-auto flex min-h-dvh max-w-md flex-col px-6 pt-[calc(1rem+env(safe-area-inset-top,0px))] md:min-h-0 md:pt-[max(1rem,(100dvh-39.375rem)*0.35)] pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))]">
       <MapBackdrop />
       <div className="flex h-11 items-center gap-3">
         {index === 0 ? null : (
@@ -222,8 +222,8 @@ export const Onboarding = (): JSX.Element => {
       </div>
       {/* Thumbs reach the bottom of a phone, but a mouse should not have to travel there. From tablets up the
           button sits right below the tallest question, so it also stays put from one step to the next. */}
-      <div className="mt-8 flex-1 md:min-h-[430px] md:flex-none">
-        <h1 className="text-[30px] leading-[1.1] font-bold tracking-[-0.025em] text-balance">
+      <div className="mt-8 flex-1 md:min-h-[26.875rem] md:flex-none">
+        <h1 className="text-[1.875rem] leading-[1.1] font-bold tracking-[-0.025em] text-balance">
           {step?.title}
         </h1>
         <p className="mt-2 mb-7 text-muted">{step?.text}</p>

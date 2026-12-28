@@ -71,7 +71,7 @@ export const PlacePicker = ({
     );
   }
   return (
-    <div className="card flex min-h-14 items-center gap-3 rounded-[20px]! pr-1.5 pl-4">
+    <div className="card flex min-h-14 items-center gap-3 rounded-[1.25rem]! pr-1.5 pl-4">
       <MapPin className="size-5 shrink-0 text-primary" aria-hidden />
       <span className="min-w-0 flex-1 truncate font-bold">{place.label}</span>
       <button

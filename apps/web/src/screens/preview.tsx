@@ -51,8 +51,8 @@ const ground = (route: Route, section: Section): string => {
 
 const Fact = ({ words: [title, text] }: { readonly words: Words }): JSX.Element => (
   <li className="min-w-0">
-    <span className="block truncate text-[15px] font-bold">{title}</span>
-    <span className="block truncate text-[13px] text-muted">{text}</span>
+    <span className="block truncate text-[0.9375rem] font-bold">{title}</span>
+    <span className="block truncate text-[0.8125rem] text-muted">{text}</span>
   </li>
 );
 
@@ -83,7 +83,7 @@ const PhotoButton = ({ photo }: { readonly photo: Photo }): JSX.Element => {
             alt="Taken along this section"
             className="max-h-[70dvh] w-full rounded-2xl bg-recess object-contain"
           />
-          <figcaption className="pt-3 text-[13px] text-muted">
+          <figcaption className="pt-3 text-[0.8125rem] text-muted">
             {photo.creditUrl === null ? (
               photo.credit
             ) : (
@@ -137,12 +137,12 @@ const SectionCard = ({
       {/* As tall as a photo, so that nothing moves when the photos arrive. */}
       <div className="flex min-h-11 items-center gap-3">
         {photo === undefined ? null : <PhotoButton photo={photo} />}
-        <h3 className="min-w-0 flex-1 truncate text-[17px] font-bold">
+        <h3 className="min-w-0 flex-1 truncate text-[1.0625rem] font-bold">
           <button type="button" className="outline-none after:absolute after:inset-0" onClick={onShow}>
             {section.name}
           </button>
         </h3>
-        <span className="numbers shrink-0 text-[13px] text-muted">
+        <span className="numbers shrink-0 text-[0.8125rem] text-muted">
           {clock(from)} · {formatDistance(to - from)}
         </span>
       </div>
@@ -253,7 +253,7 @@ export const PreviewCards = (props: PreviewProps): JSX.Element => {
       >
         <SectionCards
           {...props}
-          cardClass="w-[min(322px,calc(100%-24px))] shrink-0 snap-start"
+          cardClass="w-[min(20.125rem,calc(100%-1.5rem))] shrink-0 snap-start"
           onShow={(index) => {
             swiped.current = false;
             showSection(index);

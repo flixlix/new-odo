@@ -44,8 +44,10 @@ export const Composition = ({
               aria-hidden
             />
             <span className="min-w-0 flex-1">{label}</span>
-            <span className="numbers text-[15px]">{formatDistance(distance)}</span>
-            <span className="numbers w-11 text-right text-[15px] text-muted">{formatPercent(share)}</span>
+            <span className="numbers text-[0.9375rem]">{formatDistance(distance)}</span>
+            <span className="numbers w-11 text-right text-[0.9375rem] text-muted">
+              {formatPercent(share)}
+            </span>
           </button>
         </li>
       ))}

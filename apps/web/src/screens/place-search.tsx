@@ -52,7 +52,7 @@ export const PlaceSearch = ({
         </div>
       )}
       <ul
-        className="card mt-2 divide-y divide-line overflow-hidden rounded-[20px]! empty:hidden"
+        className="card mt-2 divide-y divide-line overflow-hidden rounded-[1.25rem]! empty:hidden"
         aria-label="Places"
       >
         {(places ?? []).map((place) => (

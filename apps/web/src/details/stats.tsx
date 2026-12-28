@@ -7,8 +7,8 @@ import { DIFFICULTY_LABEL, formatDistance, formatDuration, formatMetres } from '
 
 const Stat = ({ label, children }: { readonly label: string; readonly children: ReactNode }): JSX.Element => (
   <div className="flex flex-col-reverse gap-0.5">
-    <dt className="text-[13px] text-muted">{label}</dt>
-    <dd className="flex h-7 items-center text-[21px]">{children}</dd>
+    <dt className="text-[0.8125rem] text-muted">{label}</dt>
+    <dd className="flex h-7 items-center text-[1.3125rem]">{children}</dd>
   </div>
 );
 

@@ -189,7 +189,7 @@ const HelpSheet = ({
         >
           <House className="size-5" aria-hidden /> Take me home
         </Button>
-        <p className="pt-2 text-[15px] text-muted">Or tell other riders what is here:</p>
+        <p className="pt-2 text-[0.9375rem] text-muted">Or tell other riders what is here:</p>
         {HAZARDS.map(([kind, label, Icon]) => (
           <Button
             key={kind}
@@ -265,8 +265,8 @@ const Figures = ({
     <dl className="flex flex-1 justify-around">
       {figures.map(([value, label]) => (
         <div key={label} className="flex flex-col-reverse items-center">
-          <dt className="text-[13px] text-muted">{label}</dt>
-          <dd className="text-[22px] leading-tight">
+          <dt className="text-[0.8125rem] text-muted">{label}</dt>
+          <dd className="text-[1.375rem] leading-tight">
             <Amount>{value}</Amount>
           </dd>
         </div>
@@ -352,17 +352,17 @@ const Navigation = ({ route, started }: { readonly route: Route; readonly starte
     <main className="relative h-dvh overflow-hidden">
       <h1 className="sr-only">Riding {route.name}</h1>
       <RideMap route={route} tracking={tracking} />
-      <div className="absolute inset-x-0 top-0 mx-auto max-w-xl space-y-3 px-4 pt-[calc(16px+env(safe-area-inset-top,0px))]">
+      <div className="absolute inset-x-0 top-0 mx-auto max-w-xl space-y-3 px-4 pt-[calc(1rem+env(safe-area-inset-top,0px))]">
         <div
           className="flex items-center gap-4 rounded-3xl bg-primary px-5 py-4 text-white shadow-float"
           aria-live="polite"
         >
           {turnSymbol(guidance)}
           <p className="min-w-0">
-            <span className="numbers block text-[32px] leading-none font-bold tracking-[-0.02em]">
+            <span className="numbers block text-[2rem] leading-none font-bold tracking-[-0.02em]">
               {arrived ? 'You made it' : title}
             </span>
-            <span className="mt-1.5 block text-[17px] leading-tight">
+            <span className="mt-1.5 block text-[1.0625rem] leading-tight">
               {arrived ? 'That was a good one.' : text}
             </span>
           </p>
@@ -396,7 +396,7 @@ const Navigation = ({ route, started }: { readonly route: Route; readonly starte
         ) : null}
         {reroute.error === null ? null : <Problem>{reroute.error.message}</Problem>}
       </div>
-      <div className="absolute inset-x-0 bottom-0 mx-auto max-w-xl px-4 pb-[calc(20px+env(safe-area-inset-bottom,0px))]">
+      <div className="absolute inset-x-0 bottom-0 mx-auto max-w-xl px-4 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))]">
         <div className="mb-3 flex justify-end">
           <RoundButton
             label="Report a problem or go home"
@@ -407,7 +407,7 @@ const Navigation = ({ route, started }: { readonly route: Route; readonly starte
             <TriangleAlert className="size-6" aria-hidden />
           </RoundButton>
         </div>
-        <div className="flex items-center gap-2 rounded-[28px] bg-white py-3 pr-3 pl-2 shadow-float">
+        <div className="flex items-center gap-2 rounded-[1.75rem] bg-white py-3 pr-3 pl-2 shadow-float">
           <Figures tracking={tracking} route={route} />
           <button
             type="button"

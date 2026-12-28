@@ -46,6 +46,7 @@ private struct LoadedRouteView: View {
     @State private var topics: [Lens: Topic]
     @State private var size = CGSize.zero
     @State private var tab = Tab.details
+    @Namespace private var tabs
     @State private var conditions: Loadable<Conditions> = .loading
     @State private var sheet: Sheet?
     @State private var shared: SharedItem?
@@ -179,6 +180,7 @@ private struct LoadedRouteView: View {
                 tabButton("Details", .details)
                 tabButton("Preview", .preview)
             }
+            .animation(.smooth(duration: 0.22), value: tab)
             .padding(6)
             .background(.white, in: .capsule)
             .floating()
@@ -210,8 +212,12 @@ private struct LoadedRouteView: View {
                 .foregroundStyle(on ? Palette.primaryDeep : Palette.text)
                 .padding(.horizontal, 20)
                 .frame(minHeight: 48)
-                .background(on ? Palette.primaryTint : .clear, in: .capsule)
-                .animation(.smooth(duration: 0.2), value: on)
+                .background {
+                    if on {
+                        Capsule().fill(Palette.primaryTint).matchedGeometryEffect(id: "tab", in: tabs)
+                    }
+                }
+                .contentShape(.capsule)
         }
         .buttonStyle(.press)
         .accessibilityAddTraits(on ? .isSelected : [])

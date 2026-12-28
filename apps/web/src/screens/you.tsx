@@ -46,7 +46,8 @@ const Saved = (): JSX.Element => {
           <Link
             to="/route/$id"
             params={{ id: route.id }}
-            className="flex items-center gap-3.5 px-3.5 py-3 transition-colors active:bg-tint pointer-fine:hover:bg-canvas/70"
+            viewTransition
+            className="flex items-center gap-3.5 px-3.5 py-3 transition-colors active:bg-tint hover:bg-canvas/70"
           >
             <span className="flex h-12 w-16 shrink-0 items-end overflow-hidden rounded-xl bg-recess">
               <Hills
@@ -59,13 +60,13 @@ const Saved = (): JSX.Element => {
             </span>
             <span className="min-w-0 flex-1">
               <span className="block truncate font-bold">{route.name}</span>
-              <span className="numbers mt-0.5 block truncate text-[14px] text-muted">
+              <span className="numbers mt-0.5 block truncate text-[0.875rem] text-muted">
                 {formatDuration(route.duration)} · {formatDistance(route.distance)} · ↑{' '}
                 {formatMetres(route.ascent)}
               </span>
             </span>
             {route.ridden ? (
-              <span className="flex shrink-0 items-center gap-1.5 text-[14px] font-bold text-primary">
+              <span className="flex shrink-0 items-center gap-1.5 text-[0.875rem] font-bold text-primary">
                 <CircleCheck className="size-4.5" aria-hidden />{' '}
                 <span className="max-sm:sr-only">Ridden</span>
               </span>
@@ -96,7 +97,8 @@ const Profiles = (): JSX.Element => {
           <Link
             to="/profile/$id"
             params={{ id: profile.id }}
-            className="flex min-h-16 items-center gap-4 px-4 transition-colors active:bg-tint pointer-fine:hover:bg-canvas/70"
+            viewTransition
+            className="flex min-h-16 items-center gap-4 px-4 transition-colors active:bg-tint hover:bg-canvas/70"
           >
             <span
               className="size-7 shrink-0 rounded-full"
@@ -105,7 +107,9 @@ const Profiles = (): JSX.Element => {
             />
             <span className="min-w-0 flex-1">
               <span className="block truncate font-bold">{profile.name}</span>
-              <span className="numbers block truncate text-[14px] text-muted">{inShort(profile.wishes)}</span>
+              <span className="numbers block truncate text-[0.875rem] text-muted">
+                {inShort(profile.wishes)}
+              </span>
             </span>
             <ChevronRight className="size-5 text-muted" aria-hidden />
           </Link>
@@ -115,7 +119,8 @@ const Profiles = (): JSX.Element => {
         <Link
           to="/profile/$id"
           params={{ id: 'new' }}
-          className="flex min-h-14 items-center gap-4 px-4 font-bold text-primary active:bg-tint"
+          viewTransition
+          className="flex min-h-14 items-center gap-4 px-4 font-bold text-primary transition-colors hover:bg-canvas/70 active:bg-tint"
         >
           <Plus className="mx-0.5 size-6" aria-hidden /> Add a profile
         </Link>
@@ -131,7 +136,7 @@ const RiderSettings = ({ rider }: { readonly rider: Rider }): JSX.Element => {
   return (
     <div className="space-y-7">
       <div>
-        <h3 className="mb-2.5 text-[15px] font-bold">Usual start</h3>
+        <h3 className="mb-2.5 text-[0.9375rem] font-bold">Usual start</h3>
         <PlacePicker
           place={rider.home}
           hereLabel="Home"

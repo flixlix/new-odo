@@ -81,8 +81,9 @@ const useResting = (
 const Avatar = ({ name }: { readonly name: string }): JSX.Element => (
   <Link
     to="/you"
+    viewTransition
     aria-label="Your profile"
-    className="press pointer-events-auto grid size-12 shrink-0 place-items-center rounded-full bg-white text-lg font-bold text-primary shadow-float max-lg:ml-auto"
+    className="press pointer-events-auto grid size-12 shrink-0 place-items-center rounded-full bg-white text-lg font-bold text-primary shadow-float hover:bg-canvas max-lg:ml-auto"
   >
     {name.trim().charAt(0).toUpperCase()}
   </Link>
@@ -104,10 +105,10 @@ const Controls = ({
   readonly onPlan: () => void;
 }): JSX.Element => (
   <>
-    <div className="flex shrink-0 items-center gap-3 px-4 pt-[calc(12px+env(safe-area-inset-top,0px))] lg:px-6 lg:pt-6 lg:pb-5">
+    <div className="flex shrink-0 items-center gap-3 px-4 pt-[calc(0.75rem+env(safe-area-inset-top,0px))] lg:px-6 lg:pt-6 lg:pb-5">
       <button
         type="button"
-        className="press pointer-events-auto flex h-12 min-w-0 items-center gap-2 rounded-full bg-white pr-3.5 pl-4 shadow-float"
+        className="press pointer-events-auto flex h-12 min-w-0 items-center gap-2 rounded-full bg-white hover:bg-canvas pr-3.5 pl-4 shadow-float"
         onClick={onStart}
       >
         <MapPin className="size-5 shrink-0 text-primary" aria-hidden />
@@ -118,7 +119,7 @@ const Controls = ({
       {desk ? (
         <button
           type="button"
-          className="press pointer-events-auto ml-auto flex h-12 shrink-0 items-center gap-2 rounded-full bg-primary pr-5 pl-4 font-bold text-white shadow-float disabled:opacity-60"
+          className="press pointer-events-auto ml-auto flex h-12 shrink-0 items-center gap-2 rounded-full bg-primary pr-5 pl-4 font-bold text-white shadow-float hover:bg-deep disabled:opacity-60"
           disabled={name === undefined}
           onClick={onPlan}
         >
@@ -186,7 +187,7 @@ export const Home = (): JSX.Element => {
         brisk
         creditsLift={desk ? 0 : 212}
       />
-      <div className="pointer-events-none absolute inset-0 flex flex-col justify-between lg:right-auto lg:w-[476px]">
+      <div className="pointer-events-none absolute inset-0 flex flex-col justify-between lg:right-auto lg:w-[29.75rem]">
         <Controls
           start={start}
           name={rider?.name}
@@ -201,7 +202,7 @@ export const Home = (): JSX.Element => {
         <section
           ref={scroller}
           aria-label="Suggested rides"
-          className="no-scrollbar pointer-events-auto relative flex snap-x snap-mandatory gap-2 overflow-x-auto overscroll-x-contain px-5 pt-1 pb-[calc(20px+env(safe-area-inset-bottom,0px))] lg:min-h-0 lg:flex-1 lg:snap-none lg:flex-col lg:gap-4 lg:overflow-x-hidden lg:overflow-y-auto lg:px-6 lg:pt-1.5"
+          className="no-scrollbar pointer-events-auto relative flex snap-x snap-mandatory gap-2 overflow-x-auto overscroll-x-contain px-5 pt-1 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] lg:min-h-0 lg:flex-1 lg:snap-none lg:flex-col lg:gap-4 lg:overflow-x-hidden lg:overflow-y-auto lg:px-6 lg:pt-1.5"
         >
           {profiles.map((profile, index) => (
             // Pointing at a ride previews it on the map, as focusing its link does.
@@ -209,7 +210,7 @@ export const Home = (): JSX.Element => {
             <article
               key={profile.id}
               data-index={index}
-              className="w-[calc(100%-28px)] max-w-[420px] shrink-0 snap-center lg:w-full lg:max-w-none"
+              className="w-[calc(100%-1.75rem)] max-w-[26.25rem] shrink-0 snap-center lg:w-full lg:max-w-none"
               onPointerEnter={() => {
                 if (desk) {
                   rest(index);

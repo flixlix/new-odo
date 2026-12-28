@@ -24,6 +24,6 @@ export const DifficultyDots = ({
 }): JSX.Element => (
   <span className={`flex items-center gap-2 ${labelFirst ? 'flex-row-reverse' : ''}`}>
     <Dots difficulty={difficulty} />
-    <span className="text-[14px]">{DIFFICULTY_LABEL[difficulty]}</span>
+    <span className="text-[0.875rem]">{DIFFICULTY_LABEL[difficulty]}</span>
   </span>
 );

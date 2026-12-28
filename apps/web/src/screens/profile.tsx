@@ -129,7 +129,7 @@ const ProfileForm = ({ profile }: { readonly profile: RouteProfile | null }): JS
         }}
       />
       <fieldset>
-        <legend className="mb-2.5 text-[15px] font-bold">Colour</legend>
+        <legend className="mb-2.5 text-[0.9375rem] font-bold">Colour</legend>
         <div className="card flex justify-between px-3 py-2.5">
           {SWATCHES.map((swatch) => (
             <label

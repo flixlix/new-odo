@@ -133,7 +133,7 @@ const Resting = ({ route, topics, focus, preview, full }: ReadoutProps): JSX.Ele
 export const Readout = (props: ReadoutProps): JSX.Element => {
   const { cursor } = props.focus;
   return (
-    <div className="no-scrollbar relative fade-right flex h-5 min-w-0 flex-1 items-center gap-3 overflow-x-auto pr-6 text-[14px] whitespace-nowrap">
+    <div className="no-scrollbar relative fade-right flex h-5 min-w-0 flex-1 items-center gap-3 overflow-x-auto pr-6 text-[0.875rem] whitespace-nowrap">
       {cursor === null ? <Resting {...props} /> : <AtCursor {...props} at={cursor} />}
     </div>
   );

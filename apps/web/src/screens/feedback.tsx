@@ -52,7 +52,7 @@ const Faces = ({
       {ENJOYMENT.map(([mark, face, name]) => (
         <label
           key={mark}
-          className="press grid size-14 cursor-pointer place-items-center rounded-full text-[30px] leading-none has-focus-visible:outline-2 has-focus-visible:outline-primary *:transition-[scale,opacity,filter] *:duration-200 *:ease-swift not-has-checked:*:opacity-55 not-has-checked:*:grayscale-[0.7] has-checked:*:scale-130 motion-reduce:*:transition-none"
+          className="press grid size-14 cursor-pointer place-items-center rounded-full text-[1.875rem] leading-none has-focus-visible:outline-2 has-focus-visible:outline-primary *:transition-[scale,opacity,filter] *:duration-200 *:ease-swift not-has-checked:*:opacity-55 not-has-checked:*:grayscale-[0.7] has-checked:*:scale-130 motion-reduce:*:transition-none"
         >
           <input
             type="radio"
@@ -90,7 +90,7 @@ const Opinions = ({
   readonly onChange: (tag: FeedbackTag, opinion: Opinion | null) => void;
 }): JSX.Element => (
   <section>
-    <h3 className="mb-2.5 text-[15px] font-bold">What stood out?</h3>
+    <h3 className="mb-2.5 text-[0.9375rem] font-bold">What stood out?</h3>
     <ul className="card divide-y divide-line px-4">
       {TAGS.map(({ label, value }) => (
         <li key={value} className="flex min-h-13 items-center gap-1.5 *:last:-mr-2">
@@ -131,7 +131,7 @@ const AddPhoto = ({ route }: { readonly route: Route }): JSX.Element => {
   });
   return (
     <div className="space-y-3">
-      <label className="block text-[15px] font-bold" htmlFor={id}>
+      <label className="block text-[0.9375rem] font-bold" htmlFor={id}>
         A photo of the way
       </label>
       <div className="flex gap-2">
@@ -167,7 +167,7 @@ const AddPhoto = ({ route }: { readonly route: Route }): JSX.Element => {
         </label>
       </div>
       {share.isSuccess ? (
-        <p className="text-[15px] text-muted">Thank you. The next riders will see it.</p>
+        <p className="text-[0.9375rem] text-muted">Thank you. The next riders will see it.</p>
       ) : null}
       {share.isError ? <Problem>This photo could not be shared. Try another one.</Problem> : null}
     </div>

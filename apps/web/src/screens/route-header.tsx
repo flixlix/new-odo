@@ -35,7 +35,8 @@ const shareLink = async (id: string): Promise<'copied' | 'shared'> => {
   return 'copied';
 };
 
-const ITEM = 'flex min-h-12 w-full items-center justify-between gap-8 px-4 text-left active:bg-tint';
+const ITEM =
+  'flex min-h-12 w-full items-center justify-between gap-8 px-4 text-left transition-colors hover:bg-canvas active:bg-tint';
 
 const Menu = ({
   route,
@@ -63,14 +64,14 @@ const Menu = ({
         type="button"
         aria-label="More"
         popoverTarget={id}
-        className="press grid size-11 place-items-center rounded-full"
+        className="press grid size-11 place-items-center rounded-full hover:bg-ink/5"
       >
         <Ellipsis className="size-6" aria-hidden />
       </button>
       <div
         id={id}
         popover="auto"
-        className="inset-auto top-[calc(60px+env(safe-area-inset-top,0px))] right-3 m-0 min-[1100px]:right-auto min-[1100px]:left-[150px] min-w-60 overflow-hidden rounded-[20px] bg-white py-1.5 shadow-float menu"
+        className="inset-auto top-[calc(3.75rem+env(safe-area-inset-top,0px))] right-3 m-0 min-[1100px]:right-auto min-[1100px]:left-[9.375rem] min-w-60 overflow-hidden rounded-[1.25rem] bg-white py-1.5 shadow-float menu"
       >
         {source.kind === 'own' ? (
           <button type="button" className={ITEM} popoverTarget={id} onClick={onEdit}>
@@ -131,7 +132,7 @@ const TimeSheet = ({
             setValue(event.currentTarget.value);
           }}
         />
-        <p className="text-[15px] text-muted">Weather, wind and warnings follow the time you choose.</p>
+        <p className="text-[0.9375rem] text-muted">Weather, wind and warnings follow the time you choose.</p>
         <Button type="submit" disabled={value === ''}>
           Set start time
         </Button>
@@ -173,11 +174,12 @@ export const RouteHeader = ({ route, source, startTime, onStartTime }: RouteHead
     setSheet(null);
   };
   return (
-    <header className="flex items-center gap-1 bg-canvas px-2 pt-[calc(6px+env(safe-area-inset-top,0px))] pb-2 lg:pt-4 lg:pb-3">
+    <header className="flex items-center gap-1 bg-canvas px-2 pt-[calc(0.375rem+env(safe-area-inset-top,0px))] pb-2 lg:pt-4 lg:pb-3">
       <Link
         to="/"
         aria-label="Back to the map"
-        className="press grid size-11 shrink-0 place-items-center rounded-full"
+        viewTransition
+        className="press grid size-11 shrink-0 place-items-center rounded-full hover:bg-ink/5"
       >
         <ChevronLeft className="size-7" aria-hidden />
       </Link>
@@ -185,7 +187,7 @@ export const RouteHeader = ({ route, source, startTime, onStartTime }: RouteHead
         <h1 className="truncate text-lg leading-tight font-bold tracking-[-0.01em]">{route.name}</h1>
         <button
           type="button"
-          className="press numbers -my-1.5 inline-flex items-center gap-1 rounded-full px-2 py-1.5 text-[14px] text-muted"
+          className="press numbers -my-1.5 inline-flex items-center gap-1 rounded-full px-2 py-1.5 text-[0.875rem] text-muted"
           onClick={() => {
             setSheet('time');
           }}

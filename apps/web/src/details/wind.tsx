@@ -16,12 +16,12 @@ export const WindHours = ({ hours }: { readonly hours: readonly WindHour[] }): J
           style={{ rotate: `${Math.round(hour.from + 180)}deg` }}
           aria-hidden
         />
-        <span className="text-[13px]">
+        <span className="text-[0.8125rem]">
           <span className="sr-only">Wind from </span>
           {hour.compass}
         </span>
-        <span className="numbers text-[17px] font-bold">{Math.round(hour.speed)}</span>
-        <span className="numbers text-[13px] text-muted">{formatHour(hour.time)}</span>
+        <span className="numbers text-[1.0625rem] font-bold">{Math.round(hour.speed)}</span>
+        <span className="numbers text-[0.8125rem] text-muted">{formatHour(hour.time)}</span>
       </li>
     ))}
   </ul>
