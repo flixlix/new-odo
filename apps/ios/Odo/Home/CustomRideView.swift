@@ -37,7 +37,7 @@ struct WishesForm: View {
         Binding {
             if case .distance = wishes.length { .distance } else { .time }
         } set: { next in
-            guard next != unit.wrappedValue else { return }
+            guard next != self.unit.wrappedValue else { return }
             wishes.length = wishes.length.otherWayRound(speed: odo.rider?.pace ?? 20)
         }
     }
