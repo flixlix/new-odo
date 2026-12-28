@@ -305,6 +305,7 @@ await mkdir(SHOTS, { recursive: true });
 const fakes = {
   BROUTER_URL: FAKE,
   OPEN_METEO_URL: FAKE,
+  TERRAIN_URL: FAKE,
   OVERPASS_URL: FAKE,
   PHOTON_URL: FAKE,
   WIKIMEDIA_URL: FAKE,

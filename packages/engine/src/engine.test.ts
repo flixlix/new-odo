@@ -1,4 +1,12 @@
-import type { Onboarding, RideWishes, Route, RouteProfile, TerrainSpan, TrackPoint } from '@odo/contract';
+import type {
+  LatLon,
+  Onboarding,
+  RideWishes,
+  Route,
+  RouteProfile,
+  TerrainSpan,
+  TrackPoint,
+} from '@odo/contract';
 import { describe, expect, it, vi } from 'vite-plus/test';
 
 import type { Line, RoutingRequest, RiderModel, WeatherHour, WeatherStation } from './index.ts';
@@ -43,7 +51,7 @@ import {
   warningsFor,
   windEffects,
 } from './index.ts';
-import { START, worldEngine } from './world.fixture.ts';
+import { START, elevationAt, worldEngine } from './world.fixture.ts';
 
 const rider: RiderModel = {
   bike: 'gravel',
@@ -75,6 +83,35 @@ const place = (lat: number, lon: number): { lat: number; lon: number; elevation:
   lat,
   lon,
 });
+
+/** Hills in the north only. */
+const land = (spot: LatLon): number => 400 + (spot.lat > START.lat ? (elevationAt(spot) - 400) * 3 : 0);
+
+const level: typeof worldEngine = async (request) => {
+  // Roads here take twice the detours that loops are planned with.
+  const waypoints = request.waypoints.map(({ lat, lon }) => ({
+    lat: START.lat + (lat - START.lat) * 1.6,
+    lon: START.lon + (lon - START.lon) * 1.6,
+  }));
+  const route = await worldEngine({ ...request, waypoints });
+  return { ...route, points: route.points.map((point) => ({ ...point, elevation: 400 })) };
+};
+
+const hills: typeof worldEngine = async (request) => {
+  const route = await worldEngine(request);
+  return { ...route, points: route.points.map((point) => ({ ...point, elevation: land(point) })) };
+};
+
+/** How far north a loop leads, in degrees. */
+const latOf = async (elevation: 'flat' | 'max', seed: number): Promise<number> => {
+  const loop = await generateLoop(
+    { rider, seed, start: START, wishes: { ...wishes, elevation } },
+    hills,
+    async () => [],
+    async () => land,
+  );
+  return loop.track.reduce((sum, point) => sum + point[1], 0) / loop.track.length;
+};
 
 describe('loop generation', () => {
   it('starts and ends at the rider and lands close to the distance they asked for', async () => {
@@ -118,6 +155,26 @@ describe('loop generation', () => {
 
     expect(duration / 60).toBeGreaterThan(120 * 0.8);
     expect(duration / 60).toBeLessThan(120 * 1.2);
+  });
+
+  it('looks where the land is for a ride with climbs and for one without', async () => {
+    const seeds = [1, 2, 3, 4, 5];
+    const hilly = await Promise.all(seeds.map(async (seed) => latOf('max', seed)));
+    const flat = await Promise.all(seeds.map(async (seed) => latOf('flat', seed)));
+
+    expect(Math.min(...hilly)).toBeGreaterThan(START.lat);
+    // The very foot of the hills is flat enough.
+    expect(Math.max(...flat)).toBeLessThan(START.lat + 0.01);
+  });
+
+  it('keeps to the length also where there are none of the climbs they hoped for', async () => {
+    const loop = await generateLoop(
+      { rider, seed: 4, start: START, wishes: { ...wishes, elevation: 'max' } },
+      level,
+      async () => [],
+    );
+
+    expect(Math.abs(trackLength(loop.track) / 40_000 - 1)).toBeLessThan(0.1);
   });
 
   it('waits longer for a slow routing service while no ride is nearly long enough', async () => {

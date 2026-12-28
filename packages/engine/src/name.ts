@@ -1,6 +1,6 @@
 import type { RideWishes, SectionKind } from '@odo/contract';
 
-import { random } from './generate.ts';
+import { random } from './shapes.ts';
 
 export type NameInput = {
   readonly wishes: RideWishes;

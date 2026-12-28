@@ -26,6 +26,7 @@ const Environment = z.object({
   OPEN_METEO_URL: z.url().default(PUBLIC_SERVICES.openMeteo),
   OVERPASS_URL: z.url().default(PUBLIC_SERVICES.overpass),
   PHOTON_URL: z.url().default(PUBLIC_SERVICES.photon),
+  TERRAIN_URL: z.url().default(PUBLIC_SERVICES.terrain),
   WIKIMEDIA_URL: z.url().default(PUBLIC_SERVICES.wikimedia),
 });
 type Environment = z.infer<typeof Environment>;
@@ -79,6 +80,7 @@ export const appFromEnvironment = async (): Promise<Hono> => {
         openMeteo: environment.OPEN_METEO_URL,
         overpass: environment.OVERPASS_URL,
         photon: environment.PHOTON_URL,
+        terrain: environment.TERRAIN_URL,
         wikimedia: environment.WIKIMEDIA_URL,
       },
       fetch,

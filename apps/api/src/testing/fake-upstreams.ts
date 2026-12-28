@@ -1,5 +1,6 @@
 import type { LatLon } from '@odo/contract';
 import { destination, distanceBetween } from '@odo/engine';
+import { encode } from 'fast-png';
 import { Hono } from 'hono';
 
 /**
@@ -160,6 +161,21 @@ const overpass = (query: string): object => {
   };
 };
 
+const TILE = 64;
+
+/** The heights of a map tile in its colours, as Terrarium tiles have them. */
+const terrainTile = (zoom: number, x: number, y: number): Uint8Array<ArrayBuffer> => {
+  const data = Uint8Array.from({ length: TILE * TILE }).reduce<number[]>((colours, _, index) => {
+    const across = (x + ((index % TILE) + 0.5) / TILE) / 2 ** zoom;
+    const down = (y + (Math.floor(index / TILE) + 0.5) / TILE) / 2 ** zoom;
+    const lat = (Math.atan(Math.sinh(Math.PI * (1 - 2 * down))) * 180) / Math.PI;
+    const value = elevationAt({ lat, lon: across * 360 - 180 }) + 32_768;
+    colours.push(Math.floor(value / 256), Math.floor(value % 256), Math.floor((value % 1) * 256));
+    return colours;
+  }, []);
+  return new Uint8Array(encode({ channels: 3, data: new Uint8Array(data), height: TILE, width: TILE }));
+};
+
 export const createFakeUpstreams = (): Hono =>
   new Hono()
     .get('/brouter', (context) => {
@@ -173,6 +189,10 @@ export const createFakeUpstreams = (): Hono =>
       const { latitude = '', start_date: from = '', end_date: to = '' } = context.req.query();
       const answer = latitude.split(',').map(() => forecast(from, to));
       return context.json(answer.length === 1 ? answer[0] : answer);
+    })
+    .get('/terrarium/:zoom/:x/:file', (context) => {
+      const { zoom, x, file } = context.req.param();
+      return context.body(terrainTile(Number(zoom), Number(x), Number(file.replace('.png', ''))));
     })
     .post('/api/interpreter', async (context) => {
       const { data } = await context.req.parseBody();
