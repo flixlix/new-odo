@@ -51,7 +51,7 @@ nonisolated final class RideFlowTests: XCTestCase {
         ] {
             press("Continue")
             XCTAssert(app.staticTexts[question].waitForExistence(timeout: 5))
-            if question == "How long are you usually out?" { setSpeed("02-onboarding-speed") }
+            if question == "How long are you usually out?" { setSpeed("02-onboarding-speed", to: 0.6) }
         }
         searchPlace()
         press("Change")
@@ -79,13 +79,13 @@ nonisolated final class RideFlowTests: XCTestCase {
         XCTAssert(app.buttons["Find my first rides"].waitForExistence(timeout: 5))
     }
 
-    func setSpeed(_ name: String) {
+    func setSpeed(_ name: String, to position: CGFloat) {
         let slider = app.sliders["Your average speed"]
         XCTAssert(slider.wait(for: \.isHittable, toEqual: true, timeout: 10))
         // The page may still move in.
         wait(1)
         let before = slider.value as? String
-        slider.adjust(toNormalizedSliderPosition: 0.6)
+        slider.adjust(toNormalizedSliderPosition: position)
         for _ in 0..<20 where slider.value as? String == before { wait(0.5) }
         XCTAssertNotEqual(slider.value as? String, before)
         shoot(name)
@@ -172,7 +172,7 @@ nonisolated final class RideFlowTests: XCTestCase {
         app.swipeUp()
         shoot("17-you")
         for _ in 0..<3 where !app.sliders["Your average speed"].isHittable { app.swipeUp() }
-        setSpeed("17-you-speed")
+        setSpeed("17-you-speed", to: 0.3)
         app.swipeUp()
         shoot("18-you")
         for _ in 0..<3 { app.swipeDown() }

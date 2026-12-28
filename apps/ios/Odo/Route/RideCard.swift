@@ -161,6 +161,8 @@ private struct Readout: View {
     let topics: [Lens: Topic]
     let samples: [ElevationSample]
     let preview: Bool
+    /// Whether the line goes on beyond the edge, which only then fades.
+    @State private var overflows = false
 
     var body: some View {
         ScrollView(.horizontal) {
@@ -172,10 +174,14 @@ private struct Readout: View {
             // Lets the last word leave the fade.
             .padding(.trailing, 24)
         }
+        .onScrollGeometryChange(for: Bool.self) { $0.contentSize.width - 24 > $0.containerSize.width } action: { _, new in
+            overflows = new
+        }
         .mask {
             HStack(spacing: 0) {
                 Color.black
-                LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing).frame(width: 24)
+                LinearGradient(colors: [.black, overflows ? .clear : .black], startPoint: .leading, endPoint: .trailing)
+                    .frame(width: 24)
             }
         }
         .scrollIndicators(.hidden)

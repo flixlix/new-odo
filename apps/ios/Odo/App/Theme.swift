@@ -81,7 +81,8 @@ extension View {
                 Color.black
                 LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: bottom)
             }
-            .ignoresSafeArea()
+            // At the top, the safe area ends below the title of the page, which is where the fade belongs.
+            .ignoresSafeArea(edges: [.horizontal, .bottom])
         }
     }
 
