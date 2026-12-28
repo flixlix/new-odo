@@ -1,7 +1,9 @@
+import type { HeightFinder } from '@odo/engine';
+
 import { createBrouter } from './upstream/brouter.ts';
 import type { RouteEngineFor } from './upstream/brouter.ts';
 import type { Fetch } from './upstream/http.ts';
-import { createOpenMeteo } from './upstream/open-meteo.ts';
+import { createHeights, createOpenMeteo } from './upstream/open-meteo.ts';
 import type { WeatherSource } from './upstream/open-meteo.ts';
 import { createOverpass } from './upstream/overpass.ts';
 import type { Overpass } from './upstream/overpass.ts';
@@ -30,6 +32,7 @@ export const PUBLIC_SERVICES: ServiceUrls = {
 
 export type Services = {
   readonly engineFor: RouteEngineFor;
+  readonly heights: HeightFinder;
   readonly weather: WeatherSource;
   readonly map: Overpass;
   readonly places: Places;
@@ -38,6 +41,7 @@ export type Services = {
 
 export const createServices = (urls: ServiceUrls, fetch: Fetch, now: () => number): Services => ({
   engineFor: createBrouter(urls.brouter, fetch),
+  heights: createHeights(urls.openMeteo, fetch, now),
   map: createOverpass(urls.overpass, fetch, now),
   photos: createWikimedia(urls.wikimedia, fetch, now),
   places: createPhoton(urls.photon, fetch),

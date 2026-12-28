@@ -174,6 +174,14 @@ export const createFakeUpstreams = (): Hono =>
       const answer = latitude.split(',').map(() => forecast(from, to));
       return context.json(answer.length === 1 ? answer[0] : answer);
     })
+    .get('/v1/elevation', (context) => {
+      const { latitude = '', longitude = '' } = context.req.query();
+      const lons = longitude.split(',').map(Number);
+      const elevation = latitude
+        .split(',')
+        .map((lat, index) => Math.round(elevationAt({ lat: Number(lat), lon: lons[index] ?? 0 })));
+      return context.json({ elevation });
+    })
     .post('/api/interpreter', async (context) => {
       const { data } = await context.req.parseBody();
       return context.json(overpass(typeof data === 'string' ? data : ''));

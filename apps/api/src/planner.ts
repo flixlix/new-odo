@@ -110,6 +110,8 @@ export const createPlanner = ({ database, services, now }: Dependencies): Planne
       { rider: model, seed, start, wishes },
       engineOf(rider, wishes),
       findStops,
+      // Without the lie of the land, loops are tried in every direction.
+      async (places) => orElse(services.heights(places), []),
     ).catch((error: unknown) => explain(error));
     const facts = describeRoute(loop, model, wishes, loop.stop);
     const [longest] = facts.sections.toSorted((a, b) => b.to - b.from - (a.to - a.from));

@@ -1,6 +1,6 @@
 import type { TrackPoint } from '@odo/contract';
 import { pointAt } from '@odo/engine';
-import type { Moving, WeatherHour, WeatherStation } from '@odo/engine';
+import type { HeightFinder, Moving, WeatherHour, WeatherStation } from '@odo/engine';
 import { z } from 'zod';
 
 import { createClient } from './http.ts';
@@ -100,5 +100,23 @@ export const createOpenMeteo = (base: string, fetch: Fetch, now: () => number): 
             ];
       }),
     };
+  };
+};
+
+const Heights = z.object({ elevation: z.array(z.number()) });
+
+/** The height of the land at up to a hundred places at once. */
+export const createHeights = (base: string, fetch: Fetch, now: () => number): HeightFinder => {
+  // Loops can be found without it, so nobody waits long for this.
+  const client = createClient({ fetch, parallel: 4, service: 'Open-Meteo', timeout: 3000 });
+  const cached = remember<readonly number[]>(24 * 60, now);
+  return async (places) => {
+    const url = new URL('/v1/elevation', base);
+    url.searchParams.set('latitude', places.map(({ lat }) => lat.toFixed(4)).join(','));
+    url.searchParams.set('longitude', places.map(({ lon }) => lon.toFixed(4)).join(','));
+    return cached(url.search, async () => {
+      const { elevation } = await client.get(url, Heights);
+      return elevation;
+    });
   };
 };
