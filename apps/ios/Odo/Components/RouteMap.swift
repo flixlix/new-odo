@@ -284,6 +284,9 @@ final class OdoMapView: MLNMapView {
 
     override func layoutSubviews() {
         super.layoutSubviews()
+        // Names on the map would otherwise run through the button.
+        attributionButton.backgroundColor = .white.withAlphaComponent(0.85)
+        attributionButton.layer.cornerRadius = attributionButton.bounds.height / 2
         if bounds.size != size {
             size = bounds.size
             onResize?()

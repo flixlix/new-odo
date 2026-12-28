@@ -169,6 +169,14 @@ private struct Readout: View {
             }
             .lineLimit(1)
             .frame(minHeight: 20)
+            // Lets the last word leave the fade.
+            .padding(.trailing, 24)
+        }
+        .mask {
+            HStack(spacing: 0) {
+                Color.black
+                LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing).frame(width: 24)
+            }
         }
         .scrollIndicators(.hidden)
         .scrollBounceBehavior(.basedOnSize, axes: .horizontal)

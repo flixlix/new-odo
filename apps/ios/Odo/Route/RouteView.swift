@@ -186,7 +186,8 @@ private struct LoadedRouteView: View {
             saveButton
         }
         .padding(.horizontal, 20)
-        .padding(.top, 36)
+        // The cards of the preview end above the bar, so there is nothing to fade.
+        .padding(.top, tab == .preview ? 4 : 36)
         .padding(.bottom, 10)
         .background {
             // The page fades out below the bar, so that its words do not run into the buttons.

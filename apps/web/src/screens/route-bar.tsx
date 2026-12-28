@@ -158,7 +158,9 @@ export const RouteBar = ({
   readonly view: View;
   readonly own: boolean;
 }): JSX.Element => (
-  <div className="pointer-events-none fixed inset-x-0 bottom-0 z-10 mx-auto flex max-w-2xl items-center justify-between bg-linear-to-t from-canvas from-70% to-canvas/0 px-5 pt-10 pb-[calc(20px+env(safe-area-inset-bottom,0px))]">
+  <div
+    className={`${view === 'preview' ? 'pt-2' : 'pt-10'} pointer-events-none fixed inset-x-0 bottom-0 z-10 mx-auto flex max-w-2xl items-center justify-between bg-linear-to-t from-canvas from-70% to-canvas/0 px-5 pb-[calc(20px+env(safe-area-inset-bottom,0px))]`}
+  >
     <nav aria-label="Route" className="pointer-events-auto flex rounded-full bg-white p-1.5 shadow-float">
       <ViewSwitch view={view} />
     </nav>

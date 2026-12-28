@@ -46,11 +46,14 @@ struct OnboardingView: View {
                         Text(step.text).foregroundStyle(Palette.textMuted).padding(.bottom, 20)
                         question
                     }
-                    .padding(.top, 28)
+                    .padding(.top, 16)
                     .padding(.bottom, 20)
                     .id(step)
                     .transition(.opacity)
                 }
+                // What the page scrolls to stays clear of the fade.
+                .contentMargins(.top, 12, for: .scrollContent)
+                .fadingEdges(bottom: 20)
                 .scrollBounceBehavior(.basedOnSize)
                 .scrollDismissesKeyboard(.interactively)
                 .onChange(of: placesShowing) {

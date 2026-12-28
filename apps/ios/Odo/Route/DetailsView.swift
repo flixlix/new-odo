@@ -32,14 +32,7 @@ struct DetailsView: View {
             .padding(.top, 16)
             .padding(.bottom, 116)
         }
-        // Below a card with round corners, the page fades out instead of being cut.
-        .mask {
-            VStack(spacing: 0) {
-                LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: 14)
-                Color.black
-            }
-            .ignoresSafeArea()
-        }
+        .fadingEdges()
         .accessibilityIdentifier("details")
         // The map and the graph take on the topic of the part being read.
         .onChange(of: reached) { focus.read(Lens.allCases.last(where: reached.contains) ?? .climbs) }

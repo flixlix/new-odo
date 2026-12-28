@@ -258,8 +258,11 @@ struct SheetPage<Content: View>: View {
             .padding(.trailing, 14)
             .padding(.top, 18)
             ScrollView {
-                content.padding(.horizontal, 24).padding(.top, 8).padding(.bottom, 28)
+                content.padding(.horizontal, 24).padding(.bottom, 28)
             }
+            // What the page scrolls to stays clear of the fade.
+            .contentMargins(.top, 12, for: .scrollContent)
+            .fadingEdges()
             .scrollDismissesKeyboard(.interactively)
         }
         .background(Palette.background)

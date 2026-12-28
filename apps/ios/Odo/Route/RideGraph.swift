@@ -86,7 +86,8 @@ struct RideGraph: View {
     private var axis: some View {
         GeometryReader { box in
             let heights = Heights(samples, shown: shown, size: box.size)
-            ForEach(ticks(in: shown).filter { heights.x($0) < box.size.width * 0.86 }, id: \.self) { tick in
+            // The last number leaves room for the end of the axis, however narrow the graph is.
+            ForEach(ticks(in: shown).filter { heights.x($0) < box.size.width - 56 }, id: \.self) { tick in
                 Text((tick / 1000).formatted(.number.locale(Locale(identifier: "en_US"))))
                     .fixedSize()
                     .position(x: max(4, heights.x(tick)), y: 7)

@@ -24,6 +24,9 @@ type RideGraphProps = {
   readonly className: string;
 };
 
+/** A graph with no more ticks than this is one on a phone, where the end of the axis takes a larger share. */
+const NARROW = 4;
+
 const highest = (samples: readonly ElevationSample[]): ElevationSample | undefined => {
   let [peak] = samples;
   for (const sample of samples) {
@@ -90,7 +93,7 @@ export const RideGraph = ({
       </Scrubber>
       <div className="numbers relative mt-1 h-3.5 text-[12px] leading-none text-muted" aria-hidden>
         {ticksBetween(shown, ticks)
-          .filter((tick) => scale.x(tick) < 86)
+          .filter((tick) => scale.x(tick) < (ticks > NARROW ? 86 : 80))
           .map((tick) => (
             <span
               key={tick}

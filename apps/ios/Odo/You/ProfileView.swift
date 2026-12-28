@@ -42,6 +42,8 @@ struct ProfileView: View {
         .background(Palette.background)
         .navigationTitle(profile?.name ?? "New profile")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(Palette.background, for: .navigationBar)
+        .toolbarBackgroundVisibility(.visible, for: .navigationBar)
         .confirmationDialog("Delete this profile?", isPresented: $deleting, titleVisibility: .visible) {
             Button("Delete", role: .destructive) { Task { await delete() } }
         }

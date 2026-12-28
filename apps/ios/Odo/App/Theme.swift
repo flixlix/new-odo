@@ -73,6 +73,18 @@ extension View {
         compositingGroup().shadow(color: .black.opacity(0.14), radius: 12, y: 5)
     }
 
+    /// Lets a page that scrolls below something else fade out at its edges instead of being cut.
+    func fadingEdges(bottom: CGFloat = 0) -> some View {
+        mask {
+            VStack(spacing: 0) {
+                LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: 12)
+                Color.black
+                LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: bottom)
+            }
+            .ignoresSafeArea()
+        }
+    }
+
     /// A group on a page. White on the canvas is enough to see where it ends.
     func card(radius: CGFloat = 24) -> some View {
         background {

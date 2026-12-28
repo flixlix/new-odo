@@ -35,6 +35,8 @@ struct YouView: View {
         .background(Palette.background)
         .navigationTitle("Hi \(odo.rider?.name ?? "")")
         .navigationBarTitleDisplayMode(.large)
+        .toolbarBackground(Palette.background, for: .navigationBar)
+        .toolbarBackgroundVisibility(.visible, for: .navigationBar)
         .onAppear {
             minutes = odo.rider?.usualMinutes ?? minutes
             speed = odo.rider?.averageSpeed
