@@ -102,14 +102,17 @@ export const WhenPicker = ({
   );
 };
 
-/** A field that opens the calendar. */
+const reveal = (picker: HTMLElement | null): void => {
+  picker?.scrollIntoView({ block: 'center' });
+};
+
+/** A field that unfolds the calendar below it, where even a small phone has room for it. */
 export const WhenField = ({
   label,
   value,
   onChange,
 }: WhenProps & { readonly label: string }): JSX.Element => {
   const id = useId();
-  const popover = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
   return (
     <div>
@@ -120,34 +123,27 @@ export const WhenField = ({
         type="button"
         id={`${id}-value`}
         aria-labelledby={`${id}-label ${id}-value`}
-        popoverTarget={id}
-        className="numbers flex h-13 w-full items-center gap-3 rounded-2xl bg-white px-4 text-left shadow-[inset_0_0_0_1px_#cfd7d1] aria-expanded:shadow-chosen"
         aria-expanded={open}
+        className="numbers flex h-13 w-full items-center gap-3 rounded-2xl bg-white px-4 text-left shadow-[inset_0_0_0_1px_#cfd7d1] aria-expanded:shadow-chosen"
+        onClick={() => {
+          setOpen(!open);
+        }}
       >
         <CalendarDays className="size-5 text-primary" aria-hidden />
         <span className="flex-1">{formatStart(toOffsetTime(new Date(value)))}</span>
         <ChevronDown className="size-5 text-muted" aria-hidden />
       </button>
-      <dialog
-        ref={popover}
-        id={id}
-        popover="auto"
-        aria-label={label}
-        className="menu anchored w-[min(27.5rem,calc(100vw-2.5rem))] overflow-hidden rounded-3xl bg-white text-ink shadow-float"
-        onBeforeToggle={(event) => {
-          setOpen(event.newState === 'open');
-        }}
-      >
-        {/* A new one each time, so that it opens at the chosen day and time. */}
-        <WhenPicker
-          key={String(open)}
-          value={value}
-          onChange={onChange}
-          onTap={() => {
-            popover.current?.hidePopover();
-          }}
-        />
-      </dialog>
+      {open ? (
+        <div ref={reveal} className="card mt-2 scroll-mb-24 overflow-hidden">
+          <WhenPicker
+            value={value}
+            onChange={onChange}
+            onTap={() => {
+              setOpen(false);
+            }}
+          />
+        </div>
+      ) : null}
     </div>
   );
 };

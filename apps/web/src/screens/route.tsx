@@ -140,7 +140,7 @@ const PhoneLayout = (props: LayoutProps): JSX.Element => {
 };
 
 /** The controls that handle these keys themselves. */
-const OWN_KEYS = 'input, select, textarea, dialog, [popover]';
+const OWN_KEYS = 'input, select, textarea, [role="dialog"], [popover]';
 
 /** Arrows move along the ride, space plays it unless a button was reached by keyboard, Escape goes back to all of it. */
 const useKeys = (distance: number, { focus, playing, play, stop }: Ride): void => {
@@ -153,7 +153,7 @@ const useKeys = (distance: number, { focus, playing, play, stop }: Ride): void =
     const press = (event: KeyboardEvent): void => {
       tabbed.current ||= event.key === 'Tab';
       const target = event.target instanceof Element ? event.target : document.body;
-      if (event.key === 'Escape' && target.closest('dialog, [popover]') === null) {
+      if (event.key === 'Escape' && target.closest('[role="dialog"], [popover]') === null) {
         stop();
         focus.reset();
         return;

@@ -1,8 +1,11 @@
 import { X } from 'lucide-react';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useRef } from 'react';
 import type { JSX, ReactNode } from 'react';
 
-import { stepBack } from '#web/lib/behind.ts';
+import { useMedia, useReducedMotion } from '#web/lib/use-media.ts';
+
+import { Drawer, DrawerClose, DrawerContent, DrawerTitle } from './ui/drawer.tsx';
+import { Sheet as SidePanel, SheetClose, SheetContent, SheetTitle } from './ui/sheet.tsx';
 
 type SheetProps = {
   readonly title: string;
@@ -11,62 +14,57 @@ type SheetProps = {
   readonly children: ReactNode;
 };
 
-/** A native modal dialog, so Escape, focus and the back gesture behave as the platform does. */
+const TITLE = 'text-2xl font-bold tracking-[-0.02em]';
+const HEADER = 'flex items-center justify-between px-5 py-3';
+const BODY =
+  'min-h-0 overflow-y-auto overscroll-contain px-5 pt-1 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))]';
+
+const Cross = (): JSX.Element => <X className="size-5" strokeWidth={2.5} aria-label="Close" />;
+const CLOSE = 'press -mr-1 grid size-10 place-items-center rounded-full bg-recess text-muted';
+
+/** A drawer on a phone, with the page scaled back behind it, and a sheet at the side on a desk. */
 export const Sheet = ({ title, open, onClose, children }: SheetProps): JSX.Element => {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const id = useId();
-  /** Outlives `open` until the sheet is gone, or it would shrink to its title on the way out. */
-  const [filled, setFilled] = useState(open);
-  if (open && !filled) {
-    setFilled(true);
-  }
-  useEffect(() => {
-    if (open && dialog.current?.open === false) {
-      dialog.current.showModal();
-    } else if (!open) {
-      dialog.current?.close();
-    }
-  }, [open]);
-  useEffect(() => (open ? stepBack() : undefined), [open]);
-  useEffect(() => {
-    if (open || !filled) {
-      return;
-    }
-    let reopened = false;
-    const empty = async (): Promise<void> => {
-      await Promise.allSettled((dialog.current?.getAnimations() ?? []).map(async ({ finished }) => finished));
-      if (!reopened) {
-        setFilled(false);
+  const wide = useMedia('(min-width: 768px)');
+  const still = useReducedMotion();
+  const opener = useRef<Element>(null);
+  const content = {
+    // The title says it all.
+    'aria-describedby': undefined,
+    // Radix only knows where to return to from a trigger of its own.
+    onCloseAutoFocus: () => {
+      if (opener.current instanceof HTMLElement) {
+        opener.current.focus({ preventScroll: true });
       }
-    };
-    void empty();
-    return () => {
-      reopened = true;
-    };
-  }, [open, filled]);
-  return (
-    <dialog
-      ref={dialog}
-      className="sheet"
-      aria-labelledby={id}
-      closedby="any"
-      inert={!open}
-      onClose={onClose}
-    >
-      <header className="sticky -top-3 z-10 -mx-5 mb-3 flex items-center justify-between bg-canvas px-5 py-2">
-        <h2 id={id} className="text-2xl font-bold tracking-[-0.02em]">
-          {title}
-        </h2>
-        <button
-          type="button"
-          aria-label="Close"
-          className="press -mr-1 grid size-10 place-items-center rounded-full bg-recess text-muted before:absolute before:size-11"
-          onClick={onClose}
-        >
-          <X className="size-5" strokeWidth={2.5} aria-hidden />
-        </button>
-      </header>
-      {filled ? children : null}
-    </dialog>
+    },
+    onOpenAutoFocus: () => {
+      opener.current = document.activeElement;
+    },
+  };
+  return wide ? (
+    <SidePanel open={open} onOpenChange={onClose}>
+      <SheetContent {...content}>
+        <header className={HEADER}>
+          <SheetTitle className={TITLE}>{title}</SheetTitle>
+          <SheetClose className={CLOSE}>
+            <Cross />
+          </SheetClose>
+        </header>
+        <div className={BODY}>{children}</div>
+      </SheetContent>
+    </SidePanel>
+  ) : (
+    // Vaul leaves the focus on the page behind without this. It goes to the button that closes, not to a field.
+    // oxlint-disable-next-line jsx-a11y/no-autofocus
+    <Drawer open={open} onOpenChange={onClose} shouldScaleBackground={!still} autoFocus>
+      <DrawerContent {...content}>
+        <header className={HEADER}>
+          <DrawerTitle className={TITLE}>{title}</DrawerTitle>
+          <DrawerClose className={CLOSE}>
+            <Cross />
+          </DrawerClose>
+        </header>
+        <div className={BODY}>{children}</div>
+      </DrawerContent>
+    </Drawer>
   );
 };
