@@ -1,7 +1,7 @@
 import { setTimeout } from 'node:timers/promises';
 
 import type { Bike, LatLon, RideWishes } from '@odo/contract';
-import { NoRouteError, isFerry } from '@odo/engine';
+import { NoRouteError, isFerry, removeSpurs } from '@odo/engine';
 import type { RawRoute, RouteEngine, WayTags } from '@odo/engine';
 import { z } from 'zod';
 
@@ -173,7 +173,8 @@ export const createBrouter = (base: string, fetch: Fetch): RouteEngineFor => {
         // Ride met a ferry, its other loops ask that one right away instead of every time twice.
         const profile = ferries ? FALLBACK : profileFor(bike, wishes);
         const route = toRawRoute(await askWithFallback(client, url, profile, turn));
-        if (profile === FALLBACK || !route.ways.some(isFerry)) {
+        // Out and back on a ferry only means that a corner of a loop lies on its way. That is cut off later.
+        if (profile === FALLBACK || !removeSpurs(route, null).ways.some(isFerry)) {
           return route;
         }
         ferries = true;

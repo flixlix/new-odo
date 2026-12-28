@@ -7,8 +7,10 @@ import { outlookOf } from './relief.ts';
 import type { HeightAt, TerrainFinder } from './relief.ts';
 import { FITS, fitOf, lengthPenalty, scoreLine, targetDistance } from './score.ts';
 import type { GenerateRequest } from './score.ts';
-import { DETOUR, candidatesFor, landPenalty, shapesFor, waypointsOf } from './shapes.ts';
+import { DETOUR, awayFrom, candidatesFor, landPenalty, shapesFor, waypointsOf } from './shapes.ts';
 import type { Candidate } from './shapes.ts';
+import { isSameShape, nextSize, sizeAfter } from './sizing.ts';
+import type { Trial } from './sizing.ts';
 import { isFerry, roadTypeOf, terrainOf } from './ways.ts';
 
 export type RoutingRequest = {
@@ -35,8 +37,14 @@ export class NoRouteError extends Error {
 /** A ride without the stop that was asked for only wins where those with one are far too long or short. */
 const NO_STOP = 1;
 
-const usable = (line: Line, target: number): boolean =>
-  line.track.length > 10 && trackLength(line.track) > target * 0.35 && !line.ways.some(isFerry);
+const isLoop = (line: Line, target: number): boolean =>
+  line.track.length > 10 && trackLength(line.track) > target * 0.35;
+
+/** Where a ride would have to board a ferry. */
+const pierOf = (line: Line): LatLon | null => {
+  const pier = line.track[line.ways.findIndex(isFerry)];
+  return pier === undefined ? null : toLatLon(pier);
+};
 
 type Found = { readonly candidate: Candidate; readonly loop: Loop; readonly fit: number };
 
@@ -61,15 +69,6 @@ const goodEnough = (best: Found, tried: number, least: number): boolean => {
   return fits(best) && roughness(best) - least < limit;
 };
 
-const resize = ({ candidate, fit }: Found): number =>
-  candidate.distance * Math.max(0.5, Math.min(1.8, 1 / fit));
-
-/**
- * How long to ask for in another shape. A loop that is far off mostly met something that only it had to
- * go around, such as a river, so half of what it was off by is enough.
- */
-const sizeAfter = (result: Found): number => Math.sqrt(result.candidate.distance * resize(result));
-
 const MAX_TRIES = 6;
 
 /** A shape is made longer or shorter this often before it is given up. */
@@ -83,7 +82,21 @@ const WAY_OFF = 0.2;
 
 const patienceFor = (best: Found): number => (Math.abs(best.fit - 1) > WAY_OFF ? PATIENCE * 2 : PATIENCE);
 
+/** Moves the corner by the water where a loop only fails for its ferry. Doing so once has to be enough. */
+const ferryAvoider = (start: LatLon): ((trial: Trial, pier: LatLon) => Candidate | null) => {
+  const moved = new Set<number>();
+  return ({ candidate, fit }, pier) => {
+    if (Math.abs(fit - 1) > WAY_OFF || moved.has(candidate.bearing)) {
+      return null;
+    }
+    moved.add(candidate.bearing);
+    return awayFrom(start, candidate, pier);
+  };
+};
+
 type Surroundings = {
+  /** Coasts and mountains: closer to the start there may be roads after all. */
+  readonly closer: Candidate[];
   readonly places: readonly Place[];
   readonly heightAt: HeightAt | null;
   /** What the land has against even the best loop, such as no hills for a rider who wants some. */
@@ -106,16 +119,20 @@ const survey = async (
     // Loops may turn out longer than planned.
     findTerrain(start, reach * 1.5),
   ]);
+  const closerFor = (target: number): Candidate[] =>
+    candidatesFor({ ...request, seed: request.seed + 1 }, [], target * 0.7, heightAt);
   const [likely] = candidatesFor(request, [], usual, heightAt);
   if (heightAt === null || likely === undefined) {
-    return { heightAt: null, least: 0, places, target: usual };
+    return { closer: closerFor(usual), heightAt: null, least: 0, places, target: usual };
   }
   const { climbing } = outlookOf(heightAt, waypointsOf(start, likely));
+  const target = targetDistance(wishes, rider, Math.min(25, climbing));
   return {
+    closer: closerFor(target),
     heightAt,
     least: landPenalty(request, likely, heightAt),
     places,
-    target: targetDistance(wishes, rider, Math.min(25, climbing)),
+    target,
   };
 };
 
@@ -131,14 +148,17 @@ export const generateLoop = async (
   findTerrain: TerrainFinder = async () => null,
 ): Promise<Loop> => {
   const { wishes, start } = request;
-  const { places, heightAt, least, target } = await survey(request, findStops, findTerrain);
+  const { closer, places, heightAt, least, target } = await survey(request, findStops, findTerrain);
   const began = Date.now();
   const shapes = shapesFor(request, places, target, heightAt);
-  // Coasts and mountains: closer to the start there may be roads after all.
-  const closer = candidatesFor({ ...request, seed: request.seed + 1 }, [], target * 0.7, heightAt);
-
   const found: Found[] = [];
-  const resizes = new Map<string, number>();
+  /** Every loop there was, also those with a ferry, as they too show how long a shape turns out. */
+  const trials: Trial[] = [];
+  /** A loop that would have been fine without its ferry, with the corner by the water moved. */
+  let dry: Candidate | null = null;
+  const withoutFerry = ferryAvoider(start);
+  /** How long to ask for, from how long the last loop turned out. */
+  let size: number | null = null;
   let failure = 'every loop was too short or took a ferry';
   const attempt = async (candidate: Candidate): Promise<Found | null> => {
     try {
@@ -146,23 +166,34 @@ export const generateLoop = async (
       const raw = await engine({ avoid: null, waypoints, wishes });
       const line = toLine(removeSpurs(raw, candidate.stop));
       const stopless = places.length > 0 && candidate.stop === null;
-      return usable(line, target) ? judge(line, candidate, request, stopless) : null;
+      if (!isLoop(line, target)) {
+        return null;
+      }
+      const result = judge(line, candidate, request, stopless);
+      trials.push(result);
+      const pier = pierOf(line);
+      if (pier !== null) {
+        dry = withoutFerry(result, pier);
+        return null;
+      }
+      return result;
     } catch (error) {
       failure = String(error);
       return null;
     }
   };
-  /** How long to ask for, from how long the last loop turned out. */
-  let size: number | null = null;
 
   const nextCandidate = (best: Found | undefined): Candidate | undefined => {
+    if (dry !== null) {
+      const candidate = dry;
+      dry = null;
+      return candidate;
+    }
     if (best !== undefined && !fits(best) && (roughness(best) - least < 1 || found.length > 2)) {
-      const { bearing, clockwise, stop } = best.candidate;
-      const shape = JSON.stringify([bearing, clockwise, stop]);
-      const times = resizes.get(shape) ?? 0;
-      if (times < MAX_RESIZES) {
-        resizes.set(shape, times + 1);
-        return { ...best.candidate, distance: resize(best) };
+      const times = trials.filter(({ candidate }) => isSameShape(candidate, best.candidate)).length;
+      const distance = nextSize(best, trials);
+      if (times <= MAX_RESIZES && distance !== null) {
+        return { ...best.candidate, distance };
       }
     }
     const shaped = shapes.next(size ?? target);
