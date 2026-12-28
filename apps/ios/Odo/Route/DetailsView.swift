@@ -9,6 +9,10 @@ struct DetailsView: View {
     let conditions: Loadable<Conditions>
     let onRetry: () async -> Void
     @State private var reached: Set<Lens> = []
+    @ScaledMetric private var growth = 1.0
+
+    /// How much wider the columns of the climbs are. Their text stops growing at some point.
+    private var textScale: Double { min(growth, 1.25) }
 
     var body: some View {
         ScrollView {
@@ -89,15 +93,16 @@ struct DetailsView: View {
                             .foregroundStyle(.white)
                             .frame(width: 24, height: 24)
                             .background(Palette.text, in: .circle)
-                        Text(place).frame(width: 82, alignment: .leading)
+                        Text(place).frame(width: 82 * textScale, alignment: .leading)
                         ClimbSteps(climb: climb, longest: longest)
-                        Text("+\(Format.metres(climb.ascent))").frame(width: 62, alignment: .trailing)
+                        Text("+\(Format.metres(climb.ascent))").frame(width: 62 * textScale, alignment: .trailing)
                         Text("\(Int(climb.averageGrade.rounded()))%")
                             .foregroundStyle(Palette.textMuted)
-                            .frame(width: 40, alignment: .trailing)
+                            .frame(width: 40 * textScale, alignment: .trailing)
                     }
                     .font(.numbers(15))
                     .lineLimit(1)
+                    .dynamicTypeSize(...DynamicTypeSize.xxLarge)
                     .accessibilityLabel(
                         "Climb \(index + 1) \(place), \(climb.difficulty.label), "
                             + "\(Format.metres(climb.ascent)) up at \(Int(climb.averageGrade.rounded()))%"

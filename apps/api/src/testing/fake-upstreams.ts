@@ -146,9 +146,11 @@ const overpass = (query: string): object => {
     const [lat = 0, lon = 0] = numbers.slice(middle, middle + 2);
     return { elements: [{ center: { lat, lon }, tags: { highway: 'construction' }, type: 'way' }] };
   }
-  const area = /around:(?<radius>\d+),(?<lat>[\d.-]+),(?<lon>[\d.-]+)/u.exec(query)?.groups ?? {};
-  const around = { lat: Number(area['lat']), lon: Number(area['lon']) };
-  const spots = [130, 200, 310].map((bearing) => destination(around, bearing, Number(area['radius']) * 0.8));
+  const box = /\((?<box>[\d.-]+(?:,[\d.-]+){3})\)/u.exec(query)?.groups?.['box'] ?? '';
+  const [south = 0, west = 0, north = 0, east = 0] = box.split(',').map(Number);
+  const middle = { lat: (south + north) / 2, lon: (west + east) / 2 };
+  const radius = distanceBetween(middle, { ...middle, lat: north });
+  const spots = [130, 200, 310].map((bearing) => destination(middle, bearing, radius * 0.8));
   return {
     elements: spots.map((spot, index) => ({
       ...spot,

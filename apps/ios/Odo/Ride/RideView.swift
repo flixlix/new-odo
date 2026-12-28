@@ -245,6 +245,8 @@ struct RideView: View {
             figure("\(Int((tracker.speed * 3.6).rounded()))", "km/h")
             Button("End", action: end)
                 .font(.odo(17, bold: true))
+                .lineLimit(1)
+                .fixedSize()
                 .foregroundStyle(.white)
                 .padding(.horizontal, 24)
                 .frame(minHeight: 54)

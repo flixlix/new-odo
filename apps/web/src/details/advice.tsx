@@ -91,7 +91,14 @@ const STOP_WORDS: Readonly<Record<RealStop, readonly [string, string]>> = {
   water: ['No drinking water on the way', 'odo found none that fits this loop. Fill your bottles at home.'],
 };
 
-const UNKNOWN = 'odo could not look for one just now. Try again later.';
+const UNKNOWN = 'The map service is not answering. Try again later.';
+
+const SOUGHT: Readonly<Record<RealStop, string>> = {
+  cafe: 'a café',
+  swim: 'a swimming spot',
+  viewpoint: 'a viewpoint',
+  water: 'drinking water',
+};
 
 /** Where the break is that the rider asked for, or that there is none. */
 export const PlannedStop = ({ route }: { readonly route: Route }): JSX.Element | null => {
@@ -102,11 +109,10 @@ export const PlannedStop = ({ route }: { readonly route: Route }): JSX.Element |
     return null;
   }
   const Icon = STOP_ICON[kind];
-  const [missing, reason] = STOP_WORDS[kind];
+  const missing =
+    route.stopUnknown === true ? [`Could not look for ${SOUGHT[kind]}`, UNKNOWN] : STOP_WORDS[kind];
   const [title, text] =
-    stop === undefined
-      ? [missing, route.stopUnknown === true ? UNKNOWN : reason]
-      : [stop.label, `${STOP_NAME[kind]} after ${formatMark(stop.at)}`];
+    stop === undefined ? missing : [stop.label, `${STOP_NAME[kind]} after ${formatMark(stop.at)}`];
   return (
     <section className="card mt-3 flex items-start gap-3.5 px-5 py-4.5">
       <span
@@ -131,7 +137,12 @@ const noticesOf = (warnings: readonly Warning[]): Notice[] => {
     const { kind, title, text, from, to } = warning;
     const key = [kind, title, text].join('|');
     const places = notices.get(key)?.places ?? [];
-    notices.set(key, { places: from === null || to === null ? places : [...places, { from, to }], warning });
+    // Two road works next to each other would read as the same place twice.
+    const known =
+      from === null ||
+      to === null ||
+      places.some((place) => formatRange(place.from, place.to) === formatRange(from, to));
+    notices.set(key, { places: known ? places : [...places, { from, to }], warning });
   }
   return [...notices.values()];
 };

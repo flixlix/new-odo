@@ -173,15 +173,13 @@ extension PrepareItem.Kind {
 
 /// Where the break is that the rider asked for, or that there is none.
 struct PlannedStop: View {
-    private static let unknown = "odo could not look for one just now. Try again later."
-
     let route: Route
 
     var body: some View {
         let stop = route.stops.first
         let kind = stop?.kind ?? route.wishes.stop
         if kind != .none {
-            let words = stop.map { ($0.label, "\(kind.stopName) after \(Format.mark($0.at))") } ?? (kind.missing.0, route.stopUnknown == true ? Self.unknown : kind.missing.1)
+            let words = stop.map { ($0.label, "\(kind.stopName) after \(Format.mark($0.at))") } ?? (route.stopUnknown == true ? kind.unknown : kind.missing)
             HStack(alignment: .top, spacing: 14) {
                 Image(systemName: kind.symbol)
                     .font(.system(size: 16, weight: .semibold))
@@ -212,6 +210,18 @@ private extension StopWish {
         case .viewpoint: "mountain.2"
         case .water: "waterbottle"
         }
+    }
+
+    /// What to say when the map service did not answer.
+    var unknown: (String, String) {
+        let sought = switch self {
+        case .none: "a stop"
+        case .swim: "a swimming spot"
+        case .cafe: "a café"
+        case .viewpoint: "a viewpoint"
+        case .water: "drinking water"
+        }
+        return ("Could not look for \(sought)", "The map service is not answering. Try again later.")
     }
 
     /// What to say when no stop of this kind was found.
@@ -259,7 +269,9 @@ struct WarningList: View {
             let places = [warning.stretch].compactMap(\.self)
             let notice = Notice(warning: warning, places: places)
             if let index = notices.firstIndex(where: { $0.id == notice.id }) {
-                notices[index].places += places
+                // Two road works next to each other would read as the same place twice.
+                let known = notices[index].places.map(Format.range)
+                notices[index].places += places.filter { !known.contains(Format.range($0)) }
             } else {
                 notices.append(notice)
             }
