@@ -172,7 +172,7 @@ nonisolated final class RideFlowTests: XCTestCase {
         app.swipeUp()
         shoot("17-you")
         for _ in 0..<3 where !app.sliders["Your average speed"].isHittable { app.swipeUp() }
-        setSpeed("17-you-speed", to: 0.3)
+        setSpeed("17-you-speed", to: 0.75)
         app.swipeUp()
         shoot("18-you")
         for _ in 0..<3 { app.swipeDown() }

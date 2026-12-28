@@ -40,9 +40,8 @@ enum Typeface {
     /// Titles and segmented controls are drawn by UIKit, which does not know the font of the views around them.
     private static func styleBars() {
         let color = UIColor(Palette.text)
-        if let title = UIFont(name: "Satoshi-Bold", size: 17), let large = UIFont(name: "Satoshi-Bold", size: 32) {
+        if let title = UIFont(name: "Satoshi-Bold", size: 17) {
             UINavigationBar.appearance().titleTextAttributes = [.font: title, .foregroundColor: color]
-            UINavigationBar.appearance().largeTitleTextAttributes = [.font: large, .foregroundColor: color]
         }
         if let segment = UIFont(name: "Satoshi-Medium", size: 14) {
             UISegmentedControl.appearance().setTitleTextAttributes([.font: segment], for: .normal)

@@ -10,13 +10,21 @@ struct YouView: View {
     @State private var problem: String?
     @State private var leaving = false
     @State private var placesShowing: Int?
+    /// Whether the greeting has left the page, which is when the bar takes it over.
+    @State private var greeted = false
 
     var body: some View {
         ScrollViewReader { page in
             ScrollView {
                 if let rider = odo.rider {
                     VStack(alignment: .leading, spacing: 36) {
-                        Text(learned(from: rider)).foregroundStyle(Palette.textMuted)
+                        // A part of the page, because the fade at its top would hide the large title of the bar.
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text(greeting)
+                                .font(.odo(32, bold: true, style: .largeTitle))
+                                .accessibilityAddTraits(.isHeader)
+                            Text(learned(from: rider)).foregroundStyle(Palette.textMuted)
+                        }
                         group("Your rides") { rides }
                         group("Route profiles") { profiles }
                         group("How you ride") { settings(rider) }
@@ -26,6 +34,9 @@ struct YouView: View {
                     .padding(.vertical, 20)
                 }
             }
+            .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 56 } action: { _, new in
+                greeted = new
+            }
             .onChange(of: placesShowing) {
                 guard placesShowing != nil else { return }
                 withAnimation(.smooth(duration: 0.25)) { page.scrollTo(PlaceSearch.field, anchor: .top) }
@@ -34,8 +45,8 @@ struct YouView: View {
         .scrollDismissesKeyboard(.interactively)
         .fadingEdges()
         .background(Palette.background)
-        .navigationTitle("Hi \(odo.rider?.name ?? "")")
-        .navigationBarTitleDisplayMode(.large)
+        .navigationTitle(greeted ? greeting : "")
+        .navigationBarTitleDisplayMode(.inline)
         .onAppear {
             minutes = odo.rider?.usualMinutes ?? minutes
             speed = odo.rider?.averageSpeed
@@ -43,6 +54,8 @@ struct YouView: View {
         }
         .sheet(isPresented: $leaving) { DeleteAccountView().presentationDetents([.medium]) }
     }
+
+    private var greeting: String { "Hi \(odo.rider?.name ?? "")" }
 
     private func learned(from rider: Rider) -> String {
         let rides = rider.calibration.rides
