@@ -2,6 +2,7 @@ import { colors } from '@odo/map-style';
 
 import loops from './loops.json' with { type: 'json' };
 import ride from './ride.json' with { type: 'json' };
+import { GRAPH, HIGHEST, LOWEST, MAP, PIXELS_PER_KM } from './scale.ts';
 
 /**
  * Everything the page draws, made once while building. The browser gets finished
@@ -41,7 +42,6 @@ const STRETCHES: Readonly<Record<Topic, readonly Stretch[]>> = {
 };
 
 export const DISTANCE = ride.distance;
-export const MINUTES = ride.minutes;
 
 const colorOf = (kind: string): string => {
   const color = KIND_COLORS[kind];
@@ -92,29 +92,69 @@ export const stepsBetween = (from: number, to: number): readonly number[] => {
 
 // The four loops behind the first screen, on a map of 1920 by 1200.
 
-export const loopRoutes = (): string =>
-  LOOPS.map((name) => {
-    const path = pathOf(loops[name].line.filter(isPoint));
-    return `<g data-loop="${name}"><path class="casing" pathLength="1" d="${path}"/><path class="line" pathLength="1" d="${path}"/></g>`;
-  }).join('');
+const pin = ([x, y]: Point, color: string): string =>
+  `<circle class="pin" cx="${round(x)}" cy="${round(y)}" r="13" fill="${color}"/>`;
 
-/** The small profile on a tile, 100 by 30, on the same scale for every loop so they compare. */
-export const sparkline = (name: LoopName): string => {
-  const { heights } = loops[name];
-  const points = heights.map((height, index): Point => [
-    (index / (heights.length - 1)) * 100,
-    29 - ((height - 390) / 290) * 28,
-  ]);
-  const line = pathOf(points);
-  return `<svg class="spark" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><path class="under" d="${line}L100 30L0 30Z"/><path class="over" d="${line}"/></svg>`;
+/** Where a line is after a share of its length. */
+const alongLine = (line: readonly Point[], share: number): Point => {
+  const lengths = line.map(([x, y], index) => {
+    const [fromX, fromY] = line[index - 1] ?? [x, y];
+    return Math.hypot(x - fromX, y - fromY);
+  });
+  const goal = lengths.reduce((sum, length) => sum + length, 0) * share;
+  let gone = 0;
+  const at = lengths.findIndex((length) => {
+    gone += length;
+    return gone >= goal;
+  });
+  return line[at] ?? [0, 0];
 };
 
-export const factsOf = (name: LoopName): string =>
-  `${Math.round(loops[name].distance / 1000)} km · ${loops[name].ascent} m`;
+const lake = (at: Point): string =>
+  `<g class="stop">${pin(at, colors.primary)}<text class="town after" x="${round(at[0] + 23)}" y="${round(at[1] + 7)}">Sipplingen</text></g>`;
+
+export const loopRoutes = (): string =>
+  LOOPS.map((name) => {
+    const line = loops[name].line.filter(isPoint);
+    const path = pathOf(line);
+    const stop = name === 'swim' ? lake(alongLine(line, ride.swimAt / DISTANCE)) : '';
+    return `<g data-loop="${name}"><path class="edge" pathLength="1" d="${path}"/><path class="core" pathLength="1" d="${path}"/>${stop}</g>`;
+  }).join('');
+
+/** The same numbers as in the tiles of the app. */
+const GROUND = 26;
+const SKY = 24;
+const SMALLEST_SPAN = 150;
+
+/** The heights of a loop as land in the colour of its tile, with the same hills from the other side behind. */
+export const hillsOf = (name: LoopName): string => {
+  const { heights } = loops[name];
+  const min = Math.min(...heights);
+  const span = Math.max(Math.max(...heights) - min, SMALLEST_SPAN);
+  const land = (values: readonly number[], ground: number, top: number): string => {
+    const points = values.map((height, index): Point => [
+      (index / (values.length - 1)) * 100,
+      100 - ground - ((height - min) / span) * (top - ground),
+    ]);
+    return `${pathOf(points)}L100 101L0 101Z`;
+  };
+  return `<svg class="hills" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="far" d="${land(heights.toReversed(), GROUND + SKY, 98)}"/><path d="${land(heights, GROUND, 98 - SKY)}"/></svg>`;
+};
+
+/** A number that stands out from its units: large digits, small letters. */
+const amount = (text: string): string =>
+  `<span class="amount">${text.replaceAll(/[a-z]+/gu, '<small>$&</small>')}</span>`;
+
+export const factsOf = (name: LoopName): string => {
+  const { ascent, distance, minutes } = loops[name];
+  const time = `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
+  return [time, `${Math.round(distance / 1000)} km`, `↑ ${ascent} m`].map(amount).join(' ');
+};
+
+export const levelOf = (name: LoopName): string => loops[name].difficulty;
 
 // One ride, opened: a map of 1200 by 900 and a graph of 1000 by 150, in the same colours.
 
-const PIXELS_PER_KM = 110;
 const onMap = (km: number): Point => {
   const [x, y] = placeAt(km);
   return [x * PIXELS_PER_KM, y * PIXELS_PER_KM];
@@ -149,14 +189,11 @@ const climbNumbers = (): string => {
     .join('');
 };
 
-const pin = ([x, y]: Point, color: string): string =>
-  `<circle cx="${round(x)}" cy="${round(y)}" r="14" fill="${color}" stroke="#fff" stroke-width="6"/>`;
-
 const town = ([x, y]: Point): string =>
   `<text class="town" x="${round(x - 26)}" y="${round(y + 7)}">Stockach</text>`;
 
 const overMap = (attributes: string, inside: string): string =>
-  `<svg ${attributes} viewBox="-600 -450 1200 900" aria-hidden="true">${inside}</svg>`;
+  `<svg ${attributes} viewBox="${-MAP.width / 2} ${-MAP.height / 2} ${MAP.width} ${MAP.height}" aria-hidden="true">${inside}</svg>`;
 
 /** Every topic is a layer of its own, so that the browser fades it without drawing the map again. */
 export const rideRoute = (): string =>
@@ -174,30 +211,69 @@ export const rideRoute = (): string =>
     ),
   ].join('');
 
+/** How high the line is after some kilometres, from 0 at the bottom of the graph to 1. */
+export const levelAt = (km: number): number => (placeAt(km)[2] - LOWEST) / (HIGHEST - LOWEST);
+
 type Frame = { readonly height: number; readonly width: number };
 
 type Outline = (from: number, to: number) => string;
 
 const profile = ({ height, width }: Frame): { readonly top: Outline; readonly under: Outline } => {
-  const at = (km: number): Point => [
-    (km / DISTANCE) * width,
-    height - ((placeAt(km)[2] - 385) / (574 - 385)) * (height - 4) - 1,
-  ];
+  const at = (km: number): Point => [(km / DISTANCE) * width, height - levelAt(km) * (height - 4) - 1];
   const top = (from: number, to: number): string => pathOf(stepsBetween(from, to).map(at));
   const under = (from: number, to: number): string =>
     `${top(from, to)}L${round((to / DISTANCE) * width)} ${height}L${round((from / DISTANCE) * width)} ${height}Z`;
   return { top, under };
 };
 
-const GRAPH: Frame = { height: 150, width: 1000 };
+/** Under the line where the colours have nothing to say, as in the app. */
+const GROUND_COLOR = '#ddefe6';
 
 export const rideGraph = (topic: Topic): string => {
   const { top, under } = profile(GRAPH);
   const pieces = STRETCHES[topic]
     .map(({ from, kind, to }) => `<path fill="${colorOf(kind)}" d="${under(from, to)}"/>`)
     .join('');
-  return `<svg viewBox="0 0 ${GRAPH.width} ${GRAPH.height}" preserveAspectRatio="none" aria-hidden="true"><path fill="${colors.primaryTint}" d="${under(0, DISTANCE)}"/>${pieces}<path class="ridge" d="${top(0, DISTANCE)}"/></svg>`;
+  return `<svg viewBox="0 0 ${GRAPH.width} ${GRAPH.height}" preserveAspectRatio="none" aria-hidden="true"><path fill="${GROUND_COLOR}" d="${under(0, DISTANCE)}"/>${pieces}<path class="ridge" d="${top(0, DISTANCE)}"/></svg>`;
 };
+
+/** Kilometres under the graph. A phone has room for every second one. */
+export const axis = (): string => {
+  const ticks = [0, 5, 10, 15, 20, 25].map(
+    (km) => `<span style="--at: ${round((km / DISTANCE) * 100)}%">${km}</span>`,
+  );
+  return `${ticks.join('')}<span>${Math.round(DISTANCE)} km</span>`;
+};
+
+// The land at the end of the page, the farthest and palest first, as on the app's first page.
+
+const LAND_WIDTH = 1200;
+const LAND_STEP = 12;
+
+const ridgeline = (seed: number, height: number, rough: number): string => {
+  const points = Array.from({ length: LAND_WIDTH / LAND_STEP + 1 }, (_, index): Point => {
+    const at = (index * LAND_STEP) / LAND_WIDTH;
+    const wave =
+      Math.sin(at * 7 + seed) * 0.5 +
+      Math.sin(at * 17 + seed * 2.3) * 0.3 +
+      Math.sin(at * 41 + seed * 4.1) * 0.12 * rough;
+    return [index * LAND_STEP, 300 - height - wave * 46];
+  });
+  return `${pathOf(points)}L${LAND_WIDTH} 301L0 301Z`;
+};
+
+/** Each range is a picture of its own, so that the browser can move it without drawing it again. */
+export const landscape = (): string =>
+  [
+    { color: colors.primaryTint, path: ridgeline(1.2, 200, 1) },
+    { color: colors.routeLater, path: ridgeline(3.4, 132, 1.6) },
+    { color: colors.primary, path: ridgeline(0.3, 62, 1) },
+  ]
+    .map(
+      ({ color, path }) =>
+        `<svg viewBox="0 0 ${LAND_WIDTH} 300" preserveAspectRatio="none" aria-hidden="true"><path fill="${color}" d="${path}"/></svg>`,
+    )
+    .join('');
 
 // The long ride: the same profile, several screens wide.
 
@@ -208,11 +284,8 @@ export const longRide = (): string => {
   const climbs = STRETCHES.climbs
     .map(({ from, kind, to }) => `<path fill="${colorOf(kind)}" d="${under(from, to)}"/>`)
     .join('');
-  return `<svg viewBox="0 0 ${LONG.width} ${LONG.height}" preserveAspectRatio="none" aria-hidden="true"><path fill="${colors.primaryTint}" d="${under(0, DISTANCE)}"/>${climbs}<path class="ridge" d="${top(0, DISTANCE)}"/></svg>`;
+  return `<svg viewBox="0 0 ${LONG.width} ${LONG.height}" preserveAspectRatio="none" aria-hidden="true"><path fill="${GROUND_COLOR}" d="${under(0, DISTANCE)}"/>${climbs}<path class="ridge" d="${top(0, DISTANCE)}"/></svg>`;
 };
-
-/** How high the line is after some kilometres, from 0 at the bottom of the graph to 1. */
-export const levelAt = (km: number): number => (placeAt(km)[2] - 385) / (574 - 385);
 
 /** The rider follows the line: one step for every 1.25 % of the way, in container units of the graph. */
 export const riderSteps = (): string => {

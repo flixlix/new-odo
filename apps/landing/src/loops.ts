@@ -18,6 +18,9 @@ const show = (tile: HTMLElement): void => {
 /** Whether the tiles are a row to swipe, as in the app. */
 const swiped = (): boolean => row.scrollWidth > row.clientWidth + 1;
 
+/** Whether only one tile fits, so that the one in the middle is the one that is meant. */
+const alone = (tile: HTMLElement): boolean => row.clientWidth < tile.offsetWidth * 2;
+
 const glide = (tile: HTMLElement): void => {
   if (swiped()) {
     const left = tile.offsetLeft - (row.clientWidth - tile.offsetWidth) / 2;
@@ -64,7 +67,7 @@ for (const tile of tiles) {
 const inTheMiddle = new IntersectionObserver(
   (entries) => {
     for (const { isIntersecting, target } of entries) {
-      if (isIntersecting && target instanceof HTMLElement && swiped() && taken.signal.aborted) {
+      if (isIntersecting && target instanceof HTMLElement && alone(target) && taken.signal.aborted) {
         show(target);
       }
     }

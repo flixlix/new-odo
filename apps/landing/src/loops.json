@@ -1,5 +1,7 @@
 {
   "swim": {
+    "minutes": 126,
+    "difficulty": "Moderate",
     "distance": 28369,
     "ascent": 384,
     "heights": [
@@ -223,6 +225,8 @@
     ]
   },
   "fast": {
+    "minutes": 86,
+    "difficulty": "Easy",
     "distance": 21189,
     "ascent": 119,
     "heights": [
@@ -312,6 +316,8 @@
     ]
   },
   "chill": {
+    "minutes": 69,
+    "difficulty": "Easy",
     "distance": 16450,
     "ascent": 135,
     "heights": [
@@ -382,6 +388,8 @@
     ]
   },
   "climb": {
+    "minutes": 157,
+    "difficulty": "Demanding",
     "distance": 33049,
     "ascent": 610,
     "heights": [

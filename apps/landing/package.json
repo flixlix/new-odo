@@ -9,7 +9,6 @@
     "preview": "vp preview"
   },
   "dependencies": {
-    "@fontsource-variable/fira-code": "^6.0.0",
     "@odo/map-style": "workspace:*"
   },
   "devDependencies": {

@@ -3,23 +3,29 @@ import { defineConfig } from 'vite-plus';
 import {
   LOOPS,
   TOPICS,
+  axis,
   factsOf,
+  hillsOf,
+  landscape,
+  levelOf,
   longRide,
   loopRoutes,
   rideGraph,
   rideRoute,
   riderSteps,
-  sparkline,
 } from './src/draw.ts';
 
 /** What `<!-- draw:name -->` in index.html stands for. */
 const DRAWINGS: ReadonlyMap<string, string> = new Map([
+  ['axis', axis()],
+  ['landscape', landscape()],
   ['loops', loopRoutes()],
   ['ride', rideRoute()],
   ['long-ride', longRide()],
   ['rider-steps', `<style>${riderSteps()}</style>`],
   ...LOOPS.flatMap((name): [string, string][] => [
-    [`spark-${name}`, sparkline(name)],
+    [`hills-${name}`, hillsOf(name)],
+    [`level-${name}`, levelOf(name)],
     [`facts-${name}`, factsOf(name)],
   ]),
   ...TOPICS.map((topic): [string, string] => [`graph-${topic}`, rideGraph(topic)]),

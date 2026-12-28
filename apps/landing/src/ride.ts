@@ -1,18 +1,33 @@
-import { find, findAll } from './find.ts';
+import { calm, find, findAll } from './find.ts';
 
 // The chapter in the middle of the screen decides what the map and the graph show.
 const card = find('.card');
 const chapters = findAll('.chapter');
-const reading = new IntersectionObserver(
-  () => {
-    const line = globalThis.innerHeight * 0.6;
-    const current = chapters.findLast((chapter) => chapter.getBoundingClientRect().top < line);
-    card.dataset['topic'] = current?.dataset['topic'] ?? 'climbs';
-  },
-  { rootMargin: '-60% 0% -39.9%' },
-);
-for (const chapter of chapters) {
-  reading.observe(chapter);
+const segments = findAll('.panel .segments button');
+
+/** On a phone the chapters come out below the card, which takes most of the screen. */
+const narrow = globalThis.matchMedia('(max-width: 760px)');
+
+const readChapter = (): void => {
+  const line = globalThis.innerHeight * (narrow.matches ? 0.78 : 0.6);
+  const current = chapters.findLast((chapter) => chapter.getBoundingClientRect().top < line);
+  const topic = current?.dataset['topic'] ?? 'climbs';
+  card.dataset['topic'] = topic;
+  for (const segment of segments) {
+    segment.setAttribute('aria-pressed', String(segment.dataset['topic'] === topic));
+  }
+};
+
+for (const rootMargin of ['-60% 0% -39.9%', '-78% 0% -21.9%']) {
+  const reading = new IntersectionObserver(readChapter, { rootMargin });
+  for (const chapter of chapters) {
+    reading.observe(chapter);
+  }
+}
+for (const [index, segment] of segments.entries()) {
+  segment.addEventListener('click', () => {
+    chapters[index]?.scrollIntoView({ behavior: calm() ? 'instant' : 'smooth' });
+  });
 }
 
 // The long ride moves by itself, in CSS. Only the number next to the rider needs a script.
