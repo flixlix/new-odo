@@ -70,6 +70,9 @@ struct OnboardingView: View {
         }
         .padding(.horizontal, 24)
         .animation(.smooth(duration: 0.25), value: step)
+        .onAppear { tapLog.notice("onboarding appears") }
+        .onDisappear { tapLog.notice("onboarding disappears") }
+        .onChange(of: step) { tapLog.notice("step \(step.rawValue, privacy: .public)") }
     }
 
     private var progress: some View {
@@ -157,6 +160,7 @@ struct OnboardingView: View {
     }
 
     private func next() async {
+        tapLog.notice("next from step \(step.rawValue, privacy: .public)")
         problem = nil
         if let following = Step(rawValue: step.rawValue + 1) {
             step = following

@@ -18,6 +18,23 @@ nonisolated final class RideFlowTests: XCTestCase {
         you()
         customRide()
     }
+
+    /// Temporary: repeats the first tap after a sign-up, which got lost once.
+    @MainActor func testFirstTapAfterSignUp() {
+        app.launchArguments = ["-OdoSignedOut", "YES"]
+        for round in 1...25 {
+            app.launch()
+            signUp()
+            closePasswordSheet()
+            shoot("round-\(round)-before")
+            press("Continue")
+            if app.staticTexts["What do you ride?"].waitForExistence(timeout: 5) { continue }
+            shoot("round-\(round)-lost")
+            press("Continue")
+            let second = app.staticTexts["What do you ride?"].waitForExistence(timeout: 5)
+            XCTFail("Round \(round) lost the first tap, and the second \(second ? "worked" : "was lost too")")
+        }
+    }
 }
 
 @MainActor private extension RideFlowTests {
@@ -35,7 +52,7 @@ nonisolated final class RideFlowTests: XCTestCase {
         type("a-long-test-password\n", into: password)
     }
 
-    func onboard() {
+    func closePasswordSheet() {
         XCTAssert(app.staticTexts["What kind of rider are you?"].waitForExistence(timeout: 20))
         // iOS asks to save the password, in the app or on top of it depending on the version, and sometimes late.
         for _ in 0..<5 {
@@ -45,6 +62,10 @@ nonisolated final class RideFlowTests: XCTestCase {
                 if later.waitForNonExistence(timeout: 2) { break }
             }
         }
+    }
+
+    func onboard() {
+        closePasswordSheet()
         shoot("02-onboarding")
         for question in [
             "What do you ride?", "What makes a ride a good one?", "How long are you usually out?",

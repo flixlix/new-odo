@@ -8,6 +8,9 @@ struct PressStyle: ButtonStyle {
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .opacity(configuration.isPressed ? 0.85 : 1)
             .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
+            .onChange(of: configuration.isPressed) { _, pressed in
+                tapLog.notice("pressed \(pressed, privacy: .public)")
+            }
     }
 }
 
@@ -34,6 +37,7 @@ struct WideButton: View {
 
     var body: some View {
         Button {
+            tapLog.notice("action, busy \(busy, privacy: .public)")
             guard !busy else { return }
             busy = true
             Task {

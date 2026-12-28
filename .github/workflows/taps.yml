@@ -1,0 +1,65 @@
+# Temporary: finds out where a tap gets lost. Goes before the merge.
+name: Taps
+on:
+  push:
+    branches: [flixlix/project-thread-47zz1y]
+permissions:
+  contents: read
+jobs:
+  taps:
+    runs-on: macos-26
+    strategy:
+      fail-fast: false
+      matrix:
+        machine: [1, 2, 3, 4]
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm ios:fonts
+      - run: brew install xcodegen && xcodegen
+        working-directory: apps/ios
+      - name: Start the API with stand-ins for the public services
+        working-directory: apps/api
+        env:
+          BROUTER_URL: http://localhost:8788
+          LOCAL_DATA: ${{ runner.temp }}/odo
+          OPEN_METEO_URL: http://localhost:8788
+          OVERPASS_URL: http://localhost:8788
+          PHOTON_URL: http://localhost:8788
+          WIKIMEDIA_URL: http://localhost:8788
+        run: |
+          PORT=8788 ROUTE_DELAY=2000 nohup node src/testing/main.ts > "$RUNNER_TEMP/stand-ins.log" 2>&1 &
+          nohup node src/main.ts > "$RUNNER_TEMP/api.log" 2>&1 &
+          curl --retry 30 --retry-delay 1 --retry-all-errors -fsS http://localhost:8787/api/health
+      - name: Tap after each sign-up
+        working-directory: apps/ios
+        run: |
+          device=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
+          xcrun simctl boot "$device"
+          xcrun simctl bootstatus "$device"
+          xcrun simctl location "$device" set 47.8528,9.0116
+          xcodebuild test -project Odo.xcodeproj -scheme Odo -only-testing:OdoUITests/RideFlowTests/testFirstTapAfterSignUp \
+            -destination "id=$device" -resultBundlePath "$RUNNER_TEMP/walk.xcresult" CODE_SIGNING_ALLOWED=NO -quiet
+      - name: Show what the app logged
+        if: always()
+        run: xcrun simctl spawn booted log show --last 45m --style compact --predicate 'category == "taps"'
+      - name: Say what failed
+        if: failure()
+        run: xcrun xcresulttool get test-results summary --path "$RUNNER_TEMP/walk.xcresult"
+      - name: Collect the screenshots
+        if: always()
+        run: xcrun xcresulttool export attachments --path "$RUNNER_TEMP/walk.xcresult" --output-path "$RUNNER_TEMP/walk"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-taps-${{ matrix.machine }}
+          path: |
+            ${{ runner.temp }}/walk
+            ${{ runner.temp }}/*.log
+          retention-days: 7
