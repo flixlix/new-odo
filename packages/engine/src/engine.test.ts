@@ -166,6 +166,23 @@ describe('loop generation', () => {
     expect(nearestOnTrack(loop.track, lake).offset).toBeLessThan(50);
   });
 
+  it('looks for another stop when the first ones are hard to reach', async () => {
+    const lake = { label: 'Across the lake', lat: 47.77, lon: 9.06 };
+    const near = { label: 'On this side', lat: 47.93, lon: 8.96 };
+    const loop = await generateLoop(
+      { rider, seed: 2, start: START, wishes: { ...wishes, stop: 'cafe' } },
+      async (request) => {
+        if (request.waypoints.some((point) => distanceBetween(point, lake) < 100)) {
+          throw new Error('operation killed');
+        }
+        return worldEngine(request);
+      },
+      async () => [lake, near],
+    );
+
+    expect(loop.stop?.label).toBe('On this side');
+  });
+
   it('gives the same loop for the same seed and another one for the next', async () => {
     await expect(makeLoop(9)).resolves.toBe(await makeLoop(9));
     await expect(makeLoop(9)).resolves.not.toBe(await makeLoop(10));

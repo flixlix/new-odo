@@ -61,7 +61,7 @@ const explain = (error: unknown, nothing = NO_RIDE): never => {
 };
 
 /** Raised when the search gets better in a way that rides found earlier should not keep missing. */
-const SEARCH = 3;
+const SEARCH = 4;
 
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;

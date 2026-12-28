@@ -51,12 +51,12 @@ export type Overpass = {
 
 export const createOverpass = (base: string, fetch: Fetch, now: () => number): Overpass => {
   // A ride can do without a stop, so riders do not wait long for a busy server.
-  const client = createClient({ fetch, parallel: 2, service: 'Overpass', timeout: 10_000 });
+  const client = createClient({ fetch, parallel: 2, service: 'Overpass', timeout: 8000 });
   const url = new URL('/api/interpreter', base);
   const stops = remember<Place[]>(24 * 60, now);
   const works = remember<RouteHazard[]>(6 * 60, now);
   const query = async (text: string): Promise<z.infer<typeof Answer>> =>
-    client.post(url, new URLSearchParams({ data: `[out:json][timeout:10];${text}` }), Answer);
+    client.post(url, new URLSearchParams({ data: `[out:json][timeout:8];${text}` }), Answer);
 
   return {
     findConstruction: async (key, track) =>

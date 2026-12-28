@@ -9,10 +9,11 @@ struct DetailsView: View {
     let conditions: Loadable<Conditions>
     let onRetry: () async -> Void
     @State private var reached: Set<Lens> = []
-    @ScaledMetric private var growth = 1.0
+    /// In hundredths, because it is rounded to pixels.
+    @ScaledMetric private var growth = 100.0
 
     /// How much wider the columns of the climbs are. Their text stops growing at some point.
-    private var textScale: Double { min(growth, 1.25) }
+    private var textScale: Double { min(growth / 100, 1.25) }
 
     var body: some View {
         ScrollView {
