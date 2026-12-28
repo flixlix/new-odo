@@ -51,6 +51,9 @@ nonisolated final class RideFlowTests: XCTestCase {
             "What do you rather avoid?", "Where do you usually start?",
         ] {
             press("Continue")
+            // In about 1 of 175 tries the simulator cancelled the touch before the finger lifted, and the button rightly
+            // did nothing. A second tap has to work. The wait is long because a slow machine took 8 seconds to move on.
+            if !app.staticTexts[question].waitForExistence(timeout: 15) { press("Continue") }
             XCTAssert(app.staticTexts[question].waitForExistence(timeout: 5))
             if question == "How long are you usually out?" { setSpeed("02-onboarding-speed", to: 0.6) }
         }
