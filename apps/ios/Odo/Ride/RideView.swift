@@ -88,7 +88,7 @@ struct RideView: View {
         .sheet(item: $sheet) { sheet in
             switch sheet {
             case .help:
-                HelpView(position: tracker.position) { reason in
+                HelpView(position: tracker.position, atHome: atHome) { reason in
                     self.sheet = nil
                     if let reason { Task { await reroute(reason) } } else { thankful = true }
                 }
@@ -100,6 +100,11 @@ struct RideView: View {
                 }
             }
         }
+    }
+
+    private var atHome: Bool {
+        guard let position = tracker.position, let home = tracker.route.track.last?.position else { return false }
+        return home.distance(to: position) < 100
     }
 
     private var underWay: Bool {
@@ -123,11 +128,12 @@ struct RideView: View {
 
     private var map: some View {
         let route = tracker.route
-        let at = ((tracker.guidance?.at ?? 0) / 25).rounded() * 25
+        let at = tracker.joined ? ((tracker.guidance?.at ?? 0) / 25).rounded() * 25 : 0
         // Home is where the ride ends. After a reroute it starts wherever the rider was.
-        var markers = route.track.last.map { [MapMarker(id: "home", kind: .home, position: $0.position, label: "Home")] } ?? []
         // On the doorstep, its mark would lie under the rider.
-        if let position = tracker.position { markers.removeAll { $0.position.distance(to: position) < 100 } }
+        var markers = atHome ? [] : route.track.last.map {
+            [MapMarker(id: "home", kind: .home, position: $0.position, label: "Home")]
+        } ?? []
         markers += route.stops.map(MapMarker.init(stop:))
         if let position = tracker.position {
             markers.append(MapMarker(id: "rider", kind: .rider, position: position, label: "You"))
@@ -231,9 +237,11 @@ struct RideView: View {
     // MARK: Figures
 
     private var figures: some View {
-        HStack(spacing: 0) {
-            figure(Format.distance(tracker.guidance?.remaining ?? tracker.route.distance), "to go")
-            figure(Format.duration(tracker.guidance?.remainingTime ?? tracker.route.duration), "left")
+        // The whole ride is still to go until the rider is on it.
+        let guidance = tracker.joined ? tracker.guidance : nil
+        return HStack(spacing: 0) {
+            figure(Format.distance(guidance?.remaining ?? tracker.route.distance), "to go")
+            figure(Format.duration(guidance?.remainingTime ?? tracker.route.duration), "left")
             figure("\(Int((tracker.speed * 3.6).rounded()))", "km/h")
             Button("End", action: end)
                 .font(.odo(17, bold: true))
@@ -315,17 +323,21 @@ private struct Located: ViewModifier {
 private struct HelpView: View {
     @Environment(OdoModel.self) private var odo
     let position: LatLon?
+    /// Whether there is no way home to look for.
+    let atHome: Bool
     let onDone: (RerouteReason?) -> Void
     @State private var problem: String?
 
     var body: some View {
         SheetPage(title: "What’s wrong?") {
             VStack(spacing: 12) {
-                WideButton("Take me home", icon: "house") { onDone(.tired) }.modifier(Located(position: position))
+                if !atHome {
+                    WideButton("Take me home", icon: "house") { onDone(.tired) }.modifier(Located(position: position))
+                }
                 Text(
                     position == nil
                         ? "odo has to know where you are for this. It is still looking for you."
-                        : "Or tell other riders what is here:"
+                        : "\(atHome ? "Tell" : "Or tell") other riders what is here:"
                 )
                     .foregroundStyle(Palette.textMuted)
                     .frame(maxWidth: .infinity, alignment: .leading)

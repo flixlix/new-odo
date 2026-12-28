@@ -73,6 +73,18 @@ struct PhotonTests {
         #expect(places.map(\.area) == ["Stockach, Germany", "Konstanz, Germany", ""])
     }
 
+    @Test func putsTownsFirst() throws {
+        let answer = #"""
+        {"features": [
+          {"geometry": {"coordinates": [9, 47.7]},
+           "properties": {"name": "Radolfzell", "city": "Langenargen", "osm_key": "highway", "osm_value": "bus_stop"}},
+          {"geometry": {"coordinates": [9, 47.7]},
+           "properties": {"name": "Radolfzell am Bodensee", "osm_key": "place", "osm_value": "town"}}
+        ]}
+        """#
+        #expect(try Photon.places(from: Data(answer.utf8)).first?.name == "Radolfzell am Bodensee")
+    }
+
     @Test func tellsNobodyWhoAsks() throws {
         let request = Photon.request("Café & Bar", near: LatLon(lat: 47.85281, lon: 9.01159))
         let address = try #require(request.url?.absoluteString)

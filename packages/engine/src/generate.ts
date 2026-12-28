@@ -251,6 +251,11 @@ const MAX_TRIES = 6;
 /** Every try means waiting for a routing service, so after this many milliseconds the best so far has to do. */
 const PATIENCE = 9000;
 
+/** Off by more than this, a ride is not the one that was asked for, and worth waiting twice as long. */
+const WAY_OFF = 0.2;
+
+const patienceFor = (best: Found): number => (Math.abs(best.fit - 1) > WAY_OFF ? PATIENCE * 2 : PATIENCE);
+
 /**
  * Loops are searched for, not computed: route one, score it against the wishes,
  * and try another shape or size until one is good. One after the other, because
@@ -307,7 +312,7 @@ export const generateLoop = async (
     const [best] = found.toSorted((a, b) => a.loop.score - b.loop.score);
     if (
       best !== undefined &&
-      (goodEnough(best, found.length) || tried > MAX_TRIES || Date.now() - began > PATIENCE)
+      (goodEnough(best, found.length) || tried > MAX_TRIES || Date.now() - began > patienceFor(best))
     ) {
       return best.loop;
     }

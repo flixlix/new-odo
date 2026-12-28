@@ -41,15 +41,16 @@ type Order = {
 /** The hour on the rider's clock, which the client sends as part of the offset time. */
 const localHour = (time: string): number => Number(time.slice(11, 13));
 
-const explain = (error: unknown): never => {
+const NO_RIDE = 'odo found no ride here. Try another start or a shorter distance.';
+const NO_WAY = 'odo found no way from here. Ride on for a moment and try again.';
+
+const explain = (error: unknown, nothing = NO_RIDE): never => {
   if (error instanceof NoRouteError) {
     throw error.message.includes('UpstreamError')
       ? new RequestError('upstream', 'The routing service is not answering. Try again in a moment.', {
           cause: error,
         })
-      : new RequestError('no_route', 'odo found no ride here. Try another start or a shorter distance.', {
-          cause: error,
-        });
+      : new RequestError('no_route', nothing, { cause: error });
   }
   if (error instanceof Error && error.name === 'UpstreamError') {
     throw new RequestError('upstream', 'The routing service is not answering. Try again in a moment.', {
@@ -60,7 +61,7 @@ const explain = (error: unknown): never => {
 };
 
 /** Raised when the search gets better in a way that rides found earlier should not keep missing. */
-const SEARCH = 2;
+const SEARCH = 3;
 
 const WEEK = 7 * 24 * 60 * 60 * 1000;
 
@@ -102,7 +103,7 @@ export const createPlanner = ({ database, services, now }: Dependencies): Planne
       { rider: model, seed, start, wishes },
       engineOf(rider, wishes),
       findStops,
-    ).catch(explain);
+    ).catch((error: unknown) => explain(error));
     const facts = describeRoute(loop, model, wishes, loop.stop);
     const [longest] = facts.sections.toSorted((a, b) => b.to - b.from - (a.to - a.from));
     const name = nameRoute({
@@ -143,14 +144,15 @@ export const createPlanner = ({ database, services, now }: Dependencies): Planne
       const { track, wishes, color, profileName, profileId, name, start } = planned.route;
       const engine = services.engineFor(wishes.bike ?? rider.bike, true);
       const goHome = reason === 'rain' || reason === 'tired';
-      const line = goHome
-        ? await generateReturn(position, start, { ...wishes, elevation: 'flat' }, engine).catch(explain)
-        : await generateRejoin(
+      const way = goHome
+        ? generateReturn(position, start, { ...wishes, elevation: 'flat' }, engine)
+        : generateRejoin(
             position,
             { at: nearestOnTrack(track, position).at, blocked: reason === 'blocked', track },
             wishes,
             engine,
-          ).catch(explain);
+          );
+      const line = await way.catch((error: unknown) => explain(error, NO_WAY));
       return storeRoute(
         database,
         {

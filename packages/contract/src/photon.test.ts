@@ -18,6 +18,16 @@ describe('place search', () => {
     expect(places[0]?.lat).toBe(47.1);
   });
 
+  it('puts a town before the stops that carry its name', () => {
+    const stop = at(47.1, 'Radolfzell');
+    const town = {
+      ...at(47.2, 'Radolfzell am Bodensee'),
+      properties: { name: 'Radolfzell am Bodensee', osm_key: 'place', osm_value: 'town' },
+    };
+
+    expect(placesFrom({ features: [stop, town] })[0]?.label).toBe('Radolfzell am Bodensee');
+  });
+
   it('shows no more places than fit under the search', () => {
     const features = Array.from({ length: 15 }, (_, index) => at(47, `Street ${index}`));
 

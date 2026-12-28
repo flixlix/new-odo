@@ -63,7 +63,8 @@ final class RideTracker {
 
     private func move(to location: CLLocation) {
         let position = LatLon(location.coordinate)
-        let guidance = Guidance(route: route, position: position, previous: guidance?.at ?? 0)
+        // Until the rider is on the route, the nearest point of a loop may as well be its end.
+        let guidance = Guidance(route: route, position: position, previous: joined ? guidance?.at ?? 0 : 0)
         if guidance.arrived, self.guidance?.arrived != true { say("You made it.") }
         if guidance.offRoute, self.guidance?.offRoute == false { say("You left the route.") }
         self.position = position

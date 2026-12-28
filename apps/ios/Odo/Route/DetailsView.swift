@@ -66,7 +66,7 @@ struct DetailsView: View {
     private func stat(_ name: String, @ViewBuilder value: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             value().minimumScaleFactor(0.7).frame(minHeight: 28)
-            Text(name).font(.odo(13)).foregroundStyle(Palette.textMuted).lineLimit(1)
+            Text(name).font(.odo(13)).foregroundStyle(Palette.textMuted).lineLimit(1).minimumScaleFactor(0.8)
         }
         .accessibilityElement(children: .combine)
     }

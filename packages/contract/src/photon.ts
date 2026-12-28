@@ -14,6 +14,8 @@ export const PhotonAnswer = z.object({
         city: z.string().optional(),
         county: z.string().optional(),
         country: z.string().optional(),
+        osm_key: z.string().optional(),
+        osm_value: z.string().optional(),
       }),
     }),
   ),
@@ -28,6 +30,11 @@ const toPlace = ({ geometry, properties }: Feature): Place => {
   const [lon, lat] = geometry.coordinates;
   return { label: label === '' ? 'Unnamed place' : label.slice(0, 200), lat, lon };
 };
+
+const SETTLEMENTS: ReadonlySet<string | undefined> = new Set(['city', 'town', 'village']);
+
+const isSettlement = ({ properties }: Feature): boolean =>
+  properties.osm_key === 'place' && SETTLEMENTS.has(properties.osm_value);
 
 /** Few enough to read while typing. */
 const SHOWN = 6;
@@ -45,7 +52,8 @@ export const photonSearch = (base: string, text: string, near: LatLon | null): U
 };
 
 export const placesFrom = ({ features }: z.infer<typeof PhotonAnswer>): Place[] =>
-  features
+  // A town before the stations and bus stops that carry its name.
+  [...features.filter(isSettlement), ...features.filter((feature) => !isSettlement(feature))]
     .map(toPlace)
     .filter(({ label }, index, all) => all.findIndex((other) => other.label === label) === index)
     .slice(0, SHOWN);

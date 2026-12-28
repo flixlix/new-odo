@@ -91,7 +91,13 @@ export const prepareFor = (
       });
     }
     if (samples.some((sample) => sample.weather.night)) {
-      items.push({ count: 1, kind: 'lights', text: 'Part of this ride is in the dark.', title: 'Lights' });
+      const all = samples.every((sample) => sample.weather.night);
+      items.push({
+        count: 1,
+        kind: 'lights',
+        text: `${all ? 'All' : 'Part'} of this ride is in the dark.`,
+        title: 'Lights',
+      });
     }
   }
   return items;

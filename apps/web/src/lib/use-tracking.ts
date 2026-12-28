@@ -22,17 +22,15 @@ export const useTracking = (route: Route): Tracking => {
     joined: false,
   });
   useEffect(() => {
+    // Until the rider is on the route, the nearest point of a loop may as well be its end.
     let at = 0;
+    let joined = false;
     return watchPosition(
       (fix) => {
         const guidance = guide(route, fix, at);
-        ({ at } = guidance);
-        setState(({ joined }) => ({
-          blocked: false,
-          fix,
-          guidance,
-          joined: joined || !guidance.offRoute,
-        }));
+        joined ||= !guidance.offRoute;
+        at = joined ? guidance.at : 0;
+        setState({ blocked: false, fix, guidance, joined });
       },
       () => {
         setState((previous) => ({ ...previous, blocked: true }));

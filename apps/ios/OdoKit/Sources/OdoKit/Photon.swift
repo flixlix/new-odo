@@ -16,9 +16,15 @@ struct Photon: Sendable {
             var city: String?
             var county: String?
             var country: String?
+            var osm_key: String?
+            var osm_value: String?
         }
         var geometry: Geometry
         var properties: Properties
+
+        var isSettlement: Bool {
+            properties.osm_key == "place" && ["city", "town", "village"].contains(properties.osm_value)
+        }
     }
 
     /// Few enough to read while typing.
@@ -61,7 +67,9 @@ struct Photon: Sendable {
 
     static func places(from data: Data) throws -> [Place] {
         var seen: Set<String> = []
-        let places = try JSONDecoder().decode(Answer.self, from: data).features.compactMap(place)
+        let features = try JSONDecoder().decode(Answer.self, from: data).features
+        // A town before the stations and bus stops that carry its name.
+        let places = (features.filter(\.isSettlement) + features.filter { !$0.isSettlement }).compactMap(place)
         return Array(places.filter { seen.insert($0.label).inserted }.prefix(shown))
     }
 

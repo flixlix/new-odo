@@ -1,5 +1,5 @@
 import { Route } from '@odo/contract';
-import type { RerouteReason } from '@odo/contract';
+import type { LatLon, RerouteReason } from '@odo/contract';
 import { distanceBetween, pointAt, sliceTrack, toLatLon } from '@odo/engine';
 import { colors } from '@odo/map-style';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -60,7 +60,9 @@ const Figures = ({
   readonly tracking: Tracking;
   readonly route: Route;
 }): JSX.Element => {
-  const { fix, guidance } = tracking;
+  const { fix, joined } = tracking;
+  // The whole ride is still to go until the rider is on it.
+  const guidance = joined ? tracking.guidance : null;
   const figures: readonly (readonly [string, string])[] = [
     [formatDistance(guidance?.remaining ?? route.distance), 'to go'],
     [formatDuration(guidance?.remainingTime ?? route.duration), 'left'],
@@ -80,6 +82,8 @@ const Figures = ({
   );
 };
 
+const homeOf = (route: Route): LatLon => toLatLon(pointAt(route.track, route.distance));
+
 const RideMap = ({
   route,
   tracking,
@@ -87,8 +91,8 @@ const RideMap = ({
   readonly route: Route;
   readonly tracking: Tracking;
 }): JSX.Element => {
-  const { fix, guidance } = tracking;
-  const at = Math.round((guidance?.at ?? 0) / 25) * 25;
+  const { fix, guidance, joined } = tracking;
+  const at = joined ? Math.round((guidance?.at ?? 0) / 25) * 25 : 0;
   const lines = useMemo(
     () => [
       { color: colors.recess, track: sliceTrack(route.track, 0, at), width: 5 },
@@ -102,7 +106,7 @@ const RideMap = ({
     ],
     [route, at],
   );
-  const home = useMemo(() => toLatLon(pointAt(route.track, route.distance)), [route]);
+  const home = useMemo(() => homeOf(route), [route]);
   const atHome = fix !== null && distanceBetween(fix, home) < DOORSTEP;
   const markers = useMemo<MapMarker[]>(
     () => [
@@ -222,6 +226,7 @@ const Navigation = ({
       <HelpSheet
         open={sheet === 'help'}
         position={fix === null ? null : { lat: fix.lat, lon: fix.lon }}
+        atHome={fix !== null && distanceBetween(fix, homeOf(route)) < DOORSTEP}
         onClose={() => {
           setSheet(null);
         }}

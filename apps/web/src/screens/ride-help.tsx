@@ -20,12 +20,15 @@ export type Reroute = (reason: RerouteReason) => void;
 export const HelpSheet = ({
   open,
   position,
+  atHome,
   onClose,
   onReroute,
   onReported,
 }: {
   readonly open: boolean;
   readonly position: LatLon | null;
+  /** Whether there is no way home to look for. */
+  readonly atHome: boolean;
   readonly onClose: () => void;
   readonly onReroute: Reroute;
   readonly onReported: () => void;
@@ -45,19 +48,21 @@ export const HelpSheet = ({
   return (
     <Sheet title="What’s wrong?" open={open} onClose={onClose}>
       <div className="space-y-3">
-        <Button
-          disabled={position === null}
-          onClick={() => {
-            onClose();
-            onReroute('tired');
-          }}
-        >
-          <House className="size-5" aria-hidden /> Take me home
-        </Button>
+        {atHome ? null : (
+          <Button
+            disabled={position === null}
+            onClick={() => {
+              onClose();
+              onReroute('tired');
+            }}
+          >
+            <House className="size-5" aria-hidden /> Take me home
+          </Button>
+        )}
         <p className="pt-2 text-[0.9375rem] text-muted">
           {position === null
             ? 'odo has to know where you are for this. It is still looking for you.'
-            : 'Or tell other riders what is here:'}
+            : `${atHome ? 'Tell' : 'Or tell'} other riders what is here:`}
         </p>
         {HAZARDS.map(([kind, label, Icon]) => (
           <Button

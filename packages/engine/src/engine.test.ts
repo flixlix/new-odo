@@ -1,5 +1,5 @@
 import type { Onboarding, RideWishes, Route, RouteProfile, TerrainSpan, TrackPoint } from '@odo/contract';
-import { describe, expect, it } from 'vite-plus/test';
+import { describe, expect, it, vi } from 'vite-plus/test';
 
 import type { Line, RoutingRequest, RiderModel, WeatherHour, WeatherStation } from './index.ts';
 import {
@@ -118,6 +118,29 @@ describe('loop generation', () => {
 
     expect(duration / 60).toBeGreaterThan(120 * 0.8);
     expect(duration / 60).toBeLessThan(120 * 1.2);
+  });
+
+  it('waits longer for a slow routing service while no ride is nearly long enough', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      const loop = await generateLoop(
+        { rider, seed: 4, start: START, wishes },
+        async (request) => {
+          vi.setSystemTime(Date.now() + 5000);
+          // Where roads are this direct, loops turn out much shorter than expected.
+          const waypoints = request.waypoints.map(({ lat, lon }) => ({
+            lat: START.lat + (lat - START.lat) * 0.4,
+            lon: START.lon + (lon - START.lon) * 0.4,
+          }));
+          return worldEngine({ ...request, waypoints });
+        },
+        async () => [],
+      );
+
+      expect(trackLength(loop.track)).toBeGreaterThan(40_000 * 0.8);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('rides towards the direction in the profile', async () => {

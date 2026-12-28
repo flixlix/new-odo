@@ -1,3 +1,4 @@
+import CoreLocation
 import XCTest
 
 /// Walks through the whole app against a running API: `pnpm dev`, then the simulator placed near Stockach
@@ -167,6 +168,9 @@ nonisolated final class RideFlowTests: XCTestCase {
         press("End")
         press("Ride this route")
         press("Start navigation")
+        // At the front door there is no way home to look for.
+        XCUIDevice.shared.location = XCUILocation(location: CLLocation(latitude: 47.87, longitude: 9.05))
+        wait(3)
         press("Report a problem or go home")
         press("Take me home")
         XCTAssert(app.staticTexts["to go"].waitForExistence(timeout: 10) || app.buttons["End"].exists)
@@ -194,6 +198,9 @@ nonisolated final class RideFlowTests: XCTestCase {
         shoot("18-you")
         for _ in 0..<3 { app.swipeDown() }
         // A tap on a page that still moves only stops it.
+        wait(1)
+        // Below the fold on a small screen.
+        if !app.buttons["Add a profile"].isHittable { app.swipeUp(velocity: .slow) }
         wait(1)
         press("Add a profile")
         XCTAssert(app.buttons["Save profile"].waitForExistence(timeout: 10) || app.staticTexts["Colour"].exists)

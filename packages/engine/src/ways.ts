@@ -181,12 +181,16 @@ const ROAD_WORDS: Readonly<Record<RoadType, string>> = {
   street: 'town streets',
 };
 
+/** Less than this share of a ride is not worth a word. */
+const WORTH_A_WORD = 0.01;
+
 const describe = <Kind extends string>(
   shares: readonly Share<Kind>[],
   words: Readonly<Record<Kind, string>>,
   short: (word: string) => string,
 ): string => {
-  const [main, second, third] = shares;
+  const [main, ...others] = shares;
+  const [second, third] = others.filter(({ share }) => share >= WORTH_A_WORD);
   if (main === undefined) {
     return '';
   }
