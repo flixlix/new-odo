@@ -1,0 +1,17 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "cd ../.. && pnpm install --frozen-lockfile",
+  "buildCommand": "pnpm build",
+  "outputDirectory": "dist",
+  "git": { "deploymentEnabled": { "flixlix/project-thread-qtd2ch": false } },
+  "routes": [
+    {
+      "src": "/assets/.*",
+      "headers": { "cache-control": "public, max-age=31536000, immutable" },
+      "continue": true
+    },
+    { "handle": "filesystem" },
+    { "src": "/(.+)", "status": 307, "headers": { "location": "https://app.odo.bike/$1" } }
+  ]
+}

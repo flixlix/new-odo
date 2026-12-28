@@ -7,6 +7,7 @@ runs as a native iOS app and as a web app, on one API.
 | -------------------- | ---------------------------------------------------------------------------- |
 | `apps/ios`           | The iPhone app: Swift 6, SwiftUI, MapLibre Native. `OdoKit` holds its logic. |
 | `apps/web`           | The web app: React, TanStack Router and Query, Tailwind, MapLibre GL.        |
+| `apps/landing`       | The landing page for odo.bike: static, without a framework.                  |
 | `apps/api`           | The API: Hono, Better Auth, Drizzle.                                         |
 | `packages/engine`    | Finds loops, matches weather and wind to them, and turns them into sections. |
 | `packages/contract`  | The Zod schemas every client and the API agree on.                           |
@@ -62,6 +63,11 @@ as one function, into the same deployment. It needs two environment variables:
 
 `pnpm setup:vercel` copies the first from Neon and makes up the second. Run it yourself, as it uses your
 own sign-ins.
+
+`apps/landing` is a Vercel project of its own, for odo.bike, so the app and its landing page deploy and fail
+separately. An address the landing page does not know leads to the same one on app.odo.bike. Work on it with
+`pnpm --filter @odo/landing dev`. Its ride and map (`src/ride.json`, `src/loops.json`, `src/images`) were made once from a real
+odo ride and OpenStreetMap data.
 
 Migrations are not applied by a deployment. Run `pnpm db:migrate` first.
 

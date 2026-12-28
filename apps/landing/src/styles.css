@@ -1,0 +1,1609 @@
+:root {
+  /* The colours, shadows and curves of the app. */
+  --primary: #088559;
+  --deep: #06704a;
+  --canvas: #f4f6f2;
+  --recess: #e9ede8;
+  --ink: #16201c;
+  --muted: #5f6a65;
+  --line: #e4e9e5;
+  --shadow-float:
+    0 0 0 1px rgb(22 32 28 / 4%), 0 1px 2px rgb(22 32 28 / 8%), 0 0.5rem 1.5rem rgb(22 32 28 / 12%);
+  --shadow-card: 0 0 0 1px rgb(22 32 28 / 4%), 0 1px 2px rgb(22 32 28 / 5%);
+  --shadow-knob:
+    0 0 0 1px rgb(22 32 28 / 8%), 0 1px 3px rgb(22 32 28 / 20%), 0 0.25rem 0.625rem rgb(22 32 28 / 10%);
+  --swift: cubic-bezier(0.23, 1, 0.32, 1);
+  --travel: cubic-bezier(0.645, 0.045, 0.355, 1);
+  /* Extremely wide windows keep the content in a frame in the middle. */
+  --gutter: max(clamp(1.25rem, 4.2vw, 5.5rem), (100vw - 240svh) / 2);
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+html {
+  /* Everything is measured in rem, so the page grows with a big window instead of leaving it empty. */
+  font-size: max(100%, min(0.926vw, 1.2svh + 4px));
+  background: var(--canvas);
+  color: var(--ink);
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+
+  /* What shows when the page is pulled past its end goes on from the footer. */
+  &[data-end] {
+    background: var(--primary);
+  }
+}
+
+body {
+  overflow-x: clip;
+  background: var(--canvas);
+  font:
+    500 clamp(1.125rem, 1.35vw, 1.375rem) / 1.45 'Satoshi',
+    ui-sans-serif,
+    system-ui,
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 0.94;
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: clamp(3.375rem, 7.6vw, 9.25rem);
+}
+
+h2 {
+  font-size: clamp(2.875rem, 7vw, 8.5rem);
+}
+
+p {
+  text-wrap: pretty;
+}
+
+ul,
+ol {
+  padding: 0;
+  list-style: none;
+}
+
+a {
+  color: inherit;
+}
+
+img {
+  display: block;
+}
+
+:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 3px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+fieldset {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* A number stands out from its unit, and digits of one width keep it still while it changes. */
+.amount {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+
+  small {
+    color: var(--muted);
+    font-size: 0.78em;
+    font-weight: 500;
+    letter-spacing: 0;
+  }
+}
+
+/* Equal parts side by side, with a knob that slides behind the chosen one. */
+.segments {
+  --inset: 0.25rem;
+  --of: 4;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  padding: var(--inset);
+  border-radius: 999px;
+  background: var(--recess);
+
+  .knob {
+    position: absolute;
+    z-index: -1;
+    inset-block: var(--inset);
+    left: var(--inset);
+    width: calc((100% - 2 * var(--inset)) / var(--of));
+    border-radius: 999px;
+    background: #fff;
+    box-shadow: var(--shadow-knob);
+    transform: translateX(calc(var(--chosen, 0) * 100%));
+    transition: transform 240ms var(--swift);
+  }
+
+  button,
+  label {
+    display: grid;
+    place-items: center;
+    min-height: 2.5rem;
+    padding: 0 0.5rem;
+    border: 0;
+    border-radius: 999px;
+    background: none;
+    color: var(--muted);
+    font: inherit;
+    font-size: 0.9375rem;
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+    transition: color 150ms ease;
+
+    @media (hover: hover) and (pointer: fine) {
+      &:hover {
+        color: var(--ink);
+      }
+    }
+
+    &:has(:focus-visible) {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+  }
+
+  [aria-pressed='true'],
+  label:has(:checked) {
+    color: var(--ink);
+    font-weight: 700;
+  }
+
+  /* An unseen bold copy keeps the width when the words turn bold. */
+  [data-words] {
+    display: inline-grid;
+    justify-items: center;
+
+    &::after {
+      content: attr(data-words) / '';
+      height: 0;
+      overflow: hidden;
+      visibility: hidden;
+      font-weight: 700;
+    }
+  }
+}
+
+.skip {
+  position: absolute;
+  z-index: 9;
+  translate: 0 -200%;
+  padding: 0.75rem 1rem;
+  background: var(--canvas);
+
+  &:focus {
+    translate: 0;
+  }
+}
+
+.brand {
+  display: block;
+  padding: 0.5rem 0.5rem 0.5rem 0;
+
+  svg {
+    display: block;
+    width: 4.625rem;
+  }
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 3.75rem;
+  padding: 0 2rem;
+  border-radius: 999px;
+  background: var(--primary);
+  color: #fff;
+  font-weight: 700;
+  font-size: 1.25rem;
+  text-decoration: none;
+  transition:
+    background-color 150ms ease,
+    transform 140ms var(--swift);
+
+  &.small {
+    min-height: 2.875rem;
+    padding: 0 1.375rem;
+    font-size: 1.0625rem;
+  }
+
+  &:active {
+    transform: scale(0.97);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      background: var(--deep);
+    }
+  }
+}
+
+/* The first screen is the app's home screen: the whole map, and one tile for each kind of ride. */
+
+.hero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100svh;
+  min-height: 41.25rem;
+  overflow: clip;
+  background: #d0e4b4;
+}
+
+.world {
+  /* The loops sit at 62 % and 41 % of the map. They go to the right of the words, above the tiles. */
+  --wide: max(128vw, 196svh, 81.25rem);
+  --high: calc(var(--wide) * 0.625);
+  position: absolute;
+  top: min(0px, max(100svh, 41.25rem) * 0.41 - var(--high) * 0.41);
+  left: min(0px, 68vw - var(--wide) * 0.62);
+  width: var(--wide);
+  aspect-ratio: 8 / 5;
+  transform-origin: 62% 41%;
+
+  img,
+  svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+}
+
+/* Thins the map out behind the words. Drawn once, never animated. */
+.hero::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background: linear-gradient(
+    96deg,
+    var(--canvas) 18%,
+    rgb(244 246 242 / 88%) 34%,
+    rgb(244 246 242 / 45%) 47%,
+    rgb(244 246 242 / 0%) 60%
+  );
+}
+
+.loops {
+  z-index: 0;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+
+  g {
+    opacity: 0;
+    transition: opacity 260ms ease;
+  }
+
+  path {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    /* Goes back to the start once it has faded. */
+    transition: stroke-dashoffset 0s 260ms;
+  }
+
+  .edge {
+    stroke: var(--ink);
+    stroke-width: 11;
+  }
+
+  .core {
+    stroke: var(--color);
+    stroke-width: 7;
+  }
+
+  /* The lake waits until the line has come that far. */
+  .stop {
+    opacity: 0;
+    transition: opacity 0s 260ms;
+  }
+
+  .home {
+    opacity: 1;
+
+    circle {
+      fill: var(--ink);
+    }
+
+    path {
+      stroke: #fff;
+      stroke-width: 2.25;
+      stroke-dasharray: none;
+    }
+  }
+}
+
+/* The colours of the rides, from the app. */
+[data-loop='swim'] {
+  --color: #9dcae8;
+}
+[data-loop='fast'] {
+  --color: #fe7e3d;
+}
+[data-loop='chill'] {
+  --color: #2b9671;
+}
+[data-loop='climb'] {
+  --color: #5f5b6d;
+}
+
+.hero[data-loop='swim'] g[data-loop='swim'],
+.hero[data-loop='fast'] g[data-loop='fast'],
+.hero[data-loop='chill'] g[data-loop='chill'],
+.hero[data-loop='climb'] g[data-loop='climb'] {
+  opacity: 1;
+  transition-duration: 80ms;
+
+  path {
+    stroke-dashoffset: 0;
+    transition: stroke-dashoffset 1500ms var(--travel);
+  }
+
+  .stop {
+    opacity: 1;
+    transition: opacity 200ms ease 760ms;
+  }
+}
+
+/* A place on a map or a graph: a dot with a white ring. */
+.pin {
+  stroke: #fff;
+  stroke-width: 6;
+}
+
+.top {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1.375rem var(--gutter);
+}
+
+.say {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 0 var(--gutter) 2svh;
+
+  h1 span {
+    display: block;
+    white-space: nowrap;
+  }
+
+  p {
+    max-width: 25em;
+    margin: 1.5em 0 1.7em;
+  }
+}
+
+.tiles {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.875rem;
+  padding: 0 var(--gutter) 1.625rem;
+}
+
+/* A tile as in the app: the numbers of a ride above its hills, in the colour of its kind. */
+.tile {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-rows: auto auto auto 1fr;
+  height: 11.625rem;
+  padding: 1rem 0 0;
+  border: 0;
+  border-radius: 1.75rem;
+  outline: 3px solid transparent;
+  outline-offset: 2px;
+  background: #fff;
+  box-shadow: var(--shadow-float);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1.0625rem;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+  overflow: clip;
+  transition:
+    transform 200ms var(--swift),
+    outline-color 200ms ease;
+
+  > span {
+    grid-column: 1 / -1;
+    padding: 0 1.25rem;
+  }
+
+  > .mood {
+    grid-column: 1;
+    color: var(--muted);
+    font-size: 0.875rem;
+    font-weight: 700;
+
+    &::before {
+      content: '';
+      display: inline-block;
+      width: 0.625rem;
+      height: 0.625rem;
+      margin-right: 0.5rem;
+      border-radius: 50%;
+      background: var(--color);
+    }
+  }
+
+  > .level {
+    grid-column: 2;
+    padding-left: 0;
+    color: var(--muted);
+    font-size: 0.875rem;
+  }
+
+  .title {
+    padding-top: 0.125rem;
+    font-size: 1.3125rem;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .facts {
+    display: flex;
+    gap: 0.875rem;
+    padding-top: 0.125rem;
+  }
+
+  .hills {
+    grid-column: 1 / -1;
+    align-self: end;
+    width: 100%;
+    height: 5.25rem;
+    fill: var(--color);
+  }
+
+  /* The land lies low until its ride is picked. */
+  .hills path {
+    transform: scaleY(0.76);
+    transform-origin: bottom;
+    transition: transform 480ms var(--swift);
+  }
+
+  .far {
+    fill-opacity: 0.22;
+  }
+
+  &[aria-pressed='true'] {
+    outline-color: var(--color);
+
+    .hills path {
+      transform: none;
+    }
+
+    .far {
+      transition-delay: 60ms;
+    }
+  }
+
+  &:focus-visible {
+    outline-color: var(--primary);
+  }
+
+  &:active {
+    transform: scale(0.98);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover:not([aria-pressed='true']) .hills path {
+      transform: scaleY(0.88);
+    }
+  }
+}
+
+/* One ride, opened. */
+
+.read {
+  padding: clamp(6.875rem, 17vw, 16.25rem) var(--gutter) 0;
+
+  > h2 {
+    max-width: 10em;
+  }
+}
+
+.open {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
+  gap: clamp(2rem, 6vw, 7.5rem);
+}
+
+.card {
+  --width: min(100%, (100svh - 19.5rem) * 4 / 3);
+  position: sticky;
+  top: max(1.5rem, calc(50svh - (min(58vw, 100svh * 4 / 3 - 26rem) * 0.75 + 15.25rem) / 2));
+  align-self: start;
+  width: var(--width);
+  margin-top: 14svh;
+  margin-bottom: 14svh;
+  border-radius: 1.75rem;
+  background: #fff;
+  box-shadow: var(--shadow-float);
+  container-type: inline-size;
+  overflow: clip;
+}
+
+.map {
+  position: relative;
+  aspect-ratio: 4 / 3;
+
+  img,
+  svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+}
+
+.route {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 9;
+
+  .edge {
+    stroke: var(--ink);
+    stroke-width: 15;
+  }
+
+  .core {
+    stroke: #fff;
+  }
+
+  &.topic {
+    stroke-linecap: butt;
+
+    circle {
+      fill: var(--ink);
+      stroke: none;
+    }
+
+    text {
+      fill: #fff;
+      stroke: none;
+      font:
+        700 16px 'Satoshi',
+        sans-serif;
+      text-anchor: middle;
+    }
+  }
+}
+
+.pins {
+  z-index: 2;
+
+  .pin {
+    stroke-width: 6;
+  }
+}
+
+/* The name of the town where every ride starts, beside its pin. */
+.town {
+  fill: var(--ink);
+  stroke: #fff;
+  stroke-width: 5;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  font:
+    700 21px 'Satoshi',
+    sans-serif;
+  letter-spacing: -0.01em;
+  text-anchor: end;
+
+  &.after {
+    text-anchor: start;
+  }
+}
+
+.panel {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 0 1.25rem;
+  height: 15.25rem;
+  padding: 1rem 1.5rem 0.875rem;
+
+  .segments {
+    width: 22rem;
+  }
+}
+
+.card[data-topic='surface'] {
+  --chosen: 1;
+}
+.card[data-topic='roads'] {
+  --chosen: 2;
+}
+.card[data-topic='wind'] {
+  --chosen: 3;
+}
+
+/* What the colours mean, or everything about the point under the finger. Always one line, so nothing moves. */
+.keys {
+  display: grid;
+  align-items: center;
+  font-size: 0.875rem;
+  white-space: nowrap;
+
+  > * {
+    grid-area: 1 / 1;
+    display: flex;
+    gap: 0.75rem;
+    opacity: 0;
+    transition: opacity 120ms ease;
+  }
+
+  li::before {
+    content: '';
+    display: inline-block;
+    width: 0.625rem;
+    height: 0.625rem;
+    margin-right: 0.375rem;
+    border-radius: 0.1875rem;
+    box-shadow: inset 0 0 0 1px rgb(0 0 0 / 10%);
+    background: var(--c);
+  }
+}
+
+.graphs,
+.axis {
+  position: relative;
+  grid-column: 1 / -1;
+}
+
+.graphs {
+  margin-top: 0.75rem;
+}
+
+.graph {
+  position: absolute;
+  inset: 1.125rem 0 0;
+
+  svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+}
+
+.readout {
+  font-variant-numeric: tabular-nums;
+
+  :first-child {
+    font-weight: 700;
+  }
+}
+
+.peak {
+  position: absolute;
+  top: 0;
+  left: 85%;
+  z-index: 2;
+  transform: translateX(-50%);
+  transition: opacity 120ms ease;
+}
+
+.peak,
+.axis {
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.axis {
+  height: 0.75rem;
+  margin-top: 0.375rem;
+
+  span {
+    position: absolute;
+    left: var(--at);
+    transform: translateX(-50%);
+
+    &:first-child {
+      transform: none;
+    }
+
+    &:last-child {
+      right: 0;
+      left: auto;
+      transform: none;
+    }
+  }
+}
+
+/* One dot on the graph and one on the map. Each sits in a frame as large as what it moves over. */
+.here,
+.mark,
+.there {
+  position: absolute;
+  z-index: 3;
+  opacity: 0;
+  pointer-events: none;
+
+  i {
+    position: absolute;
+    width: 0.875rem;
+    height: 0.875rem;
+    margin: -0.4375rem;
+    border: 0.125rem solid #fff;
+    border-radius: 50%;
+    background: var(--ink);
+  }
+}
+
+.here {
+  inset: 1.125rem 0 0;
+}
+
+.mark {
+  inset: 0;
+
+  i {
+    top: 0;
+    width: 1px;
+    height: 100%;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+  }
+}
+
+.there {
+  inset: 0;
+
+  i {
+    width: 1.25rem;
+    height: 1.25rem;
+    margin: -0.625rem;
+    border-width: 0.1875rem;
+    box-shadow: var(--shadow-knob);
+  }
+}
+
+.graphs input {
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+
+.graphs:has(input:focus-visible) {
+  outline: 2px solid var(--primary);
+  outline-offset: 0.25rem;
+  border-radius: 0.5rem;
+}
+
+.card[data-pointed] {
+  .here,
+  .mark,
+  .there,
+  .readout {
+    opacity: 1;
+  }
+
+  .peak,
+  .keys > ul[data-topic] {
+    opacity: 0;
+  }
+}
+
+.ridge {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.topic,
+.graph {
+  opacity: 0;
+  transition: opacity 200ms ease 500ms;
+  will-change: opacity;
+}
+
+/* A graph is uncovered from the left. Frame and drawing move against each other, so nothing is painted again. */
+.graph {
+  overflow: hidden;
+  background: #fff;
+  transform: translateX(-100%);
+  transition:
+    transform 0s 700ms,
+    opacity 0s 700ms;
+  will-change: transform;
+
+  svg {
+    transform: translateX(100%);
+    transition: transform 0s 700ms;
+    will-change: transform;
+  }
+}
+
+.card[data-topic='climbs'] [data-topic='climbs'],
+.card[data-topic='surface'] [data-topic='surface'],
+.card[data-topic='roads'] [data-topic='roads'],
+.card[data-topic='wind'] [data-topic='wind'] {
+  z-index: 1;
+  opacity: 1;
+  transition: opacity 350ms ease;
+
+  &.graph,
+  &.graph svg {
+    transform: none;
+    transition: transform 700ms var(--travel);
+  }
+}
+
+.chapters {
+  padding: 14svh 0 22svh;
+}
+
+.chapter {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 72svh;
+  scroll-margin-top: 14svh;
+
+  h3 {
+    margin-bottom: 0.32em;
+    font-size: clamp(2.75rem, 5.4vw, 6.5rem);
+  }
+
+  p {
+    max-width: 22em;
+  }
+}
+
+/* Out of the app. */
+
+.outside {
+  position: relative;
+  height: 100svh;
+  overflow: clip;
+  color: #fff;
+  background: #2f3b22;
+
+  img {
+    position: absolute;
+    top: -9%;
+    width: 100%;
+    height: 118%;
+    object-fit: cover;
+  }
+
+  h2 {
+    position: absolute;
+    right: var(--gutter);
+    bottom: clamp(1.75rem, 4.4vw, 5.25rem);
+    left: var(--gutter);
+    font-size: clamp(3.75rem, 12.4vw, 16.25rem);
+    text-shadow: 0 0 3.75rem rgb(20 28 12 / 45%);
+  }
+}
+
+/* The ride from start to end, as wide as it is long. */
+
+.pinned {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 100svh;
+  min-height: 38.75rem;
+  padding-top: clamp(5rem, 12svh, 9.375rem);
+  overflow: clip;
+
+  > h2 {
+    max-width: 9em;
+    margin: 0 var(--gutter);
+  }
+}
+
+.scroller {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.long {
+  --side: 12vw;
+  --rest: 12vw;
+  --length: min(380vw, 800svh);
+  position: relative;
+  container-type: size;
+  width: var(--length);
+  height: 34svh;
+  margin: 13rem var(--side) 0;
+
+  > svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  /* Room to scroll past the end of the ride. */
+  &::after {
+    content: '';
+    position: absolute;
+    left: 100%;
+    width: var(--rest);
+    height: 1px;
+  }
+
+  li {
+    position: absolute;
+    bottom: calc(100% + 4.5rem);
+    left: calc(var(--at) * 1cqw);
+    width: 15em;
+    font-size: 1.125rem;
+    line-height: 1.35;
+  }
+
+  /* From the words down to the line. */
+  li::before {
+    content: '';
+    position: absolute;
+    top: calc(100% + 0.75rem);
+    left: 0;
+    width: 1.5px;
+    height: calc((1 - var(--level)) * 100cqh + 3.25rem);
+    background: var(--ink);
+  }
+
+  li span {
+    display: block;
+    color: var(--muted);
+    font-size: 1rem;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.6;
+  }
+
+  strong {
+    display: block;
+    font-size: clamp(1.625rem, 2.6vw, 2.875rem);
+    font-weight: 700;
+    letter-spacing: -0.035em;
+    line-height: 1.1;
+  }
+}
+
+.rider {
+  display: none;
+}
+
+/* What the ride teaches. */
+
+.felt {
+  display: grid;
+  grid-template-columns: 5fr 6fr;
+  align-items: center;
+  gap: clamp(2rem, 7vw, 8.75rem);
+  padding-top: clamp(7.5rem, 17vw, 16.25rem);
+
+  img {
+    width: 100%;
+    height: auto;
+    max-height: 120svh;
+    object-fit: cover;
+  }
+
+  div {
+    padding-right: var(--gutter);
+  }
+
+  p {
+    max-width: 24em;
+    margin-top: 1.6em;
+  }
+}
+
+/* The question the app asks after a ride. */
+.feedback {
+  max-width: 27rem;
+  margin-top: 2.5rem;
+}
+
+.faces {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  padding: 0.75rem 0.75rem 2.75rem;
+  border-radius: 1.5rem;
+  background: #fff;
+  box-shadow: var(--shadow-card);
+
+  label {
+    display: grid;
+    place-items: center;
+    height: 3.5rem;
+    border-radius: 999px;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+
+    /* Only the face is pressed: a transform on the label would pull the name below up onto the faces. */
+    &:active span {
+      scale: 0.94;
+    }
+
+    &:has(:focus-visible) {
+      outline: 2px solid var(--primary);
+    }
+  }
+
+  span {
+    font-size: 1.875rem;
+    line-height: 1;
+    opacity: 0.55;
+    filter: grayscale(0.7);
+    transition:
+      scale 140ms var(--swift),
+      transform 200ms var(--swift),
+      opacity 200ms ease,
+      filter 200ms ease;
+  }
+
+  b {
+    /* The five names lie on one another, and the last one would take every click. */
+    pointer-events: none;
+    position: absolute;
+    right: 0;
+    bottom: 0.875rem;
+    left: 0;
+    font-size: 1rem;
+    line-height: 1.35;
+    text-align: center;
+    opacity: 0;
+    transition: opacity 120ms ease;
+  }
+
+  :checked ~ span {
+    transform: scale(1.3);
+    opacity: 1;
+    filter: none;
+  }
+
+  :checked ~ b {
+    opacity: 1;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    label:hover span {
+      opacity: 1;
+      filter: none;
+    }
+  }
+}
+
+.faces,
+.learned {
+  position: relative;
+}
+
+.effort {
+  --of: 3;
+  margin-top: 0.75rem;
+
+  &:has(label:nth-of-type(2) :checked) {
+    --chosen: 1;
+  }
+  &:has(label:nth-of-type(3) :checked) {
+    --chosen: 2;
+  }
+}
+
+.feedback .learned {
+  display: grid;
+  max-width: none;
+  margin-top: 1rem;
+  color: var(--muted);
+  font-size: 1rem;
+  text-align: center;
+
+  span {
+    grid-area: 1 / 1;
+    visibility: hidden;
+    opacity: 0;
+    transform: translateY(0.375rem);
+    /* Whatever leaves is gone before the next sentence settles. */
+    transition:
+      opacity 80ms ease,
+      visibility 0s 80ms;
+  }
+}
+
+.effort:has(label:nth-of-type(1) :checked) + .learned span:nth-child(1),
+.effort:has(label:nth-of-type(2) :checked) + .learned span:nth-child(2),
+.effort:has(label:nth-of-type(3) :checked) + .learned span:nth-child(3) {
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 200ms ease 60ms,
+    transform 260ms var(--swift) 60ms;
+}
+
+.end {
+  padding-top: clamp(7.5rem, 17vw, 16.25rem);
+
+  > :not(.land) {
+    margin-left: var(--gutter);
+  }
+
+  h2 {
+    max-width: 8em;
+    margin-right: var(--gutter);
+    margin-bottom: 0.5em;
+  }
+
+  p {
+    margin-top: 1.125rem;
+    color: var(--muted);
+  }
+}
+
+/* The land from the app's first page. It ends in the footer. */
+.land {
+  position: relative;
+  height: 46svh;
+  margin-top: 2rem;
+  overflow: clip;
+
+  svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+}
+
+footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 2.25rem;
+  padding: 2.125rem var(--gutter) max(2.125rem, env(safe-area-inset-bottom));
+  background: var(--primary);
+  color: #fff;
+  font-size: 1rem;
+
+  :focus-visible {
+    outline-color: #fff;
+  }
+
+  .brand {
+    margin-right: auto;
+  }
+
+  a:not(.brand) {
+    text-underline-offset: 3px;
+  }
+}
+
+/* Much wider than high: the map keeps to the right, so that a whole loop still fits. */
+@media (min-aspect-ratio: 21 / 9) {
+  .world {
+    --wide: max(62vw, 196svh);
+    top: calc(4svh - var(--high) * 0.15);
+    right: 0;
+    left: auto;
+  }
+
+  .hero::before {
+    background: linear-gradient(
+      90deg,
+      var(--canvas) 38%,
+      rgb(244 246 242 / 80%) 44%,
+      rgb(244 246 242 / 35%) 52%,
+      rgb(244 246 242 / 0%) 60%
+    );
+  }
+
+  .open {
+    grid-template-columns: minmax(0, 1fr) calc((100svh - 19.5rem) * 4 / 3);
+  }
+
+  .card {
+    order: 1;
+  }
+
+  /* The lower part of the photo, where the words have the tyre behind them and not the phone. */
+  .outside img {
+    object-position: 50% 92%;
+  }
+}
+
+/* Too narrow for four tiles side by side: a row to swipe, as on a phone. */
+@media (max-width: 1100px) {
+  .tiles {
+    display: flex;
+    /* Room for the shadows and the ring, which the row would cut off. */
+    margin-top: -1rem;
+    padding-top: 1rem;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    scroll-padding: 0 var(--gutter);
+    scrollbar-width: none;
+  }
+
+  .tile {
+    flex: 0 0 18.5rem;
+    scroll-snap-align: center;
+  }
+}
+
+@media (max-width: 760px) {
+  h2 {
+    font-size: clamp(2.25rem, 11vw, 3.75rem);
+  }
+
+  .hero {
+    height: auto;
+    min-height: 100svh;
+  }
+
+  .world {
+    --wide: 62rem;
+    top: auto;
+    bottom: 0;
+    left: calc(50vw - var(--wide) * 0.665);
+  }
+
+  .hero::before {
+    background: linear-gradient(
+      var(--canvas) calc(100% - 30.5rem),
+      rgb(244 246 242 / 0%) calc(100% - 26.5rem)
+    );
+  }
+
+  .top {
+    padding-block: 0.875rem;
+  }
+
+  .say {
+    justify-content: flex-start;
+    padding-top: 1.125rem;
+
+    p {
+      margin: 1.1em 0 1.2em;
+    }
+  }
+
+  .tiles {
+    gap: 0.625rem;
+    margin-top: 15.125rem;
+    padding-bottom: 1.375rem;
+    scroll-snap-type: x mandatory;
+  }
+
+  .tile {
+    flex: 0 0 82%;
+    height: 10.5rem;
+
+    .hills {
+      height: 4.5rem;
+    }
+
+    outline: none;
+  }
+
+  .open {
+    display: block;
+  }
+
+  .card {
+    top: 0.75rem;
+    z-index: 1;
+    width: 100%;
+    margin: 3rem 0 0;
+    /* Hides the words that scroll away behind the card. */
+    box-shadow:
+      var(--shadow-card),
+      0 0 0 1.5rem var(--canvas);
+  }
+
+  .chapters {
+    padding: 0 0 12svh;
+  }
+
+  .chapter {
+    justify-content: flex-start;
+    min-height: 62svh;
+    padding-top: 2.125rem;
+    /* Below the card. */
+    scroll-margin-top: calc((100vw - 2 * var(--gutter)) * 0.75 + 15.5rem);
+  }
+
+  .outside {
+    img {
+      object-position: 42% 50%;
+    }
+  }
+
+  .long {
+    --side: 1.25rem;
+    --rest: 5.5rem;
+    --length: 1500px;
+
+    li {
+      width: 11em;
+    }
+  }
+
+  .felt {
+    display: block;
+
+    div {
+      padding: 3rem var(--gutter) 0;
+    }
+  }
+
+  footer .brand {
+    width: 100%;
+  }
+}
+
+/* Not enough room for the keys beside the segments. */
+@container (max-width: 44rem) {
+  .panel {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    gap: 0;
+    padding-inline: 1rem;
+
+    .segments {
+      width: auto;
+    }
+  }
+
+  .keys {
+    margin-top: 0.625rem;
+  }
+
+  .graphs {
+    margin-top: 0.375rem;
+  }
+
+  .axis span:nth-child(even):not(:last-child) {
+    display: none;
+  }
+}
+
+/* Everything below moves on its own thread: only transforms and opacity. */
+
+@media (prefers-reduced-motion: no-preference) {
+  .world {
+    animation: arrive 1800ms var(--swift) backwards;
+  }
+
+  .say h1 span,
+  .say > :not(h1) {
+    animation: rise 900ms var(--swift) backwards;
+  }
+
+  .say h1 span + span {
+    animation-delay: 90ms;
+  }
+
+  .say p {
+    animation-delay: 200ms;
+    animation-duration: 700ms;
+  }
+
+  .say .button {
+    animation-delay: 260ms;
+    animation-duration: 700ms;
+  }
+
+  .tiles {
+    animation: rise 1000ms var(--swift) 320ms backwards;
+  }
+
+  @supports (animation-timeline: view()) {
+    /* The nearer the land, the farther it comes up. */
+    .land {
+      view-timeline: --land;
+    }
+
+    .land svg {
+      animation: come-up linear both;
+      animation-timeline: --land;
+      animation-range: entry 0% entry 100%;
+
+      &:nth-child(2) {
+        --from: 36%;
+      }
+
+      &:nth-child(3) {
+        --from: 60%;
+      }
+    }
+
+    /* A place lights up when the rider gets there. */
+    .long li {
+      animation: reach linear both;
+      animation-timeline: --along;
+      animation-range: contain calc(var(--at) * 1% - 4%) contain calc(var(--at) * 1%);
+    }
+
+    .long li:first-child {
+      animation: none;
+    }
+
+    .outside img {
+      animation: drift linear both;
+      animation-timeline: view();
+    }
+
+    .along {
+      height: 480svh;
+      view-timeline: --along;
+    }
+
+    .pinned {
+      position: sticky;
+      top: 0;
+    }
+
+    .scroller {
+      overflow: visible;
+    }
+
+    .long {
+      animation: pass linear both;
+      animation-timeline: --along;
+      animation-range: contain 0% contain 100%;
+      will-change: transform;
+    }
+
+    .rider {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      display: block;
+      animation: rider linear both;
+      animation-timeline: --along;
+      animation-range: contain 0% contain 100%;
+      will-change: transform;
+
+      i {
+        position: absolute;
+        width: 1.625rem;
+        height: 1.625rem;
+        margin: -0.8125rem;
+        border: 0.3125rem solid #fff;
+        border-radius: 50%;
+        background: var(--primary);
+        box-shadow: 0 2px 0.625rem rgb(22 32 28 / 35%);
+      }
+
+      output {
+        position: absolute;
+        bottom: 1.375rem;
+        left: -2.8125rem;
+        width: 5.625rem;
+        padding: 3px 0;
+        border-radius: 999px;
+        background: var(--ink);
+        color: #fff;
+        font-size: 0.9375rem;
+        font-variant-numeric: tabular-nums;
+        font-weight: 700;
+        line-height: 1.5;
+        text-align: center;
+      }
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tile,
+  .loops path,
+  .hero g[data-loop] path,
+  .graph,
+  .graph svg,
+  .card .graph[data-topic],
+  .card .graph[data-topic] svg {
+    transition: none !important;
+  }
+}
+
+@keyframes arrive {
+  from {
+    transform: scale(1.12);
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(2.125rem);
+  }
+}
+
+@keyframes drift {
+  from {
+    transform: translateY(-7%);
+  }
+  to {
+    transform: translateY(7%);
+  }
+}
+
+@keyframes pass {
+  to {
+    transform: translateX(calc(100vw - var(--side) - var(--rest) - var(--length)));
+  }
+}
+
+@keyframes come-up {
+  from {
+    transform: translateY(var(--from, 14%));
+  }
+}
+
+@keyframes reach {
+  from {
+    opacity: 0.35;
+  }
+}

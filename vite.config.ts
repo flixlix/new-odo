@@ -152,6 +152,6 @@ export default defineConfig({
     ],
   },
   test: {
-    projects: ['packages/*', 'apps/api', 'apps/web'],
+    projects: ['packages/*', 'apps/api', 'apps/landing', 'apps/web'],
   },
 });

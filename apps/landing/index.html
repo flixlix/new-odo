@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Odo · Which ride is it today?</title>
+    <meta
+      name="description"
+      content="Odo plans bike loops from your door, with the climbs, surfaces, weather and wind you will meet."
+    />
+    <meta name="theme-color" content="#f4f6f2" />
+    <meta name="color-scheme" content="light" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="odo" />
+    <meta property="og:title" content="Which ride is it today?" />
+    <meta
+      property="og:description"
+      content="Odo plans bike loops from your door, with the climbs, surfaces, weather and wind you will meet."
+    />
+    <meta property="og:url" content="https://odo.bike/" />
+    <meta property="og:image" content="https://odo.bike/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="A map of Lake Constance with a bike loop from Stockach to the lake"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="canonical" href="https://odo.bike/" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icon-180.png" />
+    <link rel="preconnect" href="https://api.fontshare.com" crossorigin />
+    <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&display=swap" />
+    <link rel="stylesheet" href="/src/styles.css" />
+    <!-- draw:rider-steps -->
+  </head>
+  <body>
+    <a class="skip" href="#read">Skip to the content</a>
+    <main>
+      <section class="hero" id="top" data-loop="swim">
+        <div class="world">
+          <picture>
+            <source media="(max-width: 760px)" srcset="/src/images/map-hero-small.webp" />
+            <img src="/src/images/map-hero.webp" width="1920" height="1200" alt="" fetchpriority="high" />
+          </picture>
+          <svg class="loops" viewBox="0 0 1920 1200" aria-hidden="true">
+            <!-- draw:loops -->
+            <g class="home" transform="translate(1160 422)">
+              <circle r="17" />
+              <path
+                transform="scale(.82) translate(-12 -12.5)"
+                d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"
+              />
+            </g>
+            <text class="town" x="1132" y="429">Stockach</text>
+          </svg>
+        </div>
+        <header class="top">
+          <a class="brand" href="#top" aria-label="Odo">
+            <svg
+              viewBox="0 0 410 188"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="34"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <circle cx="73" cy="117" r="52" />
+              <circle cx="199" cy="117" r="52" />
+              <path d="M251 20v149" />
+              <circle cx="339" cy="117" r="52" />
+            </svg>
+          </a>
+          <a class="button small" href="https://app.odo.bike">Open Odo</a>
+        </header>
+        <div class="say">
+          <h1><span>Which ride</span> <span>is it today?</span></h1>
+          <p>Odo plans bike loops from your front door, for the time you have and the weather outside.</p>
+          <a class="button" href="https://app.odo.bike">Find my ride</a>
+        </div>
+        <div class="tiles" role="group" aria-label="Four loops from Stockach">
+          <button class="tile" type="button" data-loop="swim" aria-pressed="true">
+            <span class="mood">Go for a swim</span>
+            <span class="level"><!-- draw:level-swim --></span>
+            <span class="title">Beach in Sipplingen</span>
+            <span class="facts"><!-- draw:facts-swim --></span>
+            <!-- draw:hills-swim -->
+          </button>
+          <button class="tile" type="button" data-loop="fast" aria-pressed="false">
+            <span class="mood">Fast &amp; flat</span>
+            <span class="level"><!-- draw:level-fast --></span>
+            <span class="title">Through the valley</span>
+            <span class="facts"><!-- draw:facts-fast --></span>
+            <!-- draw:hills-fast -->
+          </button>
+          <button class="tile" type="button" data-loop="chill" aria-pressed="false">
+            <span class="mood">Chill ride</span>
+            <span class="level"><!-- draw:level-chill --></span>
+            <span class="title">To the end of the lake</span>
+            <span class="facts"><!-- draw:facts-chill --></span>
+            <!-- draw:hills-chill -->
+          </button>
+          <button class="tile" type="button" data-loop="climb" aria-pressed="false">
+            <span class="mood">Most elevation</span>
+            <span class="level"><!-- draw:level-climb --></span>
+            <span class="title">Up to Nesselwangen</span>
+            <span class="facts"><!-- draw:facts-climb --></span>
+            <!-- draw:hills-climb -->
+          </button>
+        </div>
+      </section>
+
+      <section class="read" id="read">
+        <h2>Read the road before you ride it.</h2>
+        <div class="open">
+          <div class="card" data-topic="climbs">
+            <div class="map">
+              <picture>
+                <source media="(max-width: 760px)" srcset="/src/images/map-ride-small.webp" />
+                <img
+                  src="/src/images/map-ride.webp"
+                  width="1200"
+                  height="900"
+                  loading="lazy"
+                  alt="The loop from Stockach to the lake at Sipplingen and back over the hills"
+                />
+              </picture>
+              <!-- draw:ride -->
+              <div class="there"><i></i></div>
+            </div>
+            <div class="panel">
+              <div class="segments" role="group" aria-label="What the colours show">
+                <span class="knob"></span>
+                <button type="button" data-topic="climbs" aria-pressed="true">
+                  <span data-words="Climbs">Climbs</span>
+                </button>
+                <button type="button" data-topic="surface" aria-pressed="false">
+                  <span data-words="Surface">Surface</span>
+                </button>
+                <button type="button" data-topic="roads" aria-pressed="false">
+                  <span data-words="Roads">Roads</span>
+                </button>
+                <button type="button" data-topic="wind" aria-pressed="false">
+                  <span data-words="Wind">Wind</span>
+                </button>
+              </div>
+              <div class="keys">
+                <ul data-topic="climbs">
+                  <li style="--c: #ffdd9b">under 4 %</li>
+                  <li style="--c: #fb9e1e">4–7 %</li>
+                  <li style="--c: #e2502b">7–10 %</li>
+                  <li style="--c: #9e1b3c">over 10 %</li>
+                </ul>
+                <ul data-topic="surface">
+                  <li style="--c: #2b2b2b">Asphalt 59 %</li>
+                  <li style="--c: #c79a5b">Gravel 41 %</li>
+                </ul>
+                <ul data-topic="roads">
+                  <li style="--c: #e6b83e">Backroad</li>
+                  <li style="--c: #34a853">Bike path</li>
+                  <li style="--c: #4b82b5">Street</li>
+                </ul>
+                <ul data-topic="wind">
+                  <li style="--c: #d9601a">Headwind</li>
+                  <li style="--c: #2b78b8">Tailwind</li>
+                  <li style="--c: #c9d3cf">Little effect</li>
+                </ul>
+                <output class="readout"></output>
+              </div>
+              <div class="graphs">
+                <div class="graph" data-topic="climbs"><!-- draw:graph-climbs --></div>
+                <div class="graph" data-topic="surface"><!-- draw:graph-surface --></div>
+                <div class="graph" data-topic="roads"><!-- draw:graph-roads --></div>
+                <div class="graph" data-topic="wind"><!-- draw:graph-wind --></div>
+                <span class="peak">574&nbsp;m</span>
+                <div class="mark"><i></i></div>
+                <div class="here"><i></i></div>
+                <input type="range" min="0" max="1000" step="10" value="0" aria-label="A point on the ride" />
+              </div>
+              <div class="axis" aria-hidden="true"><!-- draw:axis --></div>
+            </div>
+          </div>
+          <div class="chapters">
+            <article class="chapter" data-topic="climbs">
+              <h3>Climbs</h3>
+              <p>
+                Six of them. Number four is the one to save your legs for: 155&nbsp;m up, 11&nbsp;% at its
+                steepest.
+              </p>
+            </article>
+            <article class="chapter" data-topic="surface">
+              <h3>Surface</h3>
+              <p>Two fifths of it is gravel. You know which two fifths before you pick your tyres.</p>
+            </article>
+            <article class="chapter" data-topic="roads">
+              <h3>Roads</h3>
+              <p>Quiet backroads and bike paths. Just 140&nbsp;m of country road all day.</p>
+            </article>
+            <article class="chapter" data-topic="wind">
+              <h3>Wind</h3>
+              <p>
+                Against you leaving town, behind you on the way to the lake. The forecast is for the hour you
+                get there.
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="outside">
+        <img
+          src="/src/images/photo-08.avif"
+          srcset="/src/images/photo-08-small.avif 1200w, /src/images/photo-08.avif 2400w"
+          sizes="max(100vw, 165vh)"
+          width="2400"
+          height="1601"
+          loading="lazy"
+          alt="A hand holding a phone with Odo over the handlebar of a blue gravel bike, in a forest"
+        />
+        <h2>Then go outside.</h2>
+      </section>
+
+      <section class="along">
+        <div class="pinned">
+          <h2>Out the door at nine, home by 11:06.</h2>
+          <div class="scroller" tabindex="0" role="group" aria-label="The ride from start to end">
+            <div class="long">
+              <!-- draw:long-ride -->
+              <ol>
+                <li style="--at: 0; --level: 0.571" data-km="0">
+                  <span>9:00</span><strong>Stockach</strong>Roll out from the station.
+                </li>
+                <li style="--at: 16.21; --level: 0.344" data-km="4.6">
+                  <span>9:20</span><strong>Wahlwies</strong>Flat bike path from here.
+                </li>
+                <li style="--at: 35; --level: 0.069" data-km="9.93">
+                  <span>9:44</span><strong>Ludwigshafen</strong>There is the lake.
+                </li>
+                <li style="--at: 50.33; --level: 0.058" data-km="14.28">
+                  <span>10:03</span><strong>Sipplingen</strong>Beach. Jump in.
+                </li>
+                <li style="--at: 64.86; --level: 0.138" data-km="18.4">
+                  <span>10:21</span><strong>Climb four</strong>The big one. 155&nbsp;m up.
+                </li>
+                <li style="--at: 84.95; --level: 0.995" data-km="24.1">
+                  <span>10:46</span><strong>574 m</strong>Top of the day. Look back.
+                </li>
+                <li style="--at: 100; --level: 0.566" data-km="28.37">
+                  <span>11:06</span><strong>Home</strong>Hungry.
+                </li>
+              </ol>
+              <div class="rider" aria-hidden="true"><i></i><output>0.0 km</output></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="felt">
+        <img
+          src="/src/images/photo-10-small.avif"
+          srcset="/src/images/photo-10-small.avif 800w, /src/images/photo-10.avif 1600w"
+          sizes="(max-width: 760px) 100vw, 45vw"
+          width="1600"
+          height="2400"
+          loading="lazy"
+          alt="A rider next to their bike, looking at Odo on their phone"
+        />
+        <div>
+          <h2>Tell Odo how it felt.</h2>
+          <p>
+            Say so after the ride, and Odo learns your pace. The more you ride, the closer 11:06 gets to
+            11:06.
+          </p>
+          <form class="feedback">
+            <fieldset class="faces">
+              <legend class="sr-only">The ride</legend>
+              <label
+                ><input class="sr-only" type="radio" name="enjoyment" aria-label="Awful" /><span
+                  aria-hidden="true"
+                  >😣</span
+                ><b aria-hidden="true">Awful</b></label
+              >
+              <label
+                ><input class="sr-only" type="radio" name="enjoyment" aria-label="Not great" /><span
+                  aria-hidden="true"
+                  >😕</span
+                ><b aria-hidden="true">Not great</b></label
+              >
+              <label
+                ><input class="sr-only" type="radio" name="enjoyment" aria-label="Fine" /><span
+                  aria-hidden="true"
+                  >🙂</span
+                ><b aria-hidden="true">Fine</b></label
+              >
+              <label
+                ><input class="sr-only" type="radio" name="enjoyment" aria-label="Good" checked /><span
+                  aria-hidden="true"
+                  >😀</span
+                ><b aria-hidden="true">Good</b></label
+              >
+              <label
+                ><input class="sr-only" type="radio" name="enjoyment" aria-label="Amazing" /><span
+                  aria-hidden="true"
+                  >🤩</span
+                ><b aria-hidden="true">Amazing</b></label
+              >
+            </fieldset>
+            <fieldset class="segments effort">
+              <legend class="sr-only">The effort</legend>
+              <span class="knob"></span>
+              <label
+                ><input class="sr-only" type="radio" name="effort" /><span data-words="Too easy"
+                  >Too easy</span
+                ></label
+              >
+              <label
+                ><input class="sr-only" type="radio" name="effort" checked /><span data-words="Just right"
+                  >Just right</span
+                ></label
+              >
+              <label
+                ><input class="sr-only" type="radio" name="effort" /><span data-words="Too hard"
+                  >Too hard</span
+                ></label
+              >
+            </fieldset>
+            <p class="learned" aria-live="polite">
+              <span>Then rides like this count as easier for you.</span
+              ><span>Then Odo keeps planning rides like this.</span
+              ><span>Then rides like this count as harder for you.</span>
+            </p>
+          </form>
+        </div>
+      </section>
+
+      <section class="end">
+        <h2>Your next ride starts at your door.</h2>
+        <a class="button" href="https://app.odo.bike">Open Odo</a>
+        <p>Free, in your browser. The iPhone app is on its way.</p>
+        <div class="land"><!-- draw:landscape --></div>
+      </section>
+    </main>
+    <footer>
+      <a class="brand" href="#top" aria-label="Odo, back to the top">
+        <svg
+          viewBox="0 0 410 188"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="34"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <circle cx="73" cy="117" r="52" />
+          <circle cx="199" cy="117" r="52" />
+          <path d="M251 20v149" />
+          <circle cx="339" cy="117" r="52" />
+        </svg>
+      </a>
+      <p>
+        Maps ©
+        <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>,
+        <a href="https://openfreemap.org">OpenFreeMap</a>. Loops from
+        <a href="https://brouter.de">BRouter</a>.
+      </p>
+    </footer>
+    <script type="module" src="/src/loops.ts"></script>
+    <script type="module" src="/src/ride.ts"></script>
+    <script type="module" src="/src/dot.ts"></script>
+  </body>
+</html>
