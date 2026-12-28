@@ -1073,10 +1073,10 @@ fieldset {
     user-select: none;
     -webkit-user-select: none;
     touch-action: manipulation;
-    transition: transform 140ms var(--swift);
 
-    &:active {
-      transform: scale(0.94);
+    /* Only the face is pressed: a transform on the label would pull the name below up onto the faces. */
+    &:active span {
+      scale: 0.94;
     }
 
     &:has(:focus-visible) {
@@ -1090,12 +1090,15 @@ fieldset {
     opacity: 0.55;
     filter: grayscale(0.7);
     transition:
+      scale 140ms var(--swift),
       transform 200ms var(--swift),
       opacity 200ms ease,
       filter 200ms ease;
   }
 
   b {
+    /* The five names lie on one another, and the last one would take every click. */
+    pointer-events: none;
     position: absolute;
     right: 0;
     bottom: 0.875rem;
