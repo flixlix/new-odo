@@ -4,7 +4,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { JSX } from 'react';
 
-import { Knob, Problem, Spinner, Steady } from '#web/components/controls.tsx';
+import { Knob, Spinner, Steady } from '#web/components/controls.tsx';
 import { LENS_LABEL } from '#web/details/lens.ts';
 import type { Lens } from '#web/details/lens.ts';
 import { RideCard } from '#web/details/ride-card.tsx';
@@ -15,8 +15,11 @@ import { conditionsQuery, routeQuery, useUpdateRoute } from '#web/lib/queries.ts
 import type { RouteSource } from '#web/lib/queries.ts';
 import { useDesk } from '#web/lib/use-media.ts';
 import { useRideThrough } from '#web/lib/use-ride-through.ts';
+import { useTitle } from '#web/lib/use-title.ts';
+import { startingFrom } from '#web/lib/when.ts';
 
 import { Details } from './details.tsx';
+import { Lost } from './lost.tsx';
 import { PreviewCards, PreviewList } from './preview.tsx';
 import { DeskActions, DeskViews, RouteBar } from './route-bar.tsx';
 import type { View } from './route-bar.tsx';
@@ -36,6 +39,7 @@ type Ride = {
   readonly focus: Focus;
   readonly conditions: Conditions | undefined;
   readonly problem: Error | null;
+  readonly retry: () => void;
   readonly wind: readonly WindEffect[];
   readonly playing: boolean;
   readonly chase: boolean;
@@ -48,7 +52,12 @@ type Ride = {
 const useRide = ({ route, source, view, startTime }: LayoutProps): Ride => {
   const focus = useFocus(route);
   const { point, reset, cursor, section } = focus;
-  const { data: conditions, error: problem } = useQuery(conditionsQuery(source, startTime));
+  const {
+    data: conditions,
+    error: problem,
+    isFetching,
+    refetch,
+  } = useQuery(conditionsQuery(source, startTime));
   const navigate = useNavigate();
   const steps = useMemo(() => route.sections.map(({ from }) => from), [route]);
   const { playing, flowing, play, stop } = useRideThrough({
@@ -82,7 +91,11 @@ const useRide = ({ route, source, view, startTime }: LayoutProps): Ride => {
       play();
     },
     playing,
-    problem,
+    // While odo asks again, the old answer would only look like another failure.
+    problem: isFetching ? null : problem,
+    retry: () => {
+      void refetch();
+    },
     show,
     stop,
     wind: conditions?.forecast?.windEffect ?? NO_WIND,
@@ -91,7 +104,7 @@ const useRide = ({ route, source, view, startTime }: LayoutProps): Ride => {
 
 const PhoneLayout = (props: LayoutProps): JSX.Element => {
   const { route, source, view, startTime, onStartTime } = props;
-  const { focus, conditions, problem, wind, playing, chase, play, stop } = useRide(props);
+  const { focus, conditions, problem, retry, wind, playing, chase, play, stop } = useRide(props);
   const reading = useReading(focus.read);
   const preview = view === 'preview';
   return (
@@ -129,6 +142,7 @@ const PhoneLayout = (props: LayoutProps): JSX.Element => {
           route={route}
           conditions={conditions}
           problem={problem}
+          onRetry={retry}
           focus={focus}
           reading={reading}
           className="min-h-0 flex-1 fade-top px-3 pt-3 pb-28"
@@ -211,7 +225,7 @@ const LensSwitch = ({
 const DeskLayout = (props: LayoutProps): JSX.Element => {
   const { route, source, view, startTime, onStartTime } = props;
   const ride = useRide(props);
-  const { focus, conditions, problem, wind, playing, chase, play, stop, show } = ride;
+  const { focus, conditions, problem, retry, wind, playing, chase, play, stop, show } = ride;
   const reading = useReading(focus.read);
   const preview = view === 'preview';
   useKeys(route.distance, ride);
@@ -235,6 +249,7 @@ const DeskLayout = (props: LayoutProps): JSX.Element => {
             route={route}
             conditions={conditions}
             problem={problem}
+            onRetry={retry}
             focus={focus}
             reading={reading}
             className="min-h-0 flex-1 fade-ends px-5 pt-3 pb-6"
@@ -282,11 +297,15 @@ export const RouteScreen = ({
   const { data: route, error } = useQuery(routeQuery(source));
   const update = useUpdateRoute(source.id);
   const [visitorTime, setVisitorTime] = useState<string | null>(null);
+  const [opened] = useState(() => new Date());
+  useTitle(route?.name ?? null);
   if (route === undefined) {
-    return (
+    return error === null ? (
       <main className="grid h-dvh place-items-center p-6 text-primary">
-        {error === null ? <Spinner /> : <Problem>{error.message}</Problem>}
+        <Spinner />
       </main>
+    ) : (
+      <Lost reason={error.message} />
     );
   }
   const Layout = desk ? DeskLayout : PhoneLayout;
@@ -295,7 +314,7 @@ export const RouteScreen = ({
       route={route}
       source={source}
       view={view}
-      startTime={visitorTime ?? route.startTime}
+      startTime={visitorTime ?? startingFrom(route.startTime, opened)}
       onStartTime={(startTime) => {
         if (source.kind === 'own') {
           update.mutate({ startTime });

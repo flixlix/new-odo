@@ -69,6 +69,9 @@ struct PreviewView: View {
 
 /// Four answers about a part of the way: how hard, on what, in which weather, and whether there is a break.
 private struct SectionCard: View {
+    /// Less than this share of a section is over before a rider has thought about it.
+    private static let worthNaming = 0.05
+
     @Environment(OdoModel.self) private var odo
     let route: Route
     let index: Int
@@ -82,15 +85,17 @@ private struct SectionCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 12) {
-                if let photo { thumbnail(photo) }
-                Text(section.name).font(.odo(17, bold: true)).lineLimit(1).accessibilityAddTraits(.isHeader)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(section.name).font(.odo(17, bold: true)).accessibilityAddTraits(.isHeader)
+                    Text("\(Format.clock(route.time(at: section.from))) · \(Format.distance(section.to - section.from))")
+                        .font(.numbers(13))
+                        .foregroundStyle(Palette.textMuted)
+                }
+                .lineLimit(1)
                 Spacer(minLength: 0)
-                Text("\(Format.clock(route.time(at: section.from))) · \(Format.distance(section.to - section.from))")
-                    .font(.numbers(13))
-                    .foregroundStyle(Palette.textMuted)
-                    .fixedSize()
+                if let photo { thumbnail(photo) }
             }
-            // As tall as a photo, so that nothing moves when the photos arrive.
+            // As tall as a photo, which goes to the end, so that nothing moves when the photos arrive.
             .frame(minHeight: 44)
             Grid(alignment: .topLeading, horizontalSpacing: 16, verticalSpacing: 8) {
                 GridRow {
@@ -143,14 +148,16 @@ private struct SectionCard: View {
 
     private var climbing: (String, String) {
         let ascent = route.track.slice(section.stretch).ascent
-        guard let index = route.hardestClimb(in: section.stretch) else { return ("+\(Format.metres(ascent))", "No climbs") }
-        return ("+\(Format.metres(ascent))", "Up to \(Int(route.climbs[index].maxGrade.rounded()))%, climb \(index + 1)")
+        let up = ascent < 5 ? "Flat" : "+\(Format.metres(ascent))"
+        guard let index = route.hardestClimb(in: section.stretch) else { return (up, "No climbs") }
+        return (up, "Up to \(Int(route.climbs[index].maxGrade.rounded()))%, climb \(index + 1)")
     }
 
     /// What is under the tyres, if it is anything but asphalt.
     private var ground: String {
         let rough = shares(of: clip(route.terrain, to: section.stretch)).first { $0.kind != .asphalt }
-        guard let rough, rough.share >= 0.01 else { return "All asphalt" }
+        guard let rough else { return "All asphalt" }
+        guard rough.share >= Self.worthNaming else { return "Mostly asphalt" }
         return "\(Format.percent(rough.share)) \(rough.kind.label.lowercased())"
     }
 
@@ -166,12 +173,7 @@ private struct SectionCard: View {
         guard let stop = route.stops.first(where: { $0.at >= section.from && $0.at <= section.to }) else {
             return ("No planned stop", "Ride straight through")
         }
-        let name = switch stop.kind {
-        case .swim: "Swim stop"
-        case .cafe: "Café stop"
-        case .viewpoint, .water, .none: stop.kind.label
-        }
-        return ("\(name), \(Format.mark(stop.at))", stop.label)
+        return ("\(stop.kind.stopName), \(Format.mark(stop.at))", stop.label)
     }
 }
 

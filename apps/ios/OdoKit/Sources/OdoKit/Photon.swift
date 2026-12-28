@@ -21,6 +21,9 @@ struct Photon: Sendable {
         var properties: Properties
     }
 
+    /// Few enough to read while typing.
+    private static let shown = 6
+
     private static let failure = OdoError(
         code: .upstream, message: "Place search is not answering. Try again in a moment."
     )
@@ -44,7 +47,8 @@ struct Photon: Sendable {
     }
 
     static func request(_ text: String, near: LatLon?) -> URLRequest {
-        var query = [URLQueryItem(name: "limit", value: "6"), URLQueryItem(name: "q", value: text)]
+        // More than are shown, because the map often has the same place several times.
+        var query = [URLQueryItem(name: "limit", value: "15"), URLQueryItem(name: "q", value: text)]
         if let near {
             // About a kilometre is enough to sort by, and does not give away where the rider lives.
             query.append(URLQueryItem(name: "lat", value: Self.coarse(near.lat)))
@@ -56,7 +60,9 @@ struct Photon: Sendable {
     }
 
     static func places(from data: Data) throws -> [Place] {
-        try JSONDecoder().decode(Answer.self, from: data).features.compactMap(place)
+        var seen: Set<String> = []
+        let places = try JSONDecoder().decode(Answer.self, from: data).features.compactMap(place)
+        return Array(places.filter { seen.insert($0.label).inserted }.prefix(shown))
     }
 
     private static func coarse(_ degrees: Double) -> String {

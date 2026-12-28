@@ -3,10 +3,11 @@ import { LocateFixed, MapPin } from 'lucide-react';
 import { useState } from 'react';
 import type { JSX } from 'react';
 
-import { Button, Problem } from '#web/components/controls.tsx';
+import { Button, Problem, TextButton } from '#web/components/controls.tsx';
+import { placeParts } from '#web/lib/places.ts';
 import { currentPosition } from '#web/lib/position.ts';
 
-import { PlaceSearch } from './place-search.tsx';
+import { PlaceName, PlaceSearch } from './place-search.tsx';
 
 /** Finds a place by its name, or takes the one where the rider is. */
 export const PlaceFinder = ({
@@ -23,6 +24,7 @@ export const PlaceFinder = ({
   const [locating, setLocating] = useState(false);
   const locate = async (): Promise<void> => {
     setLocating(true);
+    setProblem(null);
     try {
       onPick({ ...(await currentPosition()), label: hereLabel });
     } catch (error) {
@@ -60,20 +62,31 @@ export const PlacePicker = ({
   const [changing, setChanging] = useState(false);
   if (place === null || changing) {
     return (
-      <PlaceFinder
-        near={place}
-        hereLabel={hereLabel}
-        onPick={(next) => {
-          setChanging(false);
-          onPick(next);
-        }}
-      />
+      <div className="space-y-1">
+        <PlaceFinder
+          near={place}
+          hereLabel={hereLabel}
+          onPick={(next) => {
+            setChanging(false);
+            onPick(next);
+          }}
+        />
+        {place === null ? null : (
+          <TextButton
+            onClick={() => {
+              setChanging(false);
+            }}
+          >
+            Keep {placeParts(place.label).name}
+          </TextButton>
+        )}
+      </div>
     );
   }
   return (
-    <div className="card flex min-h-14 items-center gap-3 rounded-[1.25rem]! pr-1.5 pl-4">
+    <div className="card flex min-h-15 items-center gap-3 rounded-[1.25rem]! pr-1.5 pl-4">
       <MapPin className="size-5 shrink-0 text-primary" aria-hidden />
-      <span className="min-w-0 flex-1 truncate font-bold">{place.label}</span>
+      <PlaceName label={place.label} />
       <button
         type="button"
         className="press min-h-11 rounded-full px-3.5 font-bold text-primary"

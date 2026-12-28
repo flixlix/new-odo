@@ -175,6 +175,15 @@ extension StopWish {
         case .water: "Drinking water"
         }
     }
+
+    /// The break itself, not the wish for one.
+    public var stopName: String {
+        switch self {
+        case .swim: "Swim stop"
+        case .cafe: "Café stop"
+        case .none, .viewpoint, .water: label
+        }
+    }
 }
 
 extension FeedbackTag {

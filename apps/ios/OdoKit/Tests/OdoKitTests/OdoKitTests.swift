@@ -60,7 +60,8 @@ struct PhotonTests {
            "properties": {"name": "Bahnhof Stockach", "city": "Stockach", "country": "Germany"}},
           {"geometry": {"coordinates": [9.17, 47.66]},
            "properties": {"street": "Seestraße", "housenumber": "3", "city": "Konstanz", "country": "Germany"}},
-          {"geometry": {"coordinates": [9.1, 47.7]}, "properties": {"name": "Konstanz", "city": "Konstanz"}}
+          {"geometry": {"coordinates": [9.1, 47.7]}, "properties": {"name": "Konstanz", "city": "Konstanz"}},
+          {"geometry": {"coordinates": [9.2, 47.7]}, "properties": {"name": "Konstanz", "city": "Konstanz"}}
         ]}
         """#
         let places = try Photon.places(from: Data(answer.utf8))
@@ -68,6 +69,8 @@ struct PhotonTests {
             "Bahnhof Stockach, Stockach, Germany", "Seestraße 3, Konstanz, Germany", "Konstanz",
         ])
         #expect(places.first?.lat == 47.8528)
+        #expect(places.map(\.name) == ["Bahnhof Stockach", "Seestraße 3", "Konstanz"])
+        #expect(places.map(\.area) == ["Stockach, Germany", "Konstanz, Germany", ""])
     }
 
     @Test func tellsNobodyWhoAsks() throws {
@@ -190,9 +193,11 @@ struct WordTests {
 
     @Test func startsWithTheProfileOfTheMoment() throws {
         let profiles: [RouteProfile] = try fixture("profiles")
-        #expect(profiles.ordered(day: 3, hour: 18).first?.name == "Chill Ride")
-        #expect(profiles.ordered(day: 0, hour: 6).first?.name == "Most elevation")
-        #expect(profiles.ordered(day: 3, hour: 2).map(\.position) == [0, 1, 2, 3])
+        #expect(profiles.ordered(month: 7, day: 3, hour: 18).first?.name == "Chill Ride")
+        #expect(profiles.ordered(month: 7, day: 0, hour: 6).first?.name == "Most elevation")
+        #expect(profiles.ordered(month: 7, day: 3, hour: 13).first?.name == "Go for a swim")
+        #expect(profiles.ordered(month: 12, day: 3, hour: 13).first?.name == "Chill Ride")
+        #expect(profiles.ordered(month: 7, day: 3, hour: 2).map(\.position) == [0, 1, 2, 3])
     }
 
     @Test func addsUpShares() {
@@ -283,6 +288,12 @@ struct PaceTests {
     ])
     func expectsTheSameAsTheAPI(level: RiderLevel, bike: Bike, speed: Double) {
         #expect(abs(Pace.expected(level: level, bike: bike) - speed) < 0.001)
+    }
+
+    @Test func switchesBetweenTimeAndDistance() {
+        #expect(RideLength.duration(minutes: 150).otherWayRound(speed: 19) == .distance(km: 50))
+        #expect(RideLength.distance(km: 50).otherWayRound(speed: 19) == .duration(minutes: 165))
+        #expect(RideLength.distance(km: 200).otherWayRound(speed: 10) == .duration(minutes: 480))
     }
 
     @Test func saysWhatItLooksFor() {

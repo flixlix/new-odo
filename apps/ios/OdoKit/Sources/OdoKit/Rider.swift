@@ -1,3 +1,5 @@
+import Foundation
+
 /// The same shapes as `packages/contract`. `packages/contract/src/ios-fixtures.test.ts`
 /// and `FixtureTests` read the same files, so both sides notice when they drift apart.
 public struct LatLon: Codable, Hashable, Sendable {
@@ -22,6 +24,12 @@ public struct Place: Codable, Hashable, Sendable {
     }
 
     public var position: LatLon { LatLon(lat: lat, lon: lon) }
+
+    /// What the place is called, without the rest of its address.
+    public var name: String { label.components(separatedBy: ", ")[0] }
+
+    /// Where that is: the part of the address that tells two places of the same name apart.
+    public var area: String { label.components(separatedBy: ", ").dropFirst().joined(separator: ", ") }
 }
 
 public enum RiderLevel: String, Codable, CaseIterable, Sendable {

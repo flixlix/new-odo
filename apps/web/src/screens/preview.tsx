@@ -1,4 +1,4 @@
-import type { Climb, Conditions, Photo, Route, Section, StopPoint } from '@odo/contract';
+import type { Climb, Conditions, Photo, Route, Section } from '@odo/contract';
 import { ascentAndDescent, sampleElevation, sharesOf, sliceTrack, timeAt } from '@odo/engine';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
@@ -10,15 +10,9 @@ import type { Focus } from '#web/details/use-focus.ts';
 import { clip } from '#web/lib/along.ts';
 import { formatClock, formatDistance, formatMark, formatMetres, formatPercent } from '#web/lib/format.ts';
 import { scrolling } from '#web/lib/motion.ts';
+import { STOP_NAME } from '#web/lib/options.ts';
 import { photosQuery } from '#web/lib/queries.ts';
 import type { RouteSource } from '#web/lib/queries.ts';
-
-const STOP_LABEL: Readonly<Record<StopPoint['kind'], string>> = {
-  cafe: 'Café stop',
-  swim: 'Swim stop',
-  viewpoint: 'Viewpoint',
-  water: 'Drinking water',
-};
 
 /** Metres that a climb has to share with a section to count as part of it. */
 const OVERLAP = 100;
@@ -34,18 +28,24 @@ const climbing = (route: Route, section: Section): Words => {
   const { ascent } = ascentAndDescent(sampleElevation(sliceTrack(route.track, section.from, section.to)));
   const climb = hardestIn(route, section);
   return [
-    `+${formatMetres(ascent)}`,
+    ascent < 5 ? 'Flat' : `+${formatMetres(ascent)}`,
     climb === undefined
       ? 'No climbs'
       : `Up to ${Math.round(climb.maxGrade)}%, climb ${route.climbs.indexOf(climb) + 1}`,
   ];
 };
 
+/** Less than this share of a section is over before a rider has thought about it. */
+const WORTH_NAMING = 0.05;
+
 /** What is under the tyres, if it is anything but asphalt. */
 const ground = (route: Route, section: Section): string => {
   const rough = sharesOf(clip(route.terrain, section)).find(({ kind }) => kind !== 'asphalt');
-  return rough === undefined || rough.share < 0.01
-    ? 'All asphalt'
+  if (rough === undefined) {
+    return 'All asphalt';
+  }
+  return rough.share < WORTH_NAMING
+    ? 'Mostly asphalt'
     : `${formatPercent(rough.share)} ${KIND_LABEL[rough.kind].toLowerCase()}`;
 };
 
@@ -63,7 +63,7 @@ const PhotoButton = ({ photo }: { readonly photo: Photo }): JSX.Element => {
       <button
         type="button"
         aria-label="Show the photo of this section"
-        className="press relative z-10 size-11 shrink-0 overflow-hidden rounded-xl bg-recess"
+        className="press relative z-10 animate-in duration-200 fade-in size-11 shrink-0 overflow-hidden rounded-xl bg-recess"
         onClick={() => {
           setOpen(true);
         }}
@@ -134,17 +134,19 @@ const SectionCard = ({
   const stop = route.stops.find(({ at }) => at >= from && at <= to);
   return (
     <>
-      {/* As tall as a photo, so that nothing moves when the photos arrive. */}
+      {/* As tall as a photo, which goes to the end, so that nothing moves when the photos arrive. */}
       <div className="flex min-h-11 items-center gap-3">
+        <div className="min-w-0 flex-1">
+          <h3 className="truncate text-[1.0625rem] leading-tight font-bold">
+            <button type="button" className="outline-none after:absolute after:inset-0" onClick={onShow}>
+              {section.name}
+            </button>
+          </h3>
+          <p className="numbers mt-0.5 text-[0.8125rem] text-muted">
+            {clock(from)} · {formatDistance(to - from)}
+          </p>
+        </div>
         {photo === undefined ? null : <PhotoButton photo={photo} />}
-        <h3 className="min-w-0 flex-1 truncate text-[1.0625rem] font-bold">
-          <button type="button" className="outline-none after:absolute after:inset-0" onClick={onShow}>
-            {section.name}
-          </button>
-        </h3>
-        <span className="numbers shrink-0 text-[0.8125rem] text-muted">
-          {clock(from)} · {formatDistance(to - from)}
-        </span>
       </div>
       <ul className="mt-2.5 grid grid-cols-2 gap-x-4 gap-y-2">
         <Fact words={climbing(route, section)} />
@@ -162,7 +164,7 @@ const SectionCard = ({
           words={
             stop === undefined
               ? ['No planned stop', 'Ride straight through']
-              : [`${STOP_LABEL[stop.kind]}, ${formatMark(stop.at)}`, stop.label]
+              : [`${STOP_NAME[stop.kind]}, ${formatMark(stop.at)}`, stop.label]
           }
         />
       </ul>

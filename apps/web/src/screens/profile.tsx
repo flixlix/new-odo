@@ -7,19 +7,20 @@ import type { JSX } from 'react';
 
 import { Button, Chips, Field, Problem, Slider, Spinner, TextButton } from '#web/components/controls.tsx';
 import type { Option } from '#web/components/controls.tsx';
+import { Sheet } from '#web/components/sheet.tsx';
 import { profilesQuery, useDeleteProfile, useSaveProfile } from '#web/lib/queries.ts';
 
 import { Page } from './page.tsx';
 import { WishesForm } from './wishes.tsx';
 
-const SWATCHES: readonly string[] = [
-  colors.profileSwim,
-  colors.profileFast,
-  colors.profileChill,
-  colors.profileElevation,
-  '#D9A41B',
-  '#C2577B',
-  '#3E6FB0',
+const SWATCHES: readonly (readonly [string, string])[] = [
+  ['Sky', colors.profileSwim],
+  ['Orange', colors.profileFast],
+  ['Green', colors.profileChill],
+  ['Slate', colors.profileElevation],
+  ['Yellow', '#D9A41B'],
+  ['Pink', '#C2577B'],
+  ['Blue', '#3E6FB0'],
 ];
 
 const FRESH: RouteProfileInput = {
@@ -69,7 +70,9 @@ const MomentForm = ({
         );
       }}
     />
-    {moment === null ? null : (
+    {moment === null ? (
+      <p className="text-[0.9375rem] text-muted">On other days it waits behind the ones that fit better.</p>
+    ) : (
       <>
         <Slider
           label="From"
@@ -100,6 +103,7 @@ const MomentForm = ({
 
 const ProfileForm = ({ profile }: { readonly profile: RouteProfile | null }): JSX.Element => {
   const [draft, setDraft] = useState<RouteProfileInput>(profile ?? FRESH);
+  const [deleting, setDeleting] = useState(false);
   const navigate = useNavigate();
   const save = useSaveProfile();
   const remove = useDeleteProfile();
@@ -109,76 +113,99 @@ const ProfileForm = ({ profile }: { readonly profile: RouteProfile | null }): JS
     },
   };
   const { color, moment, name, wishes } = draft;
-  const error = save.error ?? remove.error;
   return (
-    <form
-      className="space-y-7"
-      onSubmit={(event) => {
-        event.preventDefault();
-        save.mutate({ id: profile?.id ?? null, input: { color, moment, name, wishes } }, done);
-      }}
-    >
-      <Field
-        label="Name"
-        required
-        maxLength={40}
-        placeholder="After work"
-        value={name}
-        onChange={(event) => {
-          setDraft({ ...draft, name: event.currentTarget.value });
+    <>
+      <form
+        className="space-y-7"
+        onSubmit={(event) => {
+          event.preventDefault();
+          save.mutate({ id: profile?.id ?? null, input: { color, moment, name, wishes } }, done);
         }}
-      />
-      <fieldset>
-        <legend className="mb-2.5 text-[0.9375rem] font-bold">Colour</legend>
-        <div className="card flex justify-between px-3 py-2.5">
-          {SWATCHES.map((swatch) => (
-            <label
-              key={swatch}
-              className="press grid size-10 cursor-pointer place-items-center rounded-full border-2 border-transparent has-checked:border-ink has-focus-visible:outline-2 has-focus-visible:outline-primary"
-            >
-              <input
-                type="radio"
-                name="color"
-                className="sr-only"
-                aria-label={swatch}
-                checked={swatch.toLowerCase() === color.toLowerCase()}
-                onChange={() => {
-                  setDraft({ ...draft, color: swatch });
-                }}
-              />
-              <span className="size-7.5 rounded-full" style={{ background: swatch }} />
-            </label>
-          ))}
-        </div>
-      </fieldset>
-      <WishesForm
-        wishes={wishes}
-        onChange={(next) => {
-          setDraft({ ...draft, wishes: next });
-        }}
-      />
-      <MomentForm
-        moment={moment}
-        onChange={(next) => {
-          setDraft({ ...draft, moment: next });
-        }}
-      />
-      {error === null ? null : <Problem>{error.message}</Problem>}
-      <Button type="submit" busy={save.isPending}>
-        Save profile
-      </Button>
+      >
+        <Field
+          label="Name"
+          required
+          maxLength={40}
+          placeholder="After work"
+          value={name}
+          onChange={(event) => {
+            setDraft({ ...draft, name: event.currentTarget.value });
+          }}
+        />
+        <fieldset>
+          <legend className="mb-2.5 text-[0.9375rem] font-bold">Colour</legend>
+          <div className="card flex justify-between px-3 py-2.5">
+            {SWATCHES.map(([word, swatch]) => (
+              <label
+                key={swatch}
+                className="press grid size-10 cursor-pointer place-items-center rounded-full border-2 border-transparent has-checked:border-ink has-focus-visible:outline-2 has-focus-visible:outline-primary"
+              >
+                <input
+                  type="radio"
+                  name="color"
+                  className="sr-only"
+                  aria-label={word}
+                  checked={swatch.toLowerCase() === color.toLowerCase()}
+                  onChange={() => {
+                    setDraft({ ...draft, color: swatch });
+                  }}
+                />
+                <span className="size-7.5 rounded-full" style={{ background: swatch }} />
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <WishesForm
+          wishes={wishes}
+          onChange={(next) => {
+            setDraft({ ...draft, wishes: next });
+          }}
+        />
+        <MomentForm
+          moment={moment}
+          onChange={(next) => {
+            setDraft({ ...draft, moment: next });
+          }}
+        />
+        {save.error === null ? null : <Problem>{save.error.message}</Problem>}
+        <Button type="submit" busy={save.isPending}>
+          Save profile
+        </Button>
+        {profile === null ? null : (
+          <TextButton
+            tone="danger"
+            onClick={() => {
+              setDeleting(true);
+            }}
+          >
+            Delete this profile
+          </TextButton>
+        )}
+      </form>
       {profile === null ? null : (
-        <TextButton
-          tone="danger"
-          disabled={remove.isPending}
-          onClick={() => {
-            remove.mutate(profile.id, done);
+        <Sheet
+          title="Delete this profile?"
+          open={deleting}
+          onClose={() => {
+            setDeleting(false);
           }}
         >
-          Delete this profile
-        </TextButton>
+          <div className="space-y-4">
+            <p>odo stops suggesting rides for “{profile.name}”. The ones you saved stay with you.</p>
+            {remove.error === null ? null : <Problem>{remove.error.message}</Problem>}
+            <Button
+              tone="danger"
+              busy={remove.isPending}
+              onClick={() => {
+                remove.mutate(profile.id, done);
+              }}
+            >
+              Delete profile
+            </Button>
+          </div>
+        </Sheet>
       )}
-    </form>
+    </>
   );
 };
 

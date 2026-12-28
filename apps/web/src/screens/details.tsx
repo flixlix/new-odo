@@ -2,8 +2,8 @@ import type { Conditions, Route } from '@odo/contract';
 import { useEffect, useEffectEvent, useMemo } from 'react';
 import type { JSX } from 'react';
 
-import { Problem, Spinner } from '#web/components/controls.tsx';
-import { Prepare, Warnings } from '#web/details/advice.tsx';
+import { Button, Problem, Spinner } from '#web/components/controls.tsx';
+import { PlannedStop, Prepare, Warnings } from '#web/details/advice.tsx';
 import { Climbs } from '#web/details/climbs.tsx';
 import { Composition } from '#web/details/composition.tsx';
 import { topicsOf } from '#web/details/lens.ts';
@@ -17,6 +17,7 @@ type DetailsProps = {
   readonly route: Route;
   readonly conditions: Conditions | undefined;
   readonly problem: Error | null;
+  readonly onRetry: () => void;
   readonly focus: Focus;
   readonly reading: Reading;
   readonly className: string;
@@ -27,6 +28,7 @@ export const Details = ({
   route,
   conditions,
   problem,
+  onRetry,
   focus,
   reading,
   className,
@@ -55,6 +57,7 @@ export const Details = ({
       {conditions === undefined ? null : (
         <Warnings conditions={conditions} place={focus.place} onPlace={focus.togglePlace} />
       )}
+      <PlannedStop route={route} />
       <Climbs route={route} focus={focus} />
       <Composition
         lens="surface"
@@ -69,8 +72,17 @@ export const Details = ({
         </Composition>
       )}
       {conditions === undefined ? (
-        <div className="card mt-3 grid place-items-center py-10 text-primary">
-          {problem === null ? <Spinner /> : <Problem>{problem.message}</Problem>}
+        <div className="card mt-3 grid min-h-32 place-items-center p-5 text-primary">
+          {problem === null ? (
+            <Spinner />
+          ) : (
+            <div className="w-full space-y-3">
+              <Problem>{problem.message}</Problem>
+              <Button tone="quiet" onClick={onRetry}>
+                Try again
+              </Button>
+            </div>
+          )}
         </div>
       ) : (
         <>

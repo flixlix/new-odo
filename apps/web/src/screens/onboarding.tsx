@@ -13,6 +13,7 @@ import { formatDuration } from '#web/lib/format.ts';
 import { AVOIDANCES, BIKES, LEVELS, PRIORITIES } from '#web/lib/options.ts';
 import { riderQuery } from '#web/lib/queries.ts';
 import { averageSpeedOf } from '#web/lib/speed.ts';
+import { useTitle } from '#web/lib/use-title.ts';
 
 import { PlacePicker } from './place-picker.tsx';
 import { SpeedSlider } from './speed.tsx';
@@ -46,24 +47,15 @@ const named = <Value extends string>(
 
 const Summary = ({ answers, change }: StepProps): JSX.Element => {
   const rows: readonly (readonly [string, string])[] = [
-    ['You ride', named(LEVELS, [answers.level])],
-    ['On', named(BIKES, [answers.bike])],
+    ['Rider type', named(LEVELS, [answers.level])],
+    ['Bike', named(BIKES, [answers.bike])],
     ['Looking for', named(PRIORITIES, answers.priorities)],
-    ['Usually for', formatDuration(answers.usualMinutes * 60)],
-    ['Averaging', `${averageSpeedOf(answers)} km/h`],
+    ['A usual ride', formatDuration(answers.usualMinutes * 60)],
+    ['Average speed', `${averageSpeedOf(answers)} km/h`],
     ['Avoiding', named(AVOIDANCES, answers.avoid)],
   ];
   return (
     <>
-      <dl className="card mb-8 divide-y divide-line px-5">
-        {rows.map(([label, value]) => (
-          <div key={label} className="flex justify-between gap-6 py-3">
-            <dt className="shrink-0 text-muted">{label}</dt>
-            <dd className="numbers text-right font-bold">{value}</dd>
-          </div>
-        ))}
-      </dl>
-      <h2 className="mb-3 text-lg font-bold">Where do you usually start?</h2>
       <PlacePicker
         place={answers.home}
         hereLabel="Home"
@@ -71,6 +63,15 @@ const Summary = ({ answers, change }: StepProps): JSX.Element => {
           change({ home });
         }}
       />
+      <h2 className="mt-8 mb-3 text-lg font-bold">This is you</h2>
+      <dl className="card divide-y divide-line px-5">
+        {rows.map(([label, value]) => (
+          <div key={label} className="flex justify-between gap-6 py-3">
+            <dt className="shrink-0 text-muted">{label}</dt>
+            <dd className="numbers text-right font-bold">{value}</dd>
+          </div>
+        ))}
+      </dl>
     </>
   );
 };
@@ -169,8 +170,8 @@ const STEPS: readonly Step[] = [
   },
   {
     body: ({ answers, change }) => <Summary answers={answers} change={change} />,
-    text: 'You can change all of it later in your profile.',
-    title: 'This is you',
+    text: 'odo plans loops from your door. You can change all of this later.',
+    title: 'Where do you usually start?',
   },
 ];
 
@@ -187,6 +188,7 @@ export const Onboarding = (): JSX.Element => {
       await navigate({ to: '/' });
     },
   });
+  useTitle('Welcome');
   const step = STEPS[index];
   const last = index === STEPS.length - 1;
   const go = (next: number): void => {
@@ -198,20 +200,19 @@ export const Onboarding = (): JSX.Element => {
     <main className="mx-auto flex min-h-dvh max-w-md flex-col px-6 pt-[calc(1rem+env(safe-area-inset-top,0px))] md:min-h-0 md:pt-[max(1rem,(100dvh-39.375rem)*0.35)] pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))]">
       <MapBackdrop />
       <div className="flex h-11 items-center gap-3">
-        {index === 0 ? null : (
-          <button
-            type="button"
-            aria-label="Back"
-            className="press -ml-3 grid size-11 place-items-center rounded-full"
-            onClick={() => {
-              go(index - 1);
-            }}
-          >
-            <ChevronLeft className="size-7" aria-hidden />
-          </button>
-        )}
+        {/* There from the start, unseen, and as wide as the gap at the other end, so that the bar stays put. */}
+        <button
+          type="button"
+          aria-label="Back"
+          className={`press -ml-3 grid size-11 place-items-center rounded-full ${index === 0 ? 'invisible' : ''}`}
+          onClick={() => {
+            go(index - 1);
+          }}
+        >
+          <ChevronLeft className="size-7" aria-hidden />
+        </button>
         <progress className="sr-only" value={index + 1} max={STEPS.length} aria-label="Progress" />
-        <div className="flex flex-1 gap-1.5" aria-hidden>
+        <div className="mr-11 flex flex-1 gap-1.5" aria-hidden>
           {STEPS.map(({ title }, position) => (
             <span
               key={title}

@@ -7,13 +7,21 @@ import { formatClock, formatHour } from '#web/lib/format.ts';
 import { Part } from './part.tsx';
 import { SkyIcon } from './sky-icon.tsx';
 
-const Tile = ({ tile }: { readonly tile: WeatherTile }): JSX.Element => {
+/** Percent from which the chance of rain gets a line of its own, for all hours or for none. */
+const WORTH_KNOWING = 30;
+
+const Tile = ({ tile, rainy }: { readonly tile: WeatherTile; readonly rainy: boolean }): JSX.Element => {
   const frame = 'flex w-15 shrink-0 grow snap-start flex-col items-center justify-between gap-2';
   if (tile.type === 'hour') {
     return (
       <li className={frame}>
         <SkyIcon sky={tile.sky} night={tile.night} />
         <span className="numbers text-[1.0625rem] font-bold">{Math.round(tile.temperature)}°</span>
+        {rainy ? (
+          <span className="numbers text-[0.8125rem] font-bold text-[#2f6ea5]">
+            {Math.round(tile.rainChance)}%<span className="sr-only"> chance of rain</span>
+          </span>
+        ) : null}
         <span className="numbers text-[0.8125rem] text-muted">{formatHour(tile.time)}</span>
       </li>
     );
@@ -28,6 +36,8 @@ const Tile = ({ tile }: { readonly tile: WeatherTile }): JSX.Element => {
   );
 };
 
+const isRainy = (tile: WeatherTile): boolean => tile.type === 'hour' && tile.rainChance >= WORTH_KNOWING;
+
 export const Weather = ({ conditions }: { readonly conditions: Conditions }): JSX.Element => (
   <Part
     title="Weather"
@@ -39,7 +49,11 @@ export const Weather = ({ conditions }: { readonly conditions: Conditions }): JS
     {conditions.forecast === null ? null : (
       <ul className="strip">
         {conditions.forecast.tiles.map((tile) => (
-          <Tile key={`${tile.type}-${tile.time}`} tile={tile} />
+          <Tile
+            key={`${tile.type}-${tile.time}`}
+            tile={tile}
+            rainy={conditions.forecast?.tiles.some(isRainy) === true}
+          />
         ))}
       </ul>
     )}

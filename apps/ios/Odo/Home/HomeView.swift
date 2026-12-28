@@ -65,12 +65,12 @@ struct HomeView: View {
         .onChange(of: odo.profiles) {
             if !odo.profiles.contains(where: { $0.id == visible }) { visible = odo.profiles.first?.id }
         }
-        .task(id: Wanted(profile: visible, start: odo.start, profiles: odo.profiles)) { await suggest() }
+        .task(id: Wanted(profile: visible, round: odo.round, profiles: odo.profiles)) { await suggest() }
     }
 
     private struct Wanted: Equatable {
         var profile: String?
-        var start: Place?
+        var round: Int
         var profiles: [RouteProfile]
     }
 
@@ -117,7 +117,7 @@ struct HomeView: View {
             } label: {
                 HStack(spacing: 8) {
                     Image(systemName: "mappin.and.ellipse").foregroundStyle(Palette.primary)
-                    Text(odo.start?.label ?? "Choose where you start").font(.odo(17, bold: true)).lineLimit(1)
+                    Text(odo.start?.name ?? "Choose where you start").font(.odo(17, bold: true)).lineLimit(1)
                     Image(systemName: "chevron.down").font(.system(size: 12, weight: .bold)).foregroundStyle(Palette.textMuted)
                 }
                 .foregroundStyle(Palette.text)

@@ -45,7 +45,13 @@ import {
 } from './index.ts';
 import { START, worldEngine } from './world.fixture.ts';
 
-const rider: RiderModel = { bike: 'gravel', calibration: UNCALIBRATED, level: 'intermediate', pace: 1 };
+const rider: RiderModel = {
+  bike: 'gravel',
+  calibration: UNCALIBRATED,
+  level: 'intermediate',
+  pace: 1,
+  usualMinutes: 120,
+};
 const wishes: RideWishes = {
   bike: null,
   direction: 'any',
@@ -390,6 +396,12 @@ describe('effort', () => {
     expect(difficultyFor({ ...rider, level: 'expert' }, 60_000, 900, 0)).toBe('moderate');
     expect(difficultyFor({ ...rider, level: 'beginner' }, 60_000, 900, 0)).toBe('extreme');
   });
+
+  it('never calls an ordinary ride demanding', () => {
+    const beginner: RiderModel = { ...rider, level: 'beginner' };
+
+    expect(difficultyFor(beginner, distanceForDuration(beginner, 120, 5), 100, 0)).toBe('moderate');
+  });
 });
 
 describe('conditions', () => {
@@ -450,6 +462,14 @@ describe('conditions', () => {
     expect(wet).toStrictEqual(['water', 'food', 'rain_jacket', 'warm_layer']);
   });
 
+  it('says that rain is likely, also where hardly any will fall', () => {
+    const stations = [stationWith({ cloudCover: 100, code: 3, rain: 0.1, rainChance: 95 })];
+    const warnings = warningsFor({ hazards: [], moving, shade: 0, stations, terrain: [] });
+
+    expect(warnings.map((warning) => warning.title)).toStrictEqual(['Rain is likely']);
+    expect(buildForecast(track, stations, moving)?.weatherText).toContain('some rain');
+  });
+
   it('warns about sun, cobblestones and reported hazards, in riding order', () => {
     const warnings = warningsFor({
       hazards: [{ kind: 'construction', from: 3000, to: 6000, note: '' }],
@@ -469,6 +489,7 @@ describe('average speed', () => {
     bike: 'gravel',
     calibration: UNCALIBRATED,
     level: 'intermediate',
+    usualMinutes: 120,
   } as const;
   const ride: TerrainSpan[] = [{ from: 0, kind: 'asphalt', to: 50_000 }];
 
@@ -532,9 +553,24 @@ describe('profiles', () => {
   }));
 
   it('opens with the profile that fits the moment', () => {
-    expect(orderForMoment(profiles, 6, 9)[0]?.name).toBe('Most elevation');
-    expect(orderForMoment(profiles, 3, 13)[0]?.name).toBe('Go for a swim');
-    expect(orderForMoment(profiles, 3, 18)[0]?.name).toBe('Chill Ride');
+    expect(orderForMoment(profiles, new Date(2026, 6, 4, 9))[0]?.name).toBe('Most elevation');
+    expect(orderForMoment(profiles, new Date(2026, 6, 1, 13))[0]?.name).toBe('Go for a swim');
+    expect(orderForMoment(profiles, new Date(2026, 6, 1, 18))[0]?.name).toBe('Chill Ride');
+  });
+
+  it('does not send anyone swimming in December', () => {
+    expect(orderForMoment(profiles, new Date(2026, 11, 28, 13))[0]?.name).toBe('Chill Ride');
+  });
+
+  it('listens to what makes a ride a good one', () => {
+    const wishful = defaultProfiles({
+      ...answers,
+      avoid: ['climbs'],
+      priorities: ['cafes', 'viewpoints'],
+    });
+
+    expect(wishful.map((input) => input.wishes.stop)).toStrictEqual(['cafe', 'swim', 'none', 'viewpoint']);
+    expect(wishful.at(-1)?.moment).toBeNull();
   });
 });
 

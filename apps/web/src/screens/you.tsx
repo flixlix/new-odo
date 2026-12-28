@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { UseMutationResult } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { ChevronRight, CircleCheck, LogOut, Plus } from 'lucide-react';
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { JSX } from 'react';
 
 import { Button, Chips, Field, Problem, Slider, TextButton } from '#web/components/controls.tsx';
@@ -23,11 +23,51 @@ const useUpdateRider = (): UseMutationResult<Rider, Error, RiderUpdate> => {
   const client = useQueryClient();
   return useMutation({
     mutationFn: async (update) => request('PATCH', '/rider', Rider, update),
+    // One after the other, so that the last change is also the one that stays.
+    scope: { id: 'rider' },
     onSuccess: async (rider) => {
       client.setQueryData(riderQuery.queryKey, rider);
       await client.invalidateQueries({ queryKey: ['suggestion'] });
     },
   });
+};
+
+/** Milliseconds without another change after which the settings are saved. */
+const PAUSE = 500;
+
+type Change = { [Key in keyof RiderUpdate]?: Exclude<RiderUpdate[Key], undefined> };
+
+type Settings = {
+  readonly draft: Rider;
+  readonly error: Error | null;
+  readonly change: (update: Change) => void;
+};
+
+/** Shows a change at once and saves it after a pause, as every one of them can lead to other rides. */
+const useSettings = (rider: Rider): Settings => {
+  const [draft, setDraft] = useState(rider);
+  const { mutate, error } = useUpdateRider();
+  const unsaved = useRef<Change | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const save = useCallback((): void => {
+    clearTimeout(timer.current);
+    if (unsaved.current !== null) {
+      mutate(unsaved.current);
+      unsaved.current = null;
+    }
+  }, [mutate]);
+  // Whoever goes back to the map right away still expects the change to count.
+  useEffect(() => save, [save]);
+  return {
+    change: (update) => {
+      setDraft((before) => ({ ...before, ...update }));
+      unsaved.current = { ...unsaved.current, ...update };
+      clearTimeout(timer.current);
+      timer.current = setTimeout(save, PAUSE);
+    },
+    draft,
+    error,
+  };
 };
 
 const Saved = (): JSX.Element => {
@@ -129,10 +169,8 @@ const Profiles = (): JSX.Element => {
   );
 };
 
-const RiderSettings = ({ rider }: { readonly rider: Rider }): JSX.Element => {
-  const update = useUpdateRider();
-  const [minutes, setMinutes] = useState(rider.usualMinutes);
-  const [averageSpeed, setAverageSpeed] = useState(rider.averageSpeed);
+const RiderSettings = ({ rider: stored }: { readonly rider: Rider }): JSX.Element => {
+  const { draft: rider, change, error } = useSettings(stored);
   return (
     <div className="space-y-7">
       <div>
@@ -141,7 +179,7 @@ const RiderSettings = ({ rider }: { readonly rider: Rider }): JSX.Element => {
           place={rider.home}
           hereLabel="Home"
           onPick={(home) => {
-            update.mutate({ home });
+            change({ home });
           }}
         />
       </div>
@@ -151,7 +189,7 @@ const RiderSettings = ({ rider }: { readonly rider: Rider }): JSX.Element => {
         options={LEVELS}
         values={[rider.level]}
         onChange={([level]) => {
-          update.mutate({ level: level ?? rider.level });
+          change({ level: level ?? rider.level });
         }}
       />
       <Chips
@@ -160,7 +198,7 @@ const RiderSettings = ({ rider }: { readonly rider: Rider }): JSX.Element => {
         options={BIKES}
         values={[rider.bike]}
         onChange={([bike]) => {
-          update.mutate({ bike: bike ?? rider.bike });
+          change({ bike: bike ?? rider.bike });
         }}
       />
       <Chips
@@ -170,7 +208,7 @@ const RiderSettings = ({ rider }: { readonly rider: Rider }): JSX.Element => {
         options={PRIORITIES}
         values={rider.priorities}
         onChange={(priorities) => {
-          update.mutate({ priorities });
+          change({ priorities });
         }}
       />
       <Chips
@@ -180,29 +218,27 @@ const RiderSettings = ({ rider }: { readonly rider: Rider }): JSX.Element => {
         options={AVOIDANCES}
         values={rider.avoid}
         onChange={(avoid) => {
-          update.mutate({ avoid });
+          change({ avoid });
         }}
       />
       <Slider
         label="A usual ride"
-        shown={formatDuration(minutes * 60)}
+        shown={formatDuration(rider.usualMinutes * 60)}
         min={30}
         max={360}
         step={15}
-        value={minutes}
+        value={rider.usualMinutes}
         onChange={(usualMinutes) => {
-          setMinutes(usualMinutes);
-          update.mutate({ usualMinutes });
+          change({ usualMinutes });
         }}
       />
       <SpeedSlider
-        rider={{ ...rider, averageSpeed }}
-        onChange={(speed) => {
-          setAverageSpeed(speed);
-          update.mutate({ averageSpeed: speed });
+        rider={rider}
+        onChange={(averageSpeed) => {
+          change({ averageSpeed });
         }}
       />
-      {update.error === null ? null : <Problem>{update.error.message}</Problem>}
+      {error === null ? null : <Problem>{error.message}</Problem>}
     </div>
   );
 };
@@ -282,7 +318,7 @@ const learned = ({ calibration }: Rider): string => {
   const pace =
     Math.abs(faster) < 2
       ? 'about as fast as expected'
-      : `${Math.abs(faster)} % ${faster > 0 ? 'faster' : 'slower'} than expected`;
+      : `${Math.abs(faster)}% ${faster > 0 ? 'faster' : 'slower'} than expected`;
   return `From ${calibration.rides} ${calibration.rides === 1 ? 'ride' : 'rides'}: you are ${pace}.`;
 };
 

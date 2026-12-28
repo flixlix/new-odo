@@ -12,7 +12,7 @@ struct OnboardingView: View {
             case .priorities: "What makes a ride a good one?"
             case .time: "How long are you usually out?"
             case .avoid: "What do you rather avoid?"
-            case .summary: "This is you"
+            case .summary: "Where do you usually start?"
             }
         }
 
@@ -23,7 +23,7 @@ struct OnboardingView: View {
             case .priorities: "Choose as many as you like."
             case .time: "Time in the saddle, without the coffee."
             case .avoid: "Choose as many as you like, or none."
-            case .summary: "You can change all of it later in your profile."
+            case .summary: "odo plans loops from your door. You can change all of this later."
             }
         }
     }
@@ -74,19 +74,22 @@ struct OnboardingView: View {
 
     private var progress: some View {
         HStack(spacing: 6) {
-            if step != .level {
-                Button("Back", systemImage: "chevron.left") {
-                    step = Step(rawValue: step.rawValue - 1) ?? .level
-                }
-                .labelStyle(.iconOnly)
-                .font(.system(size: 20, weight: .semibold))
-                .foregroundStyle(Palette.text)
-                .frame(width: 44, height: 44, alignment: .leading)
-                .contentShape(.rect)
+            // There from the start, unseen, and as wide as the gap at the other end, so that the bar stays put.
+            Button("Back", systemImage: "chevron.left") {
+                step = Step(rawValue: step.rawValue - 1) ?? .level
             }
+            .labelStyle(.iconOnly)
+            .font(.system(size: 20, weight: .semibold))
+            .foregroundStyle(Palette.text)
+            .frame(width: 44, height: 44, alignment: .leading)
+            .contentShape(.rect)
+            .opacity(step == .level ? 0 : 1)
+            .disabled(step == .level)
+            .accessibilityHidden(step == .level)
             ForEach(Step.allCases, id: \.self) { each in
                 Capsule().fill(each.rawValue <= step.rawValue ? Palette.primary : Color(hex: "#D5DCD6")).frame(height: 5)
             }
+            Color.clear.frame(width: 38, height: 5)
         }
         .frame(height: 44)
         .accessibilityElement(children: .contain)
@@ -115,23 +118,25 @@ struct OnboardingView: View {
 
     private var summary: some View {
         VStack(spacing: 20) {
-            VStack(spacing: 0) {
-                row("You ride", answers.level.label)
-                row("On", answers.bike.label)
-                row("Looking for", list(answers.priorities.map(\.label)))
-                row("Usually for", Format.duration(Double(answers.usualMinutes) * 60))
-                row("Averaging", Format.speed(answers.averageSpeed ?? Pace.expected(level: answers.level, bike: answers.bike)))
-                row("Avoiding", list(answers.avoid.map(\.label)), last: true)
-            }
-            .padding(.horizontal, 20)
-            .card()
-            Text("Where do you usually start?")
-                .font(.odo(19, bold: true))
-                .frame(maxWidth: .infinity, alignment: .leading)
             PlacePicker(place: answers.home, hereLabel: "Home", showing: $placesShowing) {
                 answers.home = $0
                 problem = nil
             }
+            Text("This is you")
+                .font(.odo(19, bold: true))
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityAddTraits(.isHeader)
+                .padding(.top, 12)
+            VStack(spacing: 0) {
+                row("Rider type", answers.level.label)
+                row("Bike", answers.bike.label)
+                row("Looking for", list(answers.priorities.map(\.label)))
+                row("A usual ride", Format.duration(Double(answers.usualMinutes) * 60))
+                row("Average speed", Format.speed(answers.averageSpeed ?? Pace.expected(level: answers.level, bike: answers.bike)))
+                row("Avoiding", list(answers.avoid.map(\.label)), last: true)
+            }
+            .padding(.horizontal, 20)
+            .card()
         }
     }
 

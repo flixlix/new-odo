@@ -14,6 +14,8 @@ final class RideTracker {
     /// Metres per second.
     private(set) var speed = 0.0
     private(set) var guidance: Guidance?
+    /// Whether the rider has been on the route yet. Before that they cannot have left it.
+    private(set) var joined = false
     var muted = false {
         didSet { if muted { voice.stopSpeaking(at: .immediate) } }
     }
@@ -56,6 +58,7 @@ final class RideTracker {
         route = next
         announcer = TurnAnnouncer()
         guidance = position.map { Guidance(route: next, position: $0, previous: 0) }
+        joined = guidance?.offRoute == false
     }
 
     private func move(to location: CLLocation) {
@@ -65,6 +68,7 @@ final class RideTracker {
         if guidance.offRoute, self.guidance?.offRoute == false { say("You left the route.") }
         self.position = position
         self.guidance = guidance
+        if !guidance.offRoute { joined = true }
         speed = max(0, location.speed)
         signal = .found
         if let words = announcer.announcement(for: guidance, speed: speed) { say(words) }

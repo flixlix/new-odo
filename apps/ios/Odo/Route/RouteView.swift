@@ -13,19 +13,27 @@ struct RouteView: View {
             if let route = odo.routes[id] {
                 LoadedRouteView(route: route, path: $path)
             } else if let problem {
-                Problem(message: problem).padding(32)
+                VStack(spacing: 16) {
+                    Problem(message: problem)
+                    WideButton("Try again", tone: .quiet, action: load)
+                }
+                .padding(32)
             } else {
                 ProgressView()
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Palette.background)
-        .task {
-            do {
-                try await odo.open(route: id)
-            } catch {
-                problem = error.localizedDescription
-            }
+        .task(load)
+    }
+
+    private func load() async {
+        do {
+            try await odo.open(route: id)
+        } catch is CancellationError {
+            return
+        } catch {
+            problem = error.localizedDescription
         }
     }
 }
@@ -76,7 +84,7 @@ private struct LoadedRouteView: View {
                 mapHeight: tab == .preview ? nil : size.height < 620 ? 170 : size.height < 700 ? 216 : 252
             )
             switch tab {
-            case .details: DetailsView(route: route, topics: topics, conditions: conditions)
+            case .details: DetailsView(route: route, topics: topics, conditions: conditions, onRetry: loadConditions)
             case .preview: PreviewView(route: route, conditions: conditions.value, ride: ride, width: size.width)
             }
         }

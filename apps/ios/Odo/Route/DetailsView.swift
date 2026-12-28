@@ -7,6 +7,7 @@ struct DetailsView: View {
     let route: Route
     let topics: [Lens: Topic]
     let conditions: Loadable<Conditions>
+    let onRetry: () async -> Void
     @State private var reached: Set<Lens> = []
 
     var body: some View {
@@ -14,12 +15,19 @@ struct DetailsView: View {
             VStack(alignment: .leading, spacing: 12) {
                 stats
                 if let warnings = conditions.value?.warnings, !warnings.isEmpty { WarningList(warnings: warnings) }
+                PlannedStop(route: route)
                 climbs.reading(.climbs, $reached)
                 composition(.surface, route.texts.terrain).reading(.surface, $reached)
                 composition(.roads, route.texts.roads).reading(.roads, $reached)
                 switch conditions {
                 case .loading: ProgressView().frame(maxWidth: .infinity).padding(.vertical, 40).card()
-                case .failed(let message): Problem(message: message).padding(20).card()
+                case .failed(let message):
+                    VStack(spacing: 14) {
+                        Problem(message: message)
+                        WideButton("Try again", tone: .quiet, action: onRetry)
+                    }
+                    .padding(20)
+                    .card()
                 case .loaded(let conditions):
                     if let forecast = conditions.forecast {
                         composition(.wind, forecast.windText, hours: forecast.wind).reading(.wind, $reached)

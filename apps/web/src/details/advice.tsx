@@ -1,12 +1,14 @@
-import type { Conditions, PrepareItem, Warning } from '@odo/contract';
+import type { Conditions, PrepareItem, Route, Stop, Warning } from '@odo/contract';
 import { colors } from '@odo/map-style';
 import {
   Car,
+  Coffee,
   Construction,
   GlassWater,
   Grid3x3,
   Lightbulb,
   Moon,
+  Mountain,
   OctagonAlert,
   OctagonX,
   Shirt,
@@ -15,13 +17,15 @@ import {
   Umbrella,
   UmbrellaOff,
   Utensils,
+  Waves,
   Wind,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { JSX } from 'react';
 
 import type { Stretch } from '#web/lib/along.ts';
-import { formatRange } from '#web/lib/format.ts';
+import { formatMark, formatRange } from '#web/lib/format.ts';
+import { STOP_NAME } from '#web/lib/options.ts';
 
 import { Part } from './part.tsx';
 
@@ -66,6 +70,51 @@ const WARNING_LOOK: Readonly<Record<Warning['kind'], readonly [LucideIcon, strin
   sun: [Sun, colors.warningSun, '#fff'],
   traffic: [Car, colors.warningNeutral, '#fff'],
   wind: [Wind, colors.warningWind, '#fff'],
+};
+
+type RealStop = Exclude<Stop, 'none'>;
+
+const STOP_ICON: Readonly<Record<RealStop, LucideIcon>> = {
+  cafe: Coffee,
+  swim: Waves,
+  viewpoint: Mountain,
+  water: GlassWater,
+};
+
+const STOP_WORDS: Readonly<Record<RealStop, readonly [string, string]>> = {
+  cafe: ['No café on this one', 'odo found none that fits this loop. Another ride may have one.'],
+  swim: [
+    'No swimming spot on this one',
+    'odo found no place to swim that fits this loop. Another ride may have one.',
+  ],
+  viewpoint: ['No viewpoint on this one', 'odo found none that fits this loop. Another ride may have one.'],
+  water: ['No drinking water on the way', 'odo found none that fits this loop. Fill your bottles at home.'],
+};
+
+/** Where the break is that the rider asked for, or that there is none. */
+export const PlannedStop = ({ route }: { readonly route: Route }): JSX.Element | null => {
+  const { stop: wish } = route.wishes;
+  const [stop] = route.stops;
+  const kind = stop?.kind ?? (wish === 'none' ? null : wish);
+  if (kind === null) {
+    return null;
+  }
+  const Icon = STOP_ICON[kind];
+  const [title, text] =
+    stop === undefined ? STOP_WORDS[kind] : [stop.label, `${STOP_NAME[kind]} after ${formatMark(stop.at)}`];
+  return (
+    <section className="card mt-3 flex items-start gap-3.5 px-5 py-4.5">
+      <span
+        className={`grid size-9 shrink-0 place-items-center rounded-full ${stop === undefined ? 'bg-recess text-muted' : 'bg-tint text-deep'}`}
+      >
+        <Icon className="size-5" aria-hidden />
+      </span>
+      <div className="min-w-0 flex-1">
+        <h2 className="font-bold">{title}</h2>
+        <p className="text-[0.9375rem] text-pretty text-muted">{text}</p>
+      </div>
+    </section>
+  );
 };
 
 /** Warnings that say the same, and every place they are about. */

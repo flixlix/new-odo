@@ -225,6 +225,8 @@ private struct Readout: View {
             Text(Format.mark(climb.to - climb.from)).font(.numbers(14))
             Text(String(format: "%.1f%% average", climb.averageGrade)).font(.numbers(14))
             Text("\(Int(climb.maxGrade.rounded()))% at most").font(.numbers(14))
+        } else if focus.lens == .climbs, route.climbs.isEmpty {
+            Text("No climbs on this one").foregroundStyle(Palette.textMuted)
         } else {
             ForEach(key, id: \.self) { kind in
                 HStack(spacing: 6) {

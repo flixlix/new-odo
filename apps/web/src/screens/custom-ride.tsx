@@ -8,7 +8,7 @@ import { Searching } from '#web/components/searching.tsx';
 import { WhenField } from '#web/components/when.tsx';
 import { toOffsetTime } from '#web/lib/format.ts';
 import { useGenerate } from '#web/lib/queries.ts';
-import { toLocalTime } from '#web/lib/when.ts';
+import { startingFrom, toLocalTime } from '#web/lib/when.ts';
 
 import { PlacePicker } from './place-picker.tsx';
 import { WishesForm } from './wishes.tsx';
@@ -35,7 +35,7 @@ export const CustomRide = ({ rider, start, route }: CustomRideProps): JSX.Elemen
   const [wishes, setWishes] = useState(() => route?.wishes ?? usualWishes(rider));
   const [from, setFrom] = useState(start);
   const [startTime, setStartTime] = useState(() =>
-    toLocalTime(route === undefined ? new Date() : new Date(route.startTime)),
+    toLocalTime(new Date(route === undefined ? Date.now() : startingFrom(route.startTime))),
   );
   const generate = useGenerate();
   const navigate = useNavigate();

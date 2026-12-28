@@ -5,8 +5,11 @@ struct YouView: View {
     @Environment(OdoModel.self) private var odo
     @Binding var path: [Screen]
     @State private var saved: Loadable<[RouteSummary]> = .loading
-    @State private var minutes = 120
-    @State private var speed: Double?
+    /// The settings as the rider sees them, which are ahead of the saved ones for a moment.
+    @State private var draft: Rider?
+    @State private var unsaved = RiderUpdate()
+    @State private var pause: Task<Void, Never>?
+    @State private var saving: Task<Void, Never>?
     @State private var problem: String?
     @State private var leaving = false
     @State private var placesShowing: Int?
@@ -16,7 +19,7 @@ struct YouView: View {
     var body: some View {
         ScrollViewReader { page in
             ScrollView {
-                if let rider = odo.rider {
+                if let rider = draft ?? odo.rider {
                     VStack(alignment: .leading, spacing: 36) {
                         // A part of the page, because the fade at its top would hide the large title of the bar.
                         VStack(alignment: .leading, spacing: 10) {
@@ -48,10 +51,10 @@ struct YouView: View {
         .navigationTitle(greeted ? greeting : "")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
-            minutes = odo.rider?.usualMinutes ?? minutes
-            speed = odo.rider?.averageSpeed
             Task { await load() }
         }
+        // Whoever goes back to the map right away still expects the change to count.
+        .onDisappear(perform: save)
         .sheet(isPresented: $leaving) { DeleteAccountView().presentationDetents([.medium]) }
     }
 
@@ -182,13 +185,27 @@ struct YouView: View {
 
     // MARK: Settings
 
-    /// Saves every change right away, the way iOS settings do.
-    private func change<Value>(_ value: Value, _ update: @escaping (Value) -> RiderUpdate) -> Binding<Value> {
-        Binding(get: { value }, set: { send(update($0)) })
+    /// Shows a change at once and saves it after a pause, as every one of them can lead to other rides.
+    private func change(_ edit: (inout Rider, inout RiderUpdate) -> Void) {
+        guard var rider = draft ?? odo.rider else { return }
+        edit(&rider, &unsaved)
+        draft = rider
+        pause?.cancel()
+        pause = Task {
+            try? await Task.sleep(for: .milliseconds(500))
+            if !Task.isCancelled { save() }
+        }
     }
 
-    private func send(_ update: RiderUpdate) {
-        Task {
+    private func save() {
+        pause?.cancel()
+        let update = unsaved
+        guard update != RiderUpdate() else { return }
+        unsaved = RiderUpdate()
+        let before = saving
+        saving = Task {
+            // One after the other, so that the last change is also the one that stays.
+            await before?.value
             do {
                 try await odo.update(update)
                 problem = nil
@@ -202,24 +219,38 @@ struct YouView: View {
         VStack(spacing: 26) {
             VStack(spacing: 12) {
                 FieldLabel(text: "Usual start")
-                PlacePicker(place: rider.home, hereLabel: "Home", showing: $placesShowing) {
-                    send(RiderUpdate(home: $0))
+                PlacePicker(place: rider.home, hereLabel: "Home", showing: $placesShowing) { place in
+                    change { ($0.home, $1.home) = (place, place) }
                 }
             }
-            Choices("Rider type", options: Options.levels, selection: change(rider.level) { RiderUpdate(level: $0) })
-            Choices("Bike", options: Options.bikes, selection: change(rider.bike) { RiderUpdate(bike: $0) })
-            Choices(
-                "Looking for", options: Options.priorities, selection: change(rider.priorities) { RiderUpdate(priorities: $0) }
-            )
-            Choices("Avoiding", options: Options.avoidances, selection: change(rider.avoid) { RiderUpdate(avoid: $0) })
+            Choices("Rider type", options: Options.levels, selection: Binding { rider.level } set: { level in
+                change { ($0.level, $1.level) = (level, level) }
+            })
+            Choices("Bike", options: Options.bikes, selection: Binding { rider.bike } set: { bike in
+                change { ($0.bike, $1.bike) = (bike, bike) }
+            })
+            Choices("Looking for", options: Options.priorities, selection: Binding { rider.priorities } set: { priorities in
+                change { ($0.priorities, $1.priorities) = (priorities, priorities) }
+            })
+            Choices("Avoiding", options: Options.avoidances, selection: Binding { rider.avoid } set: { avoid in
+                change { ($0.avoid, $1.avoid) = (avoid, avoid) }
+            })
             ValueSlider(
                 title: "A usual ride",
-                shown: Format.duration(Double(minutes) * 60),
+                shown: Format.duration(Double(rider.usualMinutes) * 60),
                 range: 30...360,
                 step: 15,
-                value: $minutes.asDouble
-            ) { send(RiderUpdate(usualMinutes: minutes)) }
-            SpeedSlider(speed: $speed, level: rider.level, bike: rider.bike) { send(RiderUpdate(averageSpeed: speed)) }
+                value: Binding { Double(rider.usualMinutes) } set: { minutes in
+                    change { ($0.usualMinutes, $1.usualMinutes) = (Int(minutes), Int(minutes)) }
+                }
+            )
+            SpeedSlider(
+                speed: Binding { rider.averageSpeed } set: { speed in
+                    change { ($0.averageSpeed, $1.averageSpeed) = (speed, speed) }
+                },
+                level: rider.level,
+                bike: rider.bike
+            )
             Problem(message: problem)
         }
     }

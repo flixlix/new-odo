@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { atClock, onDay, timesOn, toLocalTime } from './when.ts';
+import { atClock, onDay, startingFrom, timesOn, toLocalTime } from './when.ts';
 
 const NOW = '2026-05-09T15:05';
 
@@ -24,5 +24,14 @@ describe('when a ride starts', () => {
   it('writes and changes times on the rider’s clock', () => {
     expect(toLocalTime(new Date(2026, 4, 9, 7, 5))).toBe('2026-05-09T07:05');
     expect(atClock(NOW, '18:45')).toBe('2026-05-09T18:45');
+  });
+
+  it('starts now when the planned time is long gone', () => {
+    const now = new Date('2026-05-09T15:05:00Z');
+
+
+    expect(new Date(startingFrom('2026-05-08T15:05:00Z', now))).toStrictEqual(now);
+    expect(startingFrom('2026-05-09T14:50:00Z', now)).toBe('2026-05-09T14:50:00Z');
+    expect(startingFrom('2026-05-10T09:00:00Z', now)).toBe('2026-05-10T09:00:00Z');
   });
 });

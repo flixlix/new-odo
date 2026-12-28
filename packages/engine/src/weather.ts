@@ -231,6 +231,9 @@ const BADNESS: readonly Sky[] = [
   'thunderstorm',
 ];
 
+/** Percent from which rain is worth a word, even where the hour itself is only called cloudy. */
+export const LIKELY_RAIN = 60;
+
 const describeWeather = (tiles: readonly WeatherTile[]): string => {
   const hours = tiles.filter((tile) => tile.type === 'hour');
   if (hours.length === 0) {
@@ -241,7 +244,10 @@ const describeWeather = (tiles: readonly WeatherTile[]): string => {
     (sky, tile) => (BADNESS.indexOf(tile.sky) > BADNESS.indexOf(sky) ? tile.sky : sky),
     'sunny',
   );
-  return `Expect ${temperatureWord(mean)} weather with ${SKY_WORDS[worst]}.`;
+  const dry = BADNESS.indexOf(worst) < BADNESS.indexOf('drizzle');
+  const chance = Math.max(...hours.map((tile) => tile.rainChance));
+  const rain = dry && chance >= LIKELY_RAIN ? ', and probably some rain' : '';
+  return `Expect ${temperatureWord(mean)} weather with ${SKY_WORDS[worst]}${rain}.`;
 };
 
 const third = (at: number, distance: number): string => {

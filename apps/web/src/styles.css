@@ -62,6 +62,17 @@
     font-size: 1rem;
   }
 
+  /* The browser's own cross in the colours of odo. */
+  ::-webkit-search-cancel-button {
+    width: 1.25rem;
+    height: 1.25rem;
+    appearance: none;
+    cursor: pointer;
+    background: var(--color-muted);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M18 6 6 18M6 6l12 12'/%3E%3C/svg%3E")
+      center / contain;
+  }
+
   :focus-visible {
     outline: 2px solid var(--color-primary);
     outline-offset: 2px;

@@ -3,6 +3,7 @@ import { ChevronLeft } from 'lucide-react';
 import type { JSX, ReactNode } from 'react';
 
 import { MapBackdrop } from '#web/components/map-backdrop.tsx';
+import { useTitle } from '#web/lib/use-title.ts';
 
 /** A plain page with a way back, for settings and lists. */
 export const Page = ({
@@ -16,6 +17,7 @@ export const Page = ({
   readonly children: ReactNode;
 }): JSX.Element => {
   const router = useRouter();
+  useTitle(title);
   return (
     <main className={`mx-auto min-h-dvh max-w-xl px-5 pb-16 ${wide ? 'lg:max-w-5xl' : ''}`}>
       <MapBackdrop wide={wide} />

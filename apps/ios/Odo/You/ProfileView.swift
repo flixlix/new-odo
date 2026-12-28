@@ -10,7 +10,10 @@ struct ProfileView: View {
     @State private var problem: String?
     @State private var deleting = false
 
-    private static let swatches = ["#9DCAE8", "#FE7E3D", "#2B9671", "#5F5B6D", "#D9A41B", "#C2577B", "#3E6FB0"]
+    private static let swatches = [
+        ("Sky", "#9DCAE8"), ("Orange", "#FE7E3D"), ("Green", "#2B9671"), ("Slate", "#5F5B6D"), ("Yellow", "#D9A41B"),
+        ("Pink", "#C2577B"), ("Blue", "#3E6FB0"),
+    ]
     private static let days = [(1, "Mon"), (2, "Tue"), (3, "Wed"), (4, "Thu"), (5, "Fri"), (6, "Sat"), (0, "Sun")]
 
     init(profile: RouteProfile?) {
@@ -44,7 +47,9 @@ struct ProfileView: View {
         .navigationTitle(profile?.name ?? "New profile")
         .navigationBarTitleDisplayMode(.inline)
         .confirmationDialog("Delete this profile?", isPresented: $deleting, titleVisibility: .visible) {
-            Button("Delete", role: .destructive) { Task { await delete() } }
+            Button("Delete profile", role: .destructive) { Task { await delete() } }
+        } message: {
+            Text("odo stops suggesting rides for “\(profile?.name ?? "")”. The ones you saved stay with you.")
         }
     }
 
@@ -52,7 +57,7 @@ struct ProfileView: View {
         VStack(spacing: 10) {
             FieldLabel(text: "Colour")
             HStack(spacing: 0) {
-                ForEach(Self.swatches, id: \.self) { swatch in
+                ForEach(Self.swatches, id: \.1) { name, swatch in
                     let on = swatch.caseInsensitiveCompare(draft.color) == .orderedSame
                     Button {
                         draft.color = swatch
@@ -65,7 +70,7 @@ struct ProfileView: View {
                             .frame(maxWidth: .infinity, minHeight: 44)
                     }
                     .buttonStyle(.press)
-                    .accessibilityLabel("Colour \(swatch)")
+                    .accessibilityLabel(name)
                     .accessibilityAddTraits(on ? .isSelected : [])
                 }
             }
@@ -111,6 +116,11 @@ struct ProfileView: View {
                         draft.moment?.fromHour = min(moment.fromHour, Int(hour) - 1)
                     }
                 )
+            } else {
+                Text("On other days it waits behind the ones that fit better.")
+                    .font(.odo(15))
+                    .foregroundStyle(Palette.textMuted)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
     }

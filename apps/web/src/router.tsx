@@ -35,14 +35,31 @@ const requireOnboarded = async (): Promise<void> => {
 // oxlint-disable-next-line promise/prefer-await-to-then, unicorn/prefer-top-level-await
 const View = z.object({ view: z.enum(['details', 'preview']).catch('details').default('details') });
 
-const root = createRootRoute({ errorComponent: Broken, notFoundComponent: Lost });
+const root = createRootRoute({ errorComponent: Broken, notFoundComponent: () => <Lost /> });
 const home = createRoute({
   beforeLoad: requireOnboarded,
   component: Home,
   getParentRoute: () => root,
   path: '/',
 });
-const welcome = createRoute({ component: Welcome, getParentRoute: () => root, path: '/welcome' });
+/** Whoever is signed in already has nothing to do on the first page. */
+const requireStranger = async (): Promise<void> => {
+  // Another page has just found out that nobody is signed in, and sent them here for that.
+  if (queryClient.getQueryState(riderQuery.queryKey)?.status === 'error') {
+    return;
+  }
+  const rider = await queryClient.query({ ...riderQuery, staleTime: 'static' }).catch(() => null);
+  if (rider !== null) {
+    throw redirect({ to: '/' });
+  }
+};
+
+const welcome = createRoute({
+  beforeLoad: requireStranger,
+  component: Welcome,
+  getParentRoute: () => root,
+  path: '/welcome',
+});
 const onboarding = createRoute({
   beforeLoad: signedInRider,
   component: Onboarding,

@@ -6,6 +6,8 @@ export type RiderModel = {
   readonly calibration: Calibration;
   /** How fast the rider is compared to others of their level, 1 being just as fast. */
   readonly pace: number;
+  /** How long the rider is usually out, in minutes. */
+  readonly usualMinutes: number;
 };
 
 export const UNCALIBRATED: Calibration = {
@@ -104,10 +106,10 @@ const ordinarySpeed = (rider: RiderModel): number =>
   1 / (1 / (flatSpeed(rider) * ORDINARY.surface) + climbHours(rider, ORDINARY.ascentPerKm));
 
 /** The average in km/h that odo expects of a rider who has not said how fast they are. */
-export const expectedSpeed = (rider: Pick<Rider, 'level' | 'bike'>): number =>
-  ordinarySpeed({ ...rider, calibration: UNCALIBRATED, pace: 1 });
+export const expectedSpeed = ({ bike, level }: Pick<Rider, 'level' | 'bike'>): number =>
+  ordinarySpeed({ bike, calibration: UNCALIBRATED, level, pace: 1, usualMinutes: 0 });
 
-export type RiderFacts = Pick<Rider, 'averageSpeed' | 'level' | 'bike' | 'calibration'>;
+export type RiderFacts = Pick<Rider, 'averageSpeed' | 'level' | 'bike' | 'calibration' | 'usualMinutes'>;
 
 /** The rider on `bike`, or on their own. Their average is meant for their own, others are faster or slower. */
 export const riderModel = (rider: RiderFacts, bike: Bike | null): RiderModel => ({
@@ -115,6 +117,7 @@ export const riderModel = (rider: RiderFacts, bike: Bike | null): RiderModel => 
   calibration: rider.calibration,
   level: rider.level,
   pace: rider.averageSpeed === null ? 1 : rider.averageSpeed / expectedSpeed(rider),
+  usualMinutes: rider.usualMinutes,
 });
 
 /** The distance in metres this rider covers in a given time, before a route exists. */
@@ -130,6 +133,16 @@ const DIFFICULTIES: readonly (readonly [number, Difficulty])[] = [
   [1.3, 'hard'],
 ];
 
+/** How many usual rides a big day has. */
+const BIG_DAY = 2;
+
+/** Kilometres of effort in a big day. Whoever often rides for long takes more than others of their level. */
+const capacityOf = (rider: RiderModel): number =>
+  Math.max(
+    CAPACITY[rider.level],
+    (BIG_DAY * distanceForDuration(rider, rider.usualMinutes, ORDINARY.ascentPerKm)) / 1000,
+  );
+
 /** The same route can be moderate for one rider and extreme for another. */
 export const difficultyFor = (
   rider: RiderModel,
@@ -139,6 +152,6 @@ export const difficultyFor = (
 ): Difficulty => {
   const effortKm = (distance / 1000) * (1 + unpavedShare * 0.15) + ascent / 28;
   const assistance = rider.bike === 'ebike' ? 1.6 : 1;
-  const load = effortKm / (CAPACITY[rider.level] * rider.calibration.capacity * assistance);
+  const load = effortKm / (capacityOf(rider) * rider.calibration.capacity * assistance);
   return DIFFICULTIES.find(([limit]) => load < limit)?.[1] ?? 'extreme';
 };

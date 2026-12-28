@@ -64,9 +64,14 @@ const SEARCH = 2;
 
 const WEEK = 7 * 24 * 60 * 60 * 1000;
 
-/** A ride stays the suggestion until it was ridden or a week has passed, so odo opens without a search. */
-const isFresh = ({ route }: StoredRoute, now: number): boolean =>
-  !route.ridden && now - Date.parse(route.createdAt) < WEEK;
+/**
+ * A ride stays the suggestion until it was ridden or a week has passed, so odo opens without a search.
+ * One without the stop that was asked for only stays a day, because the map service may just have been busy.
+ */
+const isFresh = ({ route }: StoredRoute, now: number): boolean => {
+  const incomplete = route.wishes.stop !== 'none' && route.stops.length === 0;
+  return !route.ridden && now - Date.parse(route.createdAt) < (incomplete ? WEEK / 7 : WEEK);
+};
 
 /** Repeatable, so the same profile and place lead to the same ride. */
 const seedOf = (text: string): number => {

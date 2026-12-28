@@ -29,15 +29,23 @@ const toPlace = ({ geometry, properties }: Feature): Place => {
   return { label: label === '' ? 'Unnamed place' : label.slice(0, 200), lat, lon };
 };
 
+/** Few enough to read while typing. */
+const SHOWN = 6;
+
 /** The question to Photon for places that match a text, those close to `near` first. */
 export const photonSearch = (base: string, text: string, near: LatLon | null): URL => {
   const url = new URL('/api', base);
   url.search = new URLSearchParams({
-    limit: '6',
+    // More than are shown, because the map often has the same place several times.
+    limit: '15',
     q: text,
     ...(near === null ? {} : { lat: near.lat.toFixed(2), lon: near.lon.toFixed(2) }),
   }).toString();
   return url;
 };
 
-export const placesFrom = ({ features }: z.infer<typeof PhotonAnswer>): Place[] => features.map(toPlace);
+export const placesFrom = ({ features }: z.infer<typeof PhotonAnswer>): Place[] =>
+  features
+    .map(toPlace)
+    .filter(({ label }, index, all) => all.findIndex((other) => other.label === label) === index)
+    .slice(0, SHOWN);

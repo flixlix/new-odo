@@ -48,3 +48,10 @@ export const STOP_LABEL: Readonly<Record<Exclude<Stop, 'none'>, string>> = {
   viewpoint: 'Viewpoint',
   water: 'Drinking water',
 };
+
+export const STOP_NAME: Readonly<Record<Exclude<Stop, 'none'>, string>> = {
+  cafe: 'Café stop',
+  swim: 'Swim stop',
+  viewpoint: 'Viewpoint',
+  water: 'Drinking water',
+};

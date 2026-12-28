@@ -126,6 +126,9 @@ const Resting = ({ route, topics, focus, preview, full }: ReadoutProps): JSX.Ele
       </>
     );
   }
+  if (focus.lens === 'climbs' && route.climbs.length === 0) {
+    return <span className="text-muted">No climbs on this one</span>;
+  }
   return <Key lens={focus.lens} topics={topics} full={full} />;
 };
 

@@ -7,12 +7,14 @@ import { Button, Field, Problem, TextButton } from '#web/components/controls.tsx
 import { Landscape } from '#web/components/landscape.tsx';
 import { signIn, signUp } from '#web/lib/api.ts';
 import { riderQuery } from '#web/lib/queries.ts';
+import { useTitle } from '#web/lib/use-title.ts';
 
 export const Welcome = (): JSX.Element => {
   const [mode, setMode] = useState<'in' | 'up'>('up');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  useTitle(mode === 'up' ? 'Create your account' : 'Sign in');
   const client = useQueryClient();
   const navigate = useNavigate();
   const enter = useMutation({
@@ -28,10 +30,12 @@ export const Welcome = (): JSX.Element => {
       <Landscape />
       <img src="/icon.svg" alt="" className="size-14 rounded-2xl [@media(max-height:740px)]:size-11" />
       <h1 className="mt-6 [@media(max-height:740px)]:mt-4 [@media(max-height:740px)]:text-[1.875rem] text-[2.25rem] leading-[1.05] font-bold tracking-[-0.03em] text-balance">
-        Rides that fit you and the moment.
+        {mode === 'up' ? 'Rides that fit you and the moment.' : 'Good to see you again.'}
       </h1>
       <p className="mt-3 text-lg text-pretty text-muted [@media(max-height:740px)]:mt-2 [@media(max-height:740px)]:text-base">
-        odo plans loops from your door, with the climbs, surfaces, weather and wind you will meet.
+        {mode === 'up'
+          ? 'odo plans loops from your door, with the climbs, surfaces, weather and wind you will meet.'
+          : 'Your rides and profiles are where you left them.'}
       </p>
       <form
         className="mt-8 space-y-4 [@media(max-height:740px)]:mt-5 [@media(max-height:740px)]:space-y-3"
