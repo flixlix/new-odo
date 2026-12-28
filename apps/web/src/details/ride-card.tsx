@@ -21,21 +21,25 @@ import type { Focus } from './use-focus.ts';
 const NOTABLE = 40;
 /** Pixels between the route and the middle of a climb's number, which must not hide how steep it is. */
 const BESIDE = 20;
-const QUIET = '#E8EEEC';
-const GROUND = '#E6F3EE';
+/** Room for the map credits below a phone's little map. */
+const PHONE_PADDING = { bottom: 44, left: 36, right: 36, top: 30 };
+const QUIET = '#E6EBE5';
+const GROUND = '#DDEFE6';
 /** The green of the current section, light enough to read the line above it. */
 const HERE = `${colors.primary}47`;
 
 const usePicked = (route: Route, topics: Topics, focus: Focus): readonly Paint[] => {
-  const { lens, kind, climb } = focus;
+  const { lens, kind, climb, stretch } = focus;
+  // What is a speck on the whole ride can be what someone is looking for.
+  const close = kind !== null || stretch !== null;
   return useMemo(() => {
     const only = climb === null ? undefined : route.climbs[climb];
-    return topics[lens].paints.filter(
+    return topics[lens][close ? 'exact' : 'paints'].filter(
       (paint) =>
         (kind === null || paint.kind === kind) &&
         (only === undefined || (paint.from >= only.from - 1 && paint.to <= only.to + 1)),
     );
-  }, [route, topics, lens, kind, climb]);
+  }, [route, topics, lens, kind, climb, close]);
 };
 
 const useMarkers = (route: Route, focus: Focus, preview: boolean): MapMarker[] => {
@@ -44,22 +48,25 @@ const useMarkers = (route: Route, focus: Focus, preview: boolean): MapMarker[] =
     () => [
       { ...route.start, key: 'start', kind: 'start', label: 'Start' },
       ...route.stops.map((stop) => ({ ...stop, key: stop.label, kind: 'stop' as const })),
-      ...route.climbs.flatMap((climb, index) => {
-        const shown = chosen === null ? climb.ascent >= NOTABLE : chosen === index;
-        if (!shown || lens !== 'climbs' || preview) {
-          return [];
-        }
-        const { position, x, y } = outsideOf(route.track, climb);
-        return [
-          {
-            ...position,
-            key: `climb-${index}`,
-            kind: 'climb' as const,
-            label: String(index + 1),
-            offset: [x * BESIDE, y * BESIDE] satisfies [number, number],
-          },
-        ];
-      }),
+      // The longest way up first, because where two numbers collide on the map, the first one stays.
+      ...[...route.climbs.entries()]
+        .toSorted(([, a], [, b]) => b.ascent - a.ascent)
+        .flatMap(([index, climb]) => {
+          const shown = chosen === null ? climb.ascent >= NOTABLE : chosen === index;
+          if (!shown || lens !== 'climbs' || preview) {
+            return [];
+          }
+          const { position, x, y } = outsideOf(route.track, climb);
+          return [
+            {
+              ...position,
+              key: `climb-${index}`,
+              kind: 'climb' as const,
+              label: String(index + 1),
+              offset: [x * BESIDE, y * BESIDE] satisfies [number, number],
+            },
+          ];
+        }),
     ],
     [route, lens, chosen, preview],
   );
@@ -75,7 +82,7 @@ const PlayButton = ({
   <button
     type="button"
     aria-label={playing ? 'Pause' : 'Ride through'}
-    className="press mb-4.5 grid size-11 shrink-0 place-items-center rounded-full bg-primary text-white"
+    className="press mb-4.5 grid size-11 shrink-0 place-items-center rounded-full bg-primary text-white hover:bg-deep"
     onClick={onToggle}
   >
     {playing ? (
@@ -165,12 +172,13 @@ export const RideCard = ({
           track={track}
           {...(playing ? {} : { onPoint: point })}
           faded={!preview}
+          {...(desk ? {} : { padding: PHONE_PADDING })}
           className="absolute! inset-0"
         />
         {stretch === null || preview ? null : (
           <button
             type="button"
-            className="press absolute top-3 left-3 flex h-9 items-center gap-2 rounded-full bg-white px-3.5 text-[14px] font-bold shadow-float before:absolute before:-inset-1.5"
+            className="press absolute top-3 left-3 flex h-9 items-center gap-2 rounded-full bg-white px-3.5 text-[0.875rem] font-bold shadow-float before:absolute before:-inset-1.5"
             onClick={reset}
           >
             <Maximize2 className="size-4" aria-hidden /> Whole ride
@@ -182,7 +190,7 @@ export const RideCard = ({
           {switcher}
           {readout}
         </div>
-        <div className="mt-1 flex items-center gap-3.5">
+        <div className={`flex items-center gap-3.5 ${desk ? 'mt-1' : 'mt-2'}`}>
           {preview || desk ? <PlayButton playing={playing} onToggle={playing ? onStop : onPlay} /> : null}
           <RideGraph
             samples={samples}
@@ -194,7 +202,7 @@ export const RideCard = ({
             playing={playing}
             onCursor={point}
             onTouch={onStop}
-            className={desk ? 'h-33' : 'h-15.5'}
+            className={desk ? 'h-33 [@media(min-width:1800px)]:h-60' : 'h-15.5'}
           />
         </div>
       </div>

@@ -1,15 +1,11 @@
 import type { LatLon, Place } from '@odo/contract';
-import { LocateFixed } from 'lucide-react';
-import { useState } from 'react';
 import type { JSX } from 'react';
 
-import { Button, Problem } from '#web/components/controls.tsx';
 import { Sheet } from '#web/components/sheet.tsx';
-import { currentPosition } from '#web/lib/position.ts';
 
-import { PlaceSearch } from './place-search.tsx';
+import { PlaceFinder } from './place-picker.tsx';
 
-/** Asks where to start when the rider has not set a home yet. */
+/** Asks where to start, for a rider without a home or for a day somewhere else. */
 export const StartSheet = ({
   open,
   near,
@@ -20,29 +16,8 @@ export const StartSheet = ({
   readonly near: LatLon | null;
   readonly onClose: () => void;
   readonly onPick: (place: Place) => void;
-}): JSX.Element => {
-  const [problem, setProblem] = useState<string | null>(null);
-  const locate = async (): Promise<void> => {
-    try {
-      onPick({ ...(await currentPosition()), label: 'Current location' });
-    } catch (error) {
-      setProblem(error instanceof Error ? error.message : 'odo could not find your location.');
-    }
-  };
-  return (
-    <Sheet title="Where do you start?" open={open} onClose={onClose}>
-      <div className="space-y-4">
-        <Button
-          tone="quiet"
-          onClick={() => {
-            void locate();
-          }}
-        >
-          <LocateFixed className="size-5" aria-hidden /> Use my location
-        </Button>
-        {problem === null ? null : <Problem>{problem}</Problem>}
-        <PlaceSearch near={near} onPick={onPick} />
-      </div>
-    </Sheet>
-  );
-};
+}): JSX.Element => (
+  <Sheet title="Where do you start?" open={open} onClose={onClose}>
+    <PlaceFinder near={near} hereLabel="Current location" onPick={onPick} />
+  </Sheet>
+);

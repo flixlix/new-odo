@@ -1,6 +1,6 @@
 import { Conditions, Route } from '@odo/contract';
 import type { HazardKind, LatLon, RerouteReason } from '@odo/contract';
-import { guide, pointAt, sliceTrack, toLatLon } from '@odo/engine';
+import { distanceBetween, guide, pointAt, sliceTrack, toLatLon } from '@odo/engine';
 import type { Guidance } from '@odo/engine';
 import { colors } from '@odo/map-style';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -24,6 +24,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { JSX } from 'react';
 import { z } from 'zod';
 
+import { Amount } from '#web/components/amount.tsx';
 import { Button, Problem, RoundButton, Spinner } from '#web/components/controls.tsx';
 import { RouteMap } from '#web/components/map.tsx';
 import type { MapMarker } from '#web/components/map.tsx';
@@ -33,10 +34,15 @@ import { formatDistance, formatDuration, toOffsetTime } from '#web/lib/format.ts
 import { watchPosition } from '#web/lib/position.ts';
 import type { Fix } from '#web/lib/position.ts';
 import { rememberRoute, routeQuery } from '#web/lib/queries.ts';
-import { outlined } from '#web/lib/route-lines.ts';
+import { CORE, outlined } from '#web/lib/route-lines.ts';
 import { turnText } from '#web/lib/turns.ts';
 
 import { Feedback } from './feedback.tsx';
+
+/** Metres of the way ahead that stand out from the rest of it. */
+const NEXT = 500;
+/** Metres from home within which its mark would lie under the rider. */
+const DOORSTEP = 100;
 
 type Tracking = {
   readonly fix: Fix | null;
@@ -183,7 +189,7 @@ const HelpSheet = ({
         >
           <House className="size-5" aria-hidden /> Take me home
         </Button>
-        <p className="pt-2 text-[15px] text-muted">Or tell other riders what is here:</p>
+        <p className="pt-2 text-[0.9375rem] text-muted">Or tell other riders what is here:</p>
         {HAZARDS.map(([kind, label, Icon]) => (
           <Button
             key={kind}
@@ -219,7 +225,7 @@ const Banner = ({
   readonly onDismiss: (() => void) | null;
 }): JSX.Element => (
   <div role="alert" className="flex items-center gap-3 rounded-3xl bg-white py-2.5 pr-2.5 pl-4 shadow-float">
-    <Icon className="size-6 shrink-0 text-[#4b82b5]" aria-hidden />
+    <Icon className="size-6 shrink-0 text-primary" aria-hidden />
     <p className="min-w-0 flex-1 leading-tight">{text}</p>
     <button
       type="button"
@@ -259,8 +265,10 @@ const Figures = ({
     <dl className="flex flex-1 justify-around">
       {figures.map(([value, label]) => (
         <div key={label} className="flex flex-col-reverse items-center">
-          <dt className="text-[13px] text-muted">{label}</dt>
-          <dd className="numbers text-xl">{value}</dd>
+          <dt className="text-[0.8125rem] text-muted">{label}</dt>
+          <dd className="text-[1.375rem] leading-tight">
+            <Amount>{value}</Amount>
+          </dd>
         </div>
       ))}
     </dl>
@@ -278,18 +286,26 @@ const RideMap = ({
   const at = Math.round((guidance?.at ?? 0) / 25) * 25;
   const lines = useMemo(
     () => [
-      { color: colors.surface, track: sliceTrack(route.track, 0, at), width: 5 },
-      ...outlined(sliceTrack(route.track, at, route.distance), colors.primary),
+      { color: colors.recess, track: sliceTrack(route.track, 0, at), width: 5 },
+      ...outlined(sliceTrack(route.track, at, route.distance), colors.routeLater),
+      // Where a loop meets itself, only the stronger green tells which way to go.
+      {
+        color: colors.primary,
+        track: sliceTrack(route.track, at, Math.min(route.distance, at + NEXT)),
+        width: CORE,
+      },
     ],
     [route, at],
   );
+  const home = useMemo(() => toLatLon(pointAt(route.track, route.distance)), [route]);
+  const atHome = fix !== null && distanceBetween(fix, home) < DOORSTEP;
   const markers = useMemo<MapMarker[]>(
     () => [
       // Home is where the ride ends. After a reroute it starts wherever the rider was.
-      { ...toLatLon(pointAt(route.track, route.distance)), key: 'home', kind: 'home', label: 'Home' },
+      ...(atHome ? [] : [{ ...home, key: 'home', kind: 'home' as const, label: 'Home' }]),
       ...route.stops.map((stop) => ({ ...stop, key: stop.label, kind: 'stop' as const })),
     ],
-    [route],
+    [route, home, atHome],
   );
   return (
     <RouteMap
@@ -336,15 +352,19 @@ const Navigation = ({ route, started }: { readonly route: Route; readonly starte
     <main className="relative h-dvh overflow-hidden">
       <h1 className="sr-only">Riding {route.name}</h1>
       <RideMap route={route} tracking={tracking} />
-      <div className="absolute inset-x-0 top-0 mx-auto max-w-xl space-y-3 px-4 pt-[calc(16px+env(safe-area-inset-top,0px))]">
+      <div className="absolute inset-x-0 top-0 mx-auto max-w-xl space-y-3 px-4 pt-[calc(1rem+env(safe-area-inset-top,0px))]">
         <div
           className="flex items-center gap-4 rounded-3xl bg-primary px-5 py-4 text-white shadow-float"
           aria-live="polite"
         >
           {turnSymbol(guidance)}
           <p className="min-w-0">
-            <span className="numbers block text-[26px] leading-tight">{arrived ? 'You made it' : title}</span>
-            <span className="block leading-tight">{arrived ? 'That was a good one.' : text}</span>
+            <span className="numbers block text-[2rem] leading-none font-bold tracking-[-0.02em]">
+              {arrived ? 'You made it' : title}
+            </span>
+            <span className="mt-1.5 block text-[1.0625rem] leading-tight">
+              {arrived ? 'That was a good one.' : text}
+            </span>
           </p>
         </div>
         {guidance?.offRoute === true ? (
@@ -376,7 +396,7 @@ const Navigation = ({ route, started }: { readonly route: Route; readonly starte
         ) : null}
         {reroute.error === null ? null : <Problem>{reroute.error.message}</Problem>}
       </div>
-      <div className="absolute inset-x-0 bottom-0 mx-auto max-w-xl px-4 pb-[calc(20px+env(safe-area-inset-bottom,0px))]">
+      <div className="absolute inset-x-0 bottom-0 mx-auto max-w-xl px-4 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))]">
         <div className="mb-3 flex justify-end">
           <RoundButton
             label="Report a problem or go home"
@@ -387,7 +407,7 @@ const Navigation = ({ route, started }: { readonly route: Route; readonly starte
             <TriangleAlert className="size-6" aria-hidden />
           </RoundButton>
         </div>
-        <div className="flex items-center gap-2 rounded-[28px] bg-white py-3 pr-3 pl-2 shadow-float">
+        <div className="flex items-center gap-2 rounded-[1.75rem] bg-white py-3 pr-3 pl-2 shadow-float">
           <Figures tracking={tracking} route={route} />
           <button
             type="button"

@@ -50,12 +50,7 @@ struct RouteMap: UIViewRepresentable {
         map.setCenter(center.coordinate, zoomLevel: 11, animated: false)
         map.logoView.isHidden = true
         map.compassView.isHidden = true
-        if let sourcesAboveBottom {
-            map.attributionButtonPosition = .bottomLeft
-            map.attributionButtonMargins = CGPoint(x: 16, y: sourcesAboveBottom)
-        } else {
-            map.attributionButtonPosition = .topLeft
-        }
+        map.attributionButtonPosition = sourcesAboveBottom == nil ? .topLeft : .bottomLeft
         map.isRotateEnabled = false
         map.isPitchEnabled = false
         map.tintColor = UIColor(Palette.primary)
@@ -78,9 +73,12 @@ struct RouteMap: UIViewRepresentable {
 
     final class Coordinator: NSObject, @MainActor MLNMapViewDelegate {
         private static let rider = "rider"
+        /// Points between the middles of two marks below which one hides the other.
+        private static let clear = 19.0
 
         private var shown: RouteMap?
         private var annotations: [String: MarkerAnnotation] = [:]
+        private var order: [String] = []
         private var routes: MLNShapeSource?
         private var fade: MLNBackgroundStyleLayer?
         private var glide: Glide?
@@ -90,6 +88,9 @@ struct RouteMap: UIViewRepresentable {
         func update(_ map: OdoMapView, to next: RouteMap) {
             let before = shown
             shown = next
+            if let height = next.sourcesAboveBottom, before?.sourcesAboveBottom != height {
+                map.attributionButtonMargins = CGPoint(x: 16, y: height)
+            }
             if before?.lines != next.lines { draw() }
             let rider = annotations[Self.rider]?.coordinate
             if before?.markers != next.markers { place(next.markers, on: map) }
@@ -214,6 +215,21 @@ struct RouteMap: UIViewRepresentable {
                     map.addAnnotation(annotation)
                 }
             }
+            order = markers.map(\.id)
+            declutter(map)
+        }
+
+        /// Leaves out the numbers of climbs that would lie on another mark. Those that come first stay.
+        private func declutter(_ map: MLNMapView) {
+            let marks = order.compactMap { annotations[$0] }
+            var placed = marks.filter { $0.marker.kind != .climb }.map { map.convert($0.coordinate, toPointTo: map) }
+            for mark in marks where mark.marker.kind == .climb {
+                let point = map.convert(mark.coordinate, toPointTo: map)
+                let place = CGPoint(x: point.x + mark.marker.offset.dx, y: point.y + mark.marker.offset.dy)
+                let free = placed.allSatisfy { hypot($0.x - place.x, $0.y - place.y) >= Self.clear }
+                map.view(for: mark)?.alpha = free ? 1 : 0
+                if free { placed.append(place) }
+            }
         }
 
         // MARK: MLNMapViewDelegate
@@ -251,6 +267,12 @@ struct RouteMap: UIViewRepresentable {
             return MarkerView(annotation.marker)
         }
 
+        func mapView(_ mapView: MLNMapView, didAdd annotationViews: [MLNAnnotationView]) { declutter(mapView) }
+
+        func mapViewRegionIsChanging(_ mapView: MLNMapView) { declutter(mapView) }
+
+        func mapView(_ mapView: MLNMapView, regionDidChangeAnimated animated: Bool) { declutter(mapView) }
+
         func mapView(_ mapView: MLNMapView, annotationCanShowCallout annotation: any MLNAnnotation) -> Bool { false }
     }
 }
@@ -262,6 +284,9 @@ final class OdoMapView: MLNMapView {
 
     override func layoutSubviews() {
         super.layoutSubviews()
+        // Names on the map would otherwise run through the button.
+        attributionButton.backgroundColor = .white.withAlphaComponent(0.85)
+        attributionButton.layer.cornerRadius = attributionButton.bounds.height / 2
         if bounds.size != size {
             size = bounds.size
             onResize?()

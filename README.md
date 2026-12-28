@@ -43,7 +43,7 @@ The browser for `pnpm e2e` comes from `pnpm exec playwright install chromium`.
 You need Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen).
 
 ```sh
-pnpm ios:fonts            # Satoshi and Fira Code; without them the app uses the system font
+pnpm ios:fonts            # Satoshi; without it the app uses the system font
 cd apps/ios && xcodegen
 open Odo.xcodeproj
 ```

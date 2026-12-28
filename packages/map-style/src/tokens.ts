@@ -1,12 +1,18 @@
 /** The odo design tokens. The iOS app gets the same values through `pnpm ios:sync`. */
 export const colors = {
-  background: '#F9FFFE',
+  background: '#F4F6F2',
   primary: '#088559',
-  primaryTint: '#DDF1E9',
+  primaryTint: '#E1F2EA',
+  /** Words on the tint, where the primary green would be too light to read. */
+  primaryDeep: '#06704A',
+  /** The way that comes after the next few hundred metres. */
+  routeLater: '#8CCDB3',
   surface: '#FFFFFF',
-  text: '#1A1A1A',
-  textMuted: '#6B7571',
-  line: '#E3EAE7',
+  text: '#16201C',
+  textMuted: '#5F6A65',
+  line: '#E4E9E5',
+  /** Under switches, sliders and marks that are off. */
+  recess: '#E9EDE8',
   danger: '#C93A32',
 
   climbLight: '#FFDD9B',

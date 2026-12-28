@@ -51,12 +51,15 @@ export const PlaceSearch = ({
           <Problem>{error.message}</Problem>
         </div>
       )}
-      <ul className="mt-2" aria-label="Places">
+      <ul
+        className="card mt-2 divide-y divide-line overflow-hidden rounded-[1.25rem]! empty:hidden"
+        aria-label="Places"
+      >
         {(places ?? []).map((place) => (
           <li key={`${place.label}-${place.lat}`}>
             <button
               type="button"
-              className="flex min-h-12 w-full items-center gap-3 rounded-xl px-2 py-2 text-left active:bg-tint"
+              className="flex min-h-12 w-full items-center gap-3 px-4 py-2 text-left active:bg-tint"
               onClick={() => {
                 onPick(place);
                 setText('');
@@ -67,7 +70,7 @@ export const PlaceSearch = ({
             </button>
           </li>
         ))}
-        {places?.length === 0 ? <li className="px-2 py-2 text-muted">Nothing found.</li> : null}
+        {places?.length === 0 ? <li className="px-4 py-3 text-muted">Nothing found.</li> : null}
       </ul>
     </div>
   );

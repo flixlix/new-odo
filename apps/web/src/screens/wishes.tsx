@@ -1,7 +1,9 @@
-import type { Direction, Elevation, RideWishes, Stop, SurfacePreference } from '@odo/contract';
+import type { Elevation, RideWishes, Stop, SurfacePreference } from '@odo/contract';
+import { Coffee, GlassWater, Mountain, Waves } from 'lucide-react';
 import type { JSX } from 'react';
 
-import { Choices, Segmented, Slider } from '#web/components/controls.tsx';
+import { Compass } from '#web/components/compass.tsx';
+import { Chips, Segmented, Slider, Switch } from '#web/components/controls.tsx';
 import type { Option } from '#web/components/controls.tsx';
 import { formatDuration } from '#web/lib/format.ts';
 import { BIKES } from '#web/lib/options.ts';
@@ -13,18 +15,6 @@ const ELEVATIONS: readonly Option<Elevation>[] = [
   { label: 'Max', value: 'max' },
 ];
 
-const DIRECTIONS: readonly Option<Direction>[] = [
-  { label: 'NW', value: 'nw' },
-  { label: 'N', value: 'n' },
-  { label: 'NE', value: 'ne' },
-  { label: 'W', value: 'w' },
-  { label: 'Any', value: 'any' },
-  { label: 'E', value: 'e' },
-  { label: 'SW', value: 'sw' },
-  { label: 'S', value: 's' },
-  { label: 'SE', value: 'se' },
-];
-
 const SURFACES: readonly Option<SurfacePreference>[] = [
   { label: 'Paved', value: 'paved' },
   { label: 'Mixed', value: 'mixed' },
@@ -33,10 +23,10 @@ const SURFACES: readonly Option<SurfacePreference>[] = [
 
 const STOPS: readonly Option<Stop>[] = [
   { label: 'No stop', value: 'none' },
-  { label: 'Go for a swim', value: 'swim' },
-  { label: 'Café', value: 'cafe' },
-  { label: 'Viewpoint', value: 'viewpoint' },
-  { label: 'Drinking water', value: 'water' },
+  { icon: Waves, label: 'Swim', value: 'swim' },
+  { icon: Coffee, label: 'Café', value: 'cafe' },
+  { icon: Mountain, label: 'Viewpoint', value: 'viewpoint' },
+  { icon: GlassWater, label: 'Drinking water', value: 'water' },
 ];
 
 const LENGTHS = [
@@ -53,6 +43,7 @@ const LengthPicker = ({ wishes, onChange }: WishesProps): JSX.Element => {
       <Segmented
         name="length"
         label="Plan by"
+        hideLabel
         options={LENGTHS}
         value={length.by}
         onChange={(by) => {
@@ -93,19 +84,27 @@ const LengthPicker = ({ wishes, onChange }: WishesProps): JSX.Element => {
 
 /** Everything a rider can ask of a route, shared by profiles and custom rides. */
 export const WishesForm = ({ wishes, onChange }: WishesProps): JSX.Element => (
-  <div className="space-y-6">
+  <div className="space-y-7">
     <LengthPicker wishes={wishes} onChange={onChange} />
-    <Choices
+    <Segmented
       name="elevation"
       label="Elevation"
-      columns="grid-cols-4"
       options={ELEVATIONS}
-      values={[wishes.elevation]}
-      onChange={([elevation = 'rolling']) => {
+      value={wishes.elevation}
+      onChange={(elevation) => {
         onChange({ ...wishes, elevation });
       }}
     />
-    <Choices
+    <Segmented
+      name="surface"
+      label="Surface"
+      options={SURFACES}
+      value={wishes.surface}
+      onChange={(surface) => {
+        onChange({ ...wishes, surface });
+      }}
+    />
+    <Chips
       name="stop"
       label="On the way"
       options={STOPS}
@@ -114,47 +113,27 @@ export const WishesForm = ({ wishes, onChange }: WishesProps): JSX.Element => (
         onChange({ ...wishes, stop });
       }}
     />
-    <Choices
-      name="surface"
-      label="Surface"
-      columns="grid-cols-3"
-      options={SURFACES}
-      values={[wishes.surface]}
-      onChange={([surface = 'mixed']) => {
-        onChange({ ...wishes, surface });
+    <Switch
+      label="Quiet roads"
+      hint="Even if the ride gets a bit longer"
+      on={wishes.quiet}
+      onChange={(quiet) => {
+        onChange({ ...wishes, quiet });
       }}
     />
-    <Choices
-      name="direction"
-      label="Direction"
-      columns="grid-cols-3"
-      options={DIRECTIONS}
-      values={[wishes.direction]}
-      onChange={([direction = 'any']) => {
+    <Compass
+      value={wishes.direction}
+      onChange={(direction) => {
         onChange({ ...wishes, direction });
       }}
     />
-    <Choices
+    <Chips
       name="bike"
       label="Bike"
-      columns="grid-cols-3"
       options={[{ label: 'My usual', value: 'usual' }, ...BIKES]}
       values={[wishes.bike ?? 'usual']}
       onChange={([bike = 'usual']) => {
         onChange({ ...wishes, bike: bike === 'usual' ? null : bike });
-      }}
-    />
-    <Choices
-      name="quiet"
-      label="Traffic"
-      multiple
-      columns="grid-cols-1"
-      options={[
-        { hint: 'Even if that makes the ride a bit longer', label: 'Prefer quiet roads', value: 'quiet' },
-      ]}
-      values={wishes.quiet ? ['quiet'] : []}
-      onChange={(values) => {
-        onChange({ ...wishes, quiet: values.length > 0 });
       }}
     />
   </div>

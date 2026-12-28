@@ -30,6 +30,8 @@ export type Entry = {
 export type Topic = {
   /** The coloured stretches, for the route on the map and the area under the line. */
   readonly paints: readonly Paint[];
+  /** The same with every speck, for a closer look. */
+  readonly exact: readonly Paint[];
   /** How much there is of each kind, the most first. Climbs have none. */
   readonly entries: readonly Entry[];
 };
@@ -42,10 +44,10 @@ export const LENS_LABEL: Readonly<Record<Lens, string>> = {
 };
 
 export const CLIMB_KEY: readonly (readonly [string, string])[] = [
-  ['under 4 %', STEEPNESS_COLOR.light],
-  ['4–7 %', STEEPNESS_COLOR.medium],
-  ['7–10 %', STEEPNESS_COLOR.hard],
-  ['over 10 %', STEEPNESS_COLOR.extreme],
+  ['under 4%', STEEPNESS_COLOR.light],
+  ['4–7%', STEEPNESS_COLOR.medium],
+  ['7–10%', STEEPNESS_COLOR.hard],
+  ['over 10%', STEEPNESS_COLOR.extreme],
 ];
 
 const COLOR: Readonly<Record<PaintKind, string>> = {
@@ -101,28 +103,32 @@ export const windSpans = (effects: readonly WindEffect[]): (Stretch & { readonly
     0,
   );
 
+const coloured = (spans: readonly Span[]): Paint[] =>
+  spans.map(({ from, kind, to }) => ({ color: COLOR[kind], from, kind, to }));
+
 const composed = (
   spans: readonly (Stretch & { readonly kind: Effect | Kind })[],
   distance: number,
 ): Topic => ({
   entries: sharesOf(spans).map((share) => ({ ...share, color: COLOR[share.kind], label: LABEL[share.kind] })),
-  paints: withoutSpecks(spans, distance).map((span) => ({ ...span, color: COLOR[span.kind] })),
+  exact: coloured(withoutSpecks(spans, 0)),
+  paints: coloured(withoutSpecks(spans, distance)),
 });
+
+const steepnessOf = ({ climbs }: Pick<Route, 'climbs'>): Topic => {
+  const paints = coloured(
+    climbs.flatMap(({ pieces }) => pieces.map(({ from, steepness, to }) => ({ from, kind: steepness, to }))),
+  );
+  return { entries: [], exact: paints, paints };
+};
 
 export type Topics = Readonly<Record<Lens, Topic>>;
 
-export const topicsOf = (route: Route, wind: readonly WindEffect[]): Topics => ({
-  climbs: {
-    entries: [],
-    paints: route.climbs.flatMap((climb) =>
-      climb.pieces.map(({ from, to, steepness }) => ({
-        color: COLOR[steepness],
-        from,
-        kind: steepness,
-        to,
-      })),
-    ),
-  },
+export const topicsOf = (
+  route: Pick<Route, 'climbs' | 'distance' | 'roads' | 'terrain'>,
+  wind: readonly WindEffect[],
+): Topics => ({
+  climbs: steepnessOf(route),
   roads: composed(route.roads, route.distance),
   surface: composed(route.terrain, route.distance),
   wind: composed(windSpans(wind), route.distance),

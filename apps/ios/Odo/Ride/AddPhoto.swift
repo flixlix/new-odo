@@ -33,7 +33,8 @@ struct AddPhoto: View {
                     .foregroundStyle(Palette.text)
                     .padding(.horizontal, 14)
                     .frame(minHeight: 48)
-                    .card(radius: 16)
+                    .background(Palette.surface, in: .rect(cornerRadius: 16))
+                    .overlay { RoundedRectangle(cornerRadius: 16).strokeBorder(Color(hex: "#CFD7D1")) }
                 }
                 .accessibilityLabel("Where you took it")
                 Button {
@@ -44,7 +45,7 @@ struct AddPhoto: View {
                         Text("Add a photo").fixedSize()
                     }
                     .font(.odo(15, bold: true))
-                    .foregroundStyle(Palette.primary)
+                    .foregroundStyle(Palette.primaryDeep)
                     .padding(.horizontal, 16)
                     .frame(minHeight: 48)
                     .background(Palette.primaryTint, in: .capsule)

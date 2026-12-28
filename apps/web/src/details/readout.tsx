@@ -14,12 +14,20 @@ import type { Focus } from './use-focus.ts';
 /** Less than this share of the ride does not earn a place in the key. */
 const WORTH_NAMING = 0.03;
 
-const Key = ({ lens, topics }: { readonly lens: Lens; readonly topics: Topics }): JSX.Element => {
+const Key = ({
+  lens,
+  topics,
+  full,
+}: {
+  readonly lens: Lens;
+  readonly topics: Topics;
+  readonly full: boolean;
+}): JSX.Element => {
   const key: readonly (readonly [string, string])[] =
     lens === 'climbs'
       ? CLIMB_KEY
       : topics[lens].entries
-          .filter(({ share }) => share > WORTH_NAMING)
+          .filter(({ share }) => full || share > WORTH_NAMING)
           .map(({ color, label }) => [label, color]);
   return (
     <>
@@ -55,6 +63,8 @@ type ReadoutProps = {
   readonly full: boolean;
 };
 
+const SIGN: Readonly<Record<number, string>> = { [-1]: '−', 1: '+' };
+
 const AtCursor = ({
   route,
   samples,
@@ -72,7 +82,7 @@ const AtCursor = ({
   const road = kind === undefined ? '' : KIND_LABEL[kind];
   const grade = Math.round(gradeAt(samples, at));
   const value: Readonly<Record<Lens, string>> = {
-    climbs: `${grade > 0 ? '+' : ''}${grade} %`,
+    climbs: `${SIGN[Math.sign(grade)] ?? ''}${Math.abs(grade)}%`,
     roads: road,
     surface,
     wind: windText(windAt(wind, at)),
@@ -95,7 +105,7 @@ const AtCursor = ({
   );
 };
 
-const Resting = ({ route, topics, focus, preview }: ReadoutProps): JSX.Element => {
+const Resting = ({ route, topics, focus, preview, full }: ReadoutProps): JSX.Element => {
   const section = route.sections[focus.section];
   const climb = focus.climb === null ? undefined : route.climbs[focus.climb];
   if (preview && section !== undefined) {
@@ -111,19 +121,19 @@ const Resting = ({ route, topics, focus, preview }: ReadoutProps): JSX.Element =
       <>
         <span className="font-bold">Climb {(focus.climb ?? 0) + 1}</span>
         <span className="numbers">{formatMark(climb.to - climb.from)}</span>
-        <span className="numbers">{climb.averageGrade.toFixed(1)} % avg</span>
-        <span className="numbers">{Math.round(climb.maxGrade)} % max</span>
+        <span className="numbers">{climb.averageGrade.toFixed(1)}% average</span>
+        <span className="numbers">{Math.round(climb.maxGrade)}% at most</span>
       </>
     );
   }
-  return <Key lens={focus.lens} topics={topics} />;
+  return <Key lens={focus.lens} topics={topics} full={full} />;
 };
 
 /** What the colours mean, or everything about the point under the finger. Always one line, so that nothing moves. */
 export const Readout = (props: ReadoutProps): JSX.Element => {
   const { cursor } = props.focus;
   return (
-    <div className="no-scrollbar relative flex h-5 min-w-0 flex-1 items-center gap-3 overflow-x-auto text-[13px] whitespace-nowrap">
+    <div className="no-scrollbar relative fade-right flex h-5 min-w-0 flex-1 items-center gap-3 overflow-x-auto pr-6 text-[0.875rem] whitespace-nowrap">
       {cursor === null ? <Resting {...props} /> : <AtCursor {...props} at={cursor} />}
     </div>
   );

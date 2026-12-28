@@ -57,16 +57,16 @@ export const Searching = ({
   return (
     <output
       aria-label="Looking for a ride"
-      className="flex min-h-[158px] flex-col items-center justify-center gap-2.5"
+      className="flex min-h-32 w-full flex-1 flex-col items-center justify-center gap-2 pb-3"
     >
-      <svg viewBox="4 10 106 78" className="h-26" fill="none" strokeLinecap="round" aria-hidden>
-        <path d={LOOP} stroke="#e3eae7" strokeWidth="5" />
+      <svg viewBox="4 10 106 78" className="h-22" fill="none" strokeLinecap="round" aria-hidden>
+        <path d={LOOP} stroke="#e4e9e5" strokeWidth="5" />
         <path d={LOOP} pathLength={100} className="loop-trail" stroke={color} strokeWidth="5" />
-        <circle cx="20" cy="60" r="5.5" fill="#1a1a1a" stroke="white" strokeWidth="2.5" />
+        <circle cx="20" cy="60" r="5.5" fill="#16201c" stroke="white" strokeWidth="2.5" />
         <path d={LOOP} pathLength={100} className="loop-rider" stroke="white" strokeWidth="15" />
         <path d={LOOP} pathLength={100} className="loop-rider" stroke={color} strokeWidth="10" />
       </svg>
-      <p key={turn} className="phrase text-[15px] text-muted" aria-hidden>
+      <p key={turn} className="phrase text-[0.9375rem] text-muted" aria-hidden>
         {phrase}
       </p>
     </output>

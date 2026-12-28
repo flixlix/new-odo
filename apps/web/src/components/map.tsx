@@ -4,11 +4,12 @@ import { bounds, nearestOnTrack, pointAt, toLatLon } from '@odo/engine';
 import { colors, mapStyle } from '@odo/map-style';
 import type { Feature, FeatureCollection } from 'geojson';
 import { AttributionControl, GeoJSONSource, Map as MapLibre, Marker, setWorkerUrl } from 'maplibre-gl';
-import type { MapMouseEvent } from 'maplibre-gl';
+import type { ExpressionSpecification, MapMouseEvent } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { useEffect, useRef, useState } from 'react';
 import type { JSX } from 'react';
 
+import { enlarged } from '#web/lib/enlarged.ts';
 import { abrupt, calm } from '#web/lib/motion.ts';
 
 setWorkerUrl(workerUrl);
@@ -80,13 +81,15 @@ const evenly = (share: number): number => share;
 /** Pixels between the mouse and the route within which it counts as pointed at. */
 const REACH = 16;
 const FADE = 0.38;
+/** Pixels between the middles of two marks below which one hides the other. */
+const CLEAR = 19;
 
 const HOUSE =
-  '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>';
+  '<svg viewBox="0 0 24 24" class="size-4.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>';
 
 const MARKER_CLASS: Readonly<Record<MapMarker['kind'], string>> = {
   climb:
-    'numbers grid size-[18px] place-items-center rounded-full bg-ink text-[11px] leading-none text-white',
+    'numbers font-bold grid size-[1.125rem] place-items-center rounded-full bg-ink text-[0.6875rem] leading-none text-white',
   home: 'grid size-9 place-items-center rounded-full bg-ink text-white shadow-float',
   rider: 'size-6 rounded-full border-4 border-white bg-[#2f7cf6] shadow-float',
   start: 'size-4 rounded-full border-[3px] border-white bg-ink shadow-float',
@@ -105,6 +108,7 @@ const collection = (lines: readonly MapLine[]): FeatureCollection => ({
 });
 
 const addRouteLayers = (map: MapLibre): void => {
+  const width: ExpressionSpecification = ['*', ['get', 'width'], enlarged()];
   const labels = map.getStyle().layers.find(({ type }) => type === 'symbol');
   map.addLayer(
     {
@@ -119,7 +123,7 @@ const addRouteLayers = (map: MapLibre): void => {
     id: 'odo-route',
     filter: ['!', ['get', 'flat']],
     layout: { 'line-cap': 'round', 'line-join': 'round', 'line-sort-key': ['get', 'order'] },
-    paint: { 'line-color': ['get', 'color'], 'line-width': ['get', 'width'] },
+    paint: { 'line-color': ['get', 'color'], 'line-width': width },
     source: SOURCE,
     type: 'line',
   });
@@ -127,7 +131,7 @@ const addRouteLayers = (map: MapLibre): void => {
     id: 'odo-paint',
     filter: ['get', 'flat'],
     layout: { 'line-cap': 'butt', 'line-join': 'round', 'line-sort-key': ['get', 'order'] },
-    paint: { 'line-color': ['get', 'color'], 'line-width': ['get', 'width'] },
+    paint: { 'line-color': ['get', 'color'], 'line-width': width },
     source: SOURCE,
     type: 'line',
   });
@@ -141,12 +145,32 @@ const createMarker = ({ kind, label, offset = [0, 0] }: MapMarker): Marker => {
   }
   if (kind === 'climb') {
     element.textContent = label ?? '';
-    return new Marker({ element, offset });
+    const [x, y] = offset;
+    return new Marker({ element, offset: [x * enlarged(), y * enlarged()] });
   }
   if (label !== undefined) {
     element.title = label;
   }
   return new Marker({ element });
+};
+
+type Shown = { readonly marker: Marker; readonly kind: MapMarker['kind'] };
+
+/** Leaves out the numbers of climbs that would lie on another mark. Those that come first stay. */
+const declutter = (map: MapLibre, shown: readonly Shown[]): void => {
+  const placed = shown
+    .filter(({ kind }) => kind !== 'climb')
+    .map(({ marker }) => map.project(marker.getLngLat()));
+  for (const { marker, kind } of shown) {
+    if (kind === 'climb') {
+      const place = map.project(marker.getLngLat()).add(marker.getOffset());
+      const free = placed.every((other) => other.dist(place) >= CLEAR * enlarged());
+      marker.getElement().style.visibility = free ? '' : 'hidden';
+      if (free) {
+        placed.push(place);
+      }
+    }
+  }
 };
 
 /** A dot that moves with the cursor, and with it the map if it should. */
@@ -347,9 +371,18 @@ export const RouteMap = ({
     if (map === null) {
       return;
     }
-    const shown = markers.map((marker) => createMarker(marker).setLngLat(marker).addTo(map));
+    const shown = markers.map((marker) => ({
+      kind: marker.kind,
+      marker: createMarker(marker).setLngLat(marker).addTo(map),
+    }));
+    const tidy = (): void => {
+      declutter(map, shown);
+    };
+    tidy();
+    map.on('move', tidy);
     return () => {
-      for (const marker of shown) {
+      map.off('move', tidy);
+      for (const { marker } of shown) {
         marker.remove();
       }
     };
@@ -363,7 +396,12 @@ export const RouteMap = ({
         ...(brisk ? { duration: 350, easing: swift } : { duration: 700 }),
         ...(abrupt() ? { duration: 0 } : {}),
         maxZoom: 15,
-        padding: { bottom, left, right, top },
+        padding: {
+          bottom: bottom * enlarged(),
+          left: left * enlarged(),
+          right: right * enlarged(),
+          top: top * enlarged(),
+        },
       });
     }
   }, [map, frame, chase, brisk, top, bottom, left, right]);

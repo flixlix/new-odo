@@ -2,7 +2,7 @@ import OdoKit
 import SwiftUI
 
 struct WelcomeView: View {
-    private enum Mode: String, CaseIterable {
+    private enum Mode: String {
         case create = "Create account"
         case signIn = "Sign in"
     }
@@ -16,30 +16,37 @@ struct WelcomeView: View {
     @State private var password = ""
     @State private var problem: String?
     @FocusState private var focus: Field?
+    /// A small phone, where the way in would otherwise end below the screen.
+    @State private var small = false
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: small ? 11 : 16) {
                 Text("odo")
-                    .font(.odo(30, bold: true))
+                    .font(.odo(small ? 23 : 30, bold: true))
                     .foregroundStyle(.white)
-                    .frame(width: 68, height: 68)
-                    .background(Palette.primary, in: .rect(cornerRadius: 18))
+                    .frame(width: small ? 50 : 68, height: small ? 50 : 68)
+                    .background(Palette.primary, in: .rect(cornerRadius: small ? 14 : 18))
                     .accessibilityHidden(true)
-                Text("Rides that fit you and the moment.").font(.odo(34, bold: true, style: .largeTitle))
+                Text("Rides that fit you and the moment.").font(.odo(small ? 29 : 36, bold: true, style: .largeTitle)).tracking(-0.8)
                 Text("odo plans loops from your door, with the climbs, surfaces, weather and wind you will meet.")
                     .foregroundStyle(Palette.textMuted)
-                Picker("Account", selection: $mode) {
-                    ForEach(Mode.allCases, id: \.self) { Text($0.rawValue) }
-                }
-                .pickerStyle(.segmented)
-                .padding(.top, 12)
-                fields
+                fields.padding(.top, 4)
                 Problem(message: problem)
                 WideButton(mode.rawValue, action: enter)
+                TextButton(
+                    title: mode == .create ? "I already have an account" : "I am new here", color: Palette.primary
+                ) { mode = mode == .create ? .signIn : .create }
             }
-            .padding(24)
-            .padding(.top, 40)
+            .padding(.horizontal, 24)
+            .padding(.top, small ? 12 : 64)
+            .padding(.bottom, small ? 8 : 24)
+        }
+        // The whole screen, because the keyboard takes some of the page.
+        .background {
+            Color.clear
+                .ignoresSafeArea()
+                .onGeometryChange(for: Bool.self) { $0.size.height < 700 } action: { small = $0 }
         }
         .scrollBounceBehavior(.basedOnSize)
         // Keeps the clock readable when the keyboard pushes the page up.
@@ -79,9 +86,9 @@ struct WelcomeView: View {
     }
 
     private func field(_ title: String, @ViewBuilder input: () -> some View) -> some View {
-        VStack(spacing: 6) {
+        VStack(spacing: small ? 4 : 6) {
             FieldLabel(text: title)
-            input().padding(.horizontal, 16).frame(minHeight: 52).card(radius: 16)
+            input().field()
         }
     }
 

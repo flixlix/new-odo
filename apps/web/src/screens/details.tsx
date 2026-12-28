@@ -47,13 +47,13 @@ export const Details = ({
   return (
     <div
       ref={reading.page}
-      className={`relative overflow-y-auto overscroll-contain px-5 ${className}`}
+      className={`relative overflow-y-auto overscroll-contain ${className}`}
       onScroll={reading.onScroll}
     >
       <h2 className="sr-only">Details</h2>
       <Stats route={route} />
       {conditions === undefined ? null : (
-        <Warnings conditions={conditions} stretch={focus.stretch} onStretch={focus.toggleStretch} />
+        <Warnings conditions={conditions} place={focus.place} onPlace={focus.togglePlace} />
       )}
       <Climbs route={route} focus={focus} />
       <Composition
@@ -69,7 +69,7 @@ export const Details = ({
         </Composition>
       )}
       {conditions === undefined ? (
-        <div className="grid place-items-center border-t border-line py-10 text-primary">
+        <div className="card mt-3 grid place-items-center py-10 text-primary">
           {problem === null ? <Spinner /> : <Problem>{problem.message}</Problem>}
         </div>
       ) : (

@@ -86,14 +86,15 @@ struct RideGraph: View {
     private var axis: some View {
         GeometryReader { box in
             let heights = Heights(samples, shown: shown, size: box.size)
-            ForEach(ticks(in: shown).filter { heights.x($0) < box.size.width * 0.91 }, id: \.self) { tick in
+            // The last number leaves room for the end of the axis, however narrow the graph is.
+            ForEach(ticks(in: shown).filter { heights.x($0) < box.size.width - 56 }, id: \.self) { tick in
                 Text((tick / 1000).formatted(.number.locale(Locale(identifier: "en_US"))))
                     .fixedSize()
                     .position(x: max(4, heights.x(tick)), y: 7)
             }
-            Text("km").frame(maxWidth: .infinity, alignment: .trailing)
+            Text(Format.end(shown.to)).frame(maxWidth: .infinity, alignment: .trailing)
         }
-        .font(.numbers(11, style: .caption2))
+        .font(.numbers(12, style: .caption2))
         .foregroundStyle(Palette.textMuted)
         .frame(height: 14)
         .dynamicTypeSize(...DynamicTypeSize.xLarge)
@@ -119,7 +120,7 @@ private struct GraphMark: View {
         } else if let peak = samples.filter({ $0.at >= shown.from && $0.at <= shown.to })
             .max(by: { $0.elevation < $1.elevation }) {
             Text(Format.metres(peak.elevation))
-                .font(.numbers(11, style: .caption2))
+                .font(.numbers(12, style: .caption2))
                 .dynamicTypeSize(...DynamicTypeSize.xLarge)
                 .foregroundStyle(Palette.textMuted)
                 .fixedSize()

@@ -7,7 +7,7 @@ import type { MapLine } from '#web/components/map.tsx';
 import type { Stretch } from './along.ts';
 
 const EDGE = 8;
-const CORE = 5;
+export const CORE = 5.5;
 
 /** A route that stands out on every ground, because its edge is dark. */
 export const outlined = (track: readonly TrackPoint[], color: string): MapLine[] => [

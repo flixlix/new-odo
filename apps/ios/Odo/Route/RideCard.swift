@@ -34,14 +34,14 @@ struct RideCard: View {
             )
             .frame(minHeight: mapHeight ?? 0, maxHeight: mapHeight ?? .infinity)
             .overlay(alignment: .topTrailing) { wholeRide }
-            VStack(spacing: 4) {
+            VStack(spacing: 8) {
                 Readout(route: route, wind: wind, topics: topics, samples: samples, preview: preview)
                 HStack(alignment: .top, spacing: 14) {
                     if preview { playButton }
                     RideGraph(
                         samples: samples,
                         shown: preview ? whole : focus.stretch ?? whole,
-                        ground: Color(hex: focus.lens == .climbs && !preview ? "#E6F3EE" : "#E8EEEC"),
+                        ground: Color(hex: focus.lens == .climbs && !preview ? "#DDEFE6" : "#E6EBE5"),
                         paints: section.map { [Paint(stretch: $0, color: Palette.primary.opacity(0.28))] } ?? paints,
                         onTouch: ride.stop
                     )
@@ -54,14 +54,17 @@ struct RideCard: View {
         }
         .background(Palette.surface)
         .clipShape(.rect(cornerRadius: 24))
-        .overlay { RoundedRectangle(cornerRadius: 24).strokeBorder(Palette.line).allowsHitTesting(false) }
+        .card()
         .padding(.horizontal, 12)
     }
 
     /// The colours of the topic, or only those that the reader picked.
     private var paints: [Paint] {
         let only = focus.climb.map { route.climbs[$0] }
-        return (topics[focus.lens]?.pieces ?? [])
+        // What is a speck on the whole ride can be what someone is looking for.
+        let close = focus.kind != nil || focus.stretch != nil
+        let topic = topics[focus.lens]
+        return ((close ? topic?.exact : topic?.pieces) ?? [])
             .filter { piece in
                 (focus.kind == nil || piece.kind == focus.kind)
                     && (only.map { piece.stretch.from >= $0.from - 1 && piece.stretch.to <= $0.to + 1 } ?? true)
@@ -73,7 +76,8 @@ struct RideCard: View {
         var markers = [MapMarker(id: "start", kind: .start, position: route.start, label: "Start")]
         markers += route.stops.map(MapMarker.init(stop:))
         guard focus.lens == .climbs, !preview else { return markers }
-        for (index, climb) in route.climbs.enumerated()
+        // The longest way up first, because where two numbers collide on the map, the first one stays.
+        for (index, climb) in route.climbs.enumerated().sorted(by: { $0.element.ascent > $1.element.ascent })
         where focus.climb.map({ $0 == index }) ?? (climb.ascent >= Self.notable) {
             let side = route.track.outside(of: climb.stretch)
             markers.append(
@@ -160,6 +164,8 @@ private struct Readout: View {
     let topics: [Lens: Topic]
     let samples: [ElevationSample]
     let preview: Bool
+    /// Whether the line goes on beyond the edge, which only then fades.
+    @State private var overflows = false
 
     var body: some View {
         ScrollView(.horizontal) {
@@ -168,26 +174,38 @@ private struct Readout: View {
             }
             .lineLimit(1)
             .frame(minHeight: 20)
+            // Lets the last word leave the fade.
+            .padding(.trailing, 24)
+        }
+        .onScrollGeometryChange(for: Bool.self) { $0.contentSize.width - 24 > $0.containerSize.width } action: { _, new in
+            overflows = new
+        }
+        .mask {
+            HStack(spacing: 0) {
+                Color.black
+                LinearGradient(colors: [.black, overflows ? .clear : .black], startPoint: .leading, endPoint: .trailing)
+                    .frame(width: 24)
+            }
         }
         .scrollIndicators(.hidden)
         .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
-        .font(.odo(13))
+        .font(.odo(14))
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         .accessibilityElement(children: .combine)
     }
 
     @ViewBuilder private func point(_ at: Double) -> some View {
-        Text(Format.mark(at)).font(.numbers(13)).bold()
-        Text(Format.clock(route.time(at: at))).font(.numbers(13))
-        Text(Format.metres(samples.elevation(at: at))).font(.numbers(13))
-        Text(value(at)).font(.odo(13, bold: true))
+        Text(Format.mark(at)).font(.numbers(14, bold: true))
+        Text(Format.clock(route.time(at: at))).font(.numbers(14))
+        Text(Format.metres(samples.elevation(at: at))).font(.numbers(14))
+        Text(value(at)).font(.odo(14, bold: true))
     }
 
     private func value(_ at: Double) -> String {
         switch preview ? .climbs : focus.lens {
         case .climbs:
             let grade = Int(samples.grade(at: at).rounded())
-            return "\(grade > 0 ? "+" : "")\(grade) %"
+            return "\(grade > 0 ? "+" : grade < 0 ? "−" : "")\(abs(grade))%"
         case .surface: return kind(in: route.terrain, at: at)?.label ?? ""
         case .roads: return kind(in: route.roads, at: at)?.label ?? ""
         case .wind:
@@ -199,14 +217,14 @@ private struct Readout: View {
     @ViewBuilder private var resting: some View {
         if preview, route.sections.indices.contains(focus.section) {
             let section = route.sections[focus.section]
-            Text(section.name).font(.odo(13, bold: true))
-            Text(Format.range(section.stretch)).font(.numbers(13)).foregroundStyle(Palette.textMuted)
+            Text(section.name).font(.odo(14, bold: true))
+            Text(Format.range(section.stretch)).font(.numbers(14)).foregroundStyle(Palette.textMuted)
         } else if let index = focus.climb {
             let climb = route.climbs[index]
-            Text("Climb \(index + 1)").font(.odo(13, bold: true))
-            Text(Format.mark(climb.to - climb.from)).font(.numbers(13))
-            Text(String(format: "%.1f %% avg", climb.averageGrade)).font(.numbers(13))
-            Text("\(Int(climb.maxGrade.rounded())) % max").font(.numbers(13))
+            Text("Climb \(index + 1)").font(.odo(14, bold: true))
+            Text(Format.mark(climb.to - climb.from)).font(.numbers(14))
+            Text(String(format: "%.1f%% average", climb.averageGrade)).font(.numbers(14))
+            Text("\(Int(climb.maxGrade.rounded()))% at most").font(.numbers(14))
         } else {
             ForEach(key, id: \.self) { kind in
                 HStack(spacing: 6) {

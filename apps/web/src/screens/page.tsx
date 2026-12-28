@@ -7,20 +7,23 @@ import { MapBackdrop } from '#web/components/map-backdrop.tsx';
 /** A plain page with a way back, for settings and lists. */
 export const Page = ({
   title,
+  wide = false,
   children,
 }: {
   readonly title: string;
+  /** Has two columns on a desk. */
+  readonly wide?: boolean;
   readonly children: ReactNode;
 }): JSX.Element => {
   const router = useRouter();
   return (
-    <main className="mx-auto min-h-dvh max-w-xl px-5 pb-16">
-      <MapBackdrop />
-      <header className="sticky top-0 z-10 -mx-5 flex items-center gap-1 bg-canvas/95 px-2 pt-[calc(6px+env(safe-area-inset-top,0px))] pb-2">
+    <main className={`mx-auto min-h-dvh max-w-xl px-5 pb-16 ${wide ? 'lg:max-w-5xl' : ''}`}>
+      <MapBackdrop wide={wide} />
+      <header className="sticky top-0 z-10 -mx-5 flex items-center gap-1 bg-linear-to-b from-canvas from-80% to-canvas/0 px-2 pt-[calc(0.375rem+env(safe-area-inset-top,0px))] pb-4">
         <button
           type="button"
           aria-label="Back"
-          className="press grid size-11 place-items-center rounded-full"
+          className="press grid size-11 place-items-center rounded-full hover:bg-ink/5"
           onClick={() => {
             if (router.history.canGoBack()) {
               router.history.back();
@@ -31,7 +34,7 @@ export const Page = ({
         >
           <ChevronLeft className="size-7" aria-hidden />
         </button>
-        <h1 className="text-xl font-bold">{title}</h1>
+        <h1 className="text-2xl font-bold tracking-[-0.02em]">{title}</h1>
       </header>
       {children}
     </main>

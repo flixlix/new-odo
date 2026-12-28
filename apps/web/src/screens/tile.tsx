@@ -1,13 +1,14 @@
 import type { LatLon, Route, RouteProfile } from '@odo/contract';
 import { Link } from '@tanstack/react-router';
 import { Shuffle } from 'lucide-react';
+import { useState } from 'react';
 import type { JSX, ReactNode } from 'react';
 
+import { Amount } from '#web/components/amount.tsx';
 import { Button } from '#web/components/controls.tsx';
-import { DifficultyDots } from '#web/components/difficulty.tsx';
+import { Hills } from '#web/components/hills.tsx';
 import { Searching } from '#web/components/searching.tsx';
-import { Sparkline } from '#web/components/sparkline.tsx';
-import { formatDistance, formatDuration, formatMetres } from '#web/lib/format.ts';
+import { DIFFICULTY_LABEL, formatDistance, formatDuration, formatMetres } from '#web/lib/format.ts';
 import { useRefreshSuggestion } from '#web/lib/queries.ts';
 
 export const Frame = ({
@@ -20,15 +21,16 @@ export const Frame = ({
   readonly children: ReactNode;
 }): JSX.Element => (
   <div
-    className={`rounded-[28px] border border-black/10 p-1.5 shadow-float transition-[scale,opacity] duration-200 ease-swift motion-reduce:transition-none ${
-      active ? '' : 'max-lg:scale-[0.97]'
+    className={`relative flex h-[11.625rem] flex-col overflow-hidden rounded-[1.75rem] bg-white shadow-float transition-[scale,outline-color] duration-200 ease-swift motion-reduce:transition-none lg:h-[11rem] lg:outline-3 lg:outline-offset-2 ${
+      active ? 'lg:outline-(--ring)' : 'max-lg:scale-[0.97] lg:outline-transparent'
     }`}
-    style={{ background: profile.color }}
+    style={{ '--ring': profile.color }}
   >
-    <div className="relative rounded-[22px] bg-white p-4">{children}</div>
-    <p className="truncate px-3 pt-2 pb-1.5 text-center text-[15px] font-bold text-white [text-shadow:0_1px_2px_rgb(0_0_0/0.28)]">
-      {profile.name}
+    <p className="flex items-center gap-2 px-5 pt-4 pr-36 text-[0.875rem] leading-5 font-bold text-muted">
+      <span className="size-2.5 shrink-0 rounded-full" style={{ background: profile.color }} aria-hidden />
+      <span className="truncate">{profile.name}</span>
     </p>
+    {children}
   </div>
 );
 
@@ -36,47 +38,57 @@ const Ride = ({
   route,
   profile,
   start,
+  found,
 }: {
   readonly route: Route;
   readonly profile: RouteProfile;
   readonly start: LatLon | null;
+  /** Whether the rider saw odo search for it. */
+  readonly found: boolean;
 }): JSX.Element => {
   const refresh = useRefreshSuggestion(profile.id, start);
   if (refresh.isPending) {
     return <Searching wishes={profile.wishes} color={profile.color} />;
   }
   return (
-    <>
+    <div className={`contents ${found || refresh.isSuccess ? 'arrive' : ''}`}>
       <Link
         to="/route/$id"
         params={{ id: route.id }}
-        className="block rounded-xl after:absolute after:inset-0 after:rounded-[22px]"
+        viewTransition
+        className="px-5 outline-none after:absolute after:inset-0 after:rounded-[1.75rem] focus-visible:after:outline-3 focus-visible:after:-outline-offset-3 focus-visible:after:outline-primary"
       >
-        <h2 className="truncate pr-10 text-xl leading-tight font-bold">{route.name}</h2>
+        <h2 className="truncate pt-1 pr-8 text-[1.3125rem] leading-7 font-bold tracking-[-0.015em]">
+          {route.name}
+        </h2>
       </Link>
-      <p className="numbers mt-1 text-[14px]">
-        {formatDuration(route.duration)} · {formatDistance(route.distance)} · {formatMetres(route.ascent)}
+      <p className="flex items-baseline gap-4 px-5 pt-0.5 text-[1.0625rem]">
+        <Amount>{formatDuration(route.duration)}</Amount>
+        <Amount>{formatDistance(route.distance)}</Amount>
+        <Amount>{`↑ ${formatMetres(route.ascent)}`}</Amount>
       </p>
-      <div className="mt-2 mb-3">
-        <DifficultyDots difficulty={route.difficulty} />
-      </div>
-      <Sparkline
+      <p className="pointer-events-none absolute top-4 right-14 text-[0.875rem] leading-5 text-muted">
+        {DIFFICULTY_LABEL[route.difficulty]}
+      </p>
+      <Hills
         heights={route.sparkline}
         min={route.minElevation}
         max={route.maxElevation}
         color={profile.color}
+        deep
+        className="mt-auto h-24 lg:h-21"
       />
       <button
         type="button"
         aria-label="Suggest another ride"
-        className="press absolute top-2 right-2 grid size-11 place-items-center rounded-full text-muted"
+        className="press absolute top-1.5 right-2 grid size-11 place-items-center rounded-full text-muted hover:bg-canvas hover:text-ink"
         onClick={() => {
           refresh.mutate();
         }}
       >
         <Shuffle className="size-5" aria-hidden />
       </button>
-    </>
+    </div>
   );
 };
 
@@ -95,13 +107,14 @@ export const TileBody = ({
   readonly profile: RouteProfile;
   readonly start: LatLon | null;
 }): JSX.Element => {
+  const [searched] = useState(suggestion?.data === undefined);
   if (suggestion?.data !== undefined) {
-    return <Ride route={suggestion.data} profile={profile} start={start} />;
+    return <Ride route={suggestion.data} profile={profile} start={start} found={searched} />;
   }
   if (suggestion?.error) {
     return (
-      <div className="flex min-h-34 flex-col justify-between gap-3">
-        <p className="text-[15px]">{suggestion.error.message}</p>
+      <div className="flex flex-1 flex-col justify-between px-5 pt-2 pb-4">
+        <p className="line-clamp-3">{suggestion.error.message}</p>
         <Button
           tone="quiet"
           className="h-11!"
@@ -115,7 +128,7 @@ export const TileBody = ({
     );
   }
   return start === null ? (
-    <p className="min-h-34 text-[15px]">Choose where you start, and odo finds a ride for you.</p>
+    <p className="px-5 pt-2 text-lg leading-snug">Choose where you start, and odo finds a ride for you.</p>
   ) : (
     <Searching wishes={profile.wishes} color={profile.color} />
   );
