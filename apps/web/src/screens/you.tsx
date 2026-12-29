@@ -11,7 +11,9 @@ import { Button, Chips, Field, Problem, Slider, TextButton } from '#web/componen
 import { Hills } from '#web/components/hills.tsx';
 import { Sheet } from '#web/components/sheet.tsx';
 import { deleteAccount, request, signOut } from '#web/lib/api.ts';
+import { textIn } from '#web/lib/form.ts';
 import { formatDistance, formatDuration, formatMetres } from '#web/lib/format.ts';
+import { forgetVisit } from '#web/lib/known.ts';
 import { AVOIDANCES, BIKES, ELEVATION_LABEL, LEVELS, PRIORITIES, STOP_LABEL } from '#web/lib/options.ts';
 import { profilesQuery, riderQuery, savedQuery } from '#web/lib/queries.ts';
 
@@ -248,13 +250,21 @@ const Account = ({ email }: { readonly email: string }): JSX.Element => {
   const client = useQueryClient();
   const navigate = useNavigate();
   const [deleting, setDeleting] = useState(false);
-  const [password, setPassword] = useState('');
-  const leave = async (): Promise<void> => {
-    client.clear();
-    await navigate({ to: '/welcome' });
-  };
-  const out = useMutation({ mutationFn: signOut, onSuccess: leave });
-  const remove = useMutation({ mutationFn: async () => deleteAccount(password), onSuccess: leave });
+  const out = useMutation({
+    mutationFn: signOut,
+    onSuccess: async () => {
+      client.clear();
+      await navigate({ to: '/sign-in' });
+    },
+  });
+  const remove = useMutation({
+    mutationFn: deleteAccount,
+    onSuccess: async () => {
+      client.clear();
+      forgetVisit();
+      await navigate({ to: '/welcome' });
+    },
+  });
   return (
     <div className="space-y-3">
       <p className="truncate text-muted">{email}</p>
@@ -286,19 +296,19 @@ const Account = ({ email }: { readonly email: string }): JSX.Element => {
           className="space-y-4"
           onSubmit={(event) => {
             event.preventDefault();
-            remove.mutate();
+            remove.mutate(textIn(event.currentTarget, 'password'));
           }}
         >
           <p>Your profiles, routes, photos and everything odo learned about you are deleted for good.</p>
+          {/* Tells password managers whose password this is. */}
+          <input type="email" name="email" autoComplete="username" value={email} readOnly hidden />
           <Field
             label="Your password"
+            id="current-password"
+            name="password"
             type="password"
             autoComplete="current-password"
             required
-            value={password}
-            onChange={(event) => {
-              setPassword(event.currentTarget.value);
-            }}
           />
           {remove.error === null ? null : <Problem>{remove.error.message}</Problem>}
           <Button type="submit" tone="danger" busy={remove.isPending}>

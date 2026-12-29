@@ -6,6 +6,7 @@ import { z } from 'zod';
 
 import { ApiFailureError, request } from './api.ts';
 import { toOffsetTime } from './format.ts';
+import { rememberVisit } from './known.ts';
 import { searchPlaces } from './places.ts';
 
 export const queryClient = new QueryClient({
@@ -27,7 +28,11 @@ const pathOf = ({ kind, id }: RouteSource): string => (kind === 'own' ? `/routes
 export const gpxHref = (source: RouteSource): string => `/api${pathOf(source)}/gpx`;
 
 export const riderQuery = queryOptions({
-  queryFn: async () => request('GET', '/rider', Rider),
+  queryFn: async () => {
+    const rider = await request('GET', '/rider', Rider);
+    rememberVisit();
+    return rider;
+  },
   queryKey: ['rider'],
 });
 
