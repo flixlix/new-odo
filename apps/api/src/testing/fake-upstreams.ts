@@ -2,6 +2,7 @@ import type { LatLon } from '@odo/contract';
 import { destination, distanceBetween } from '@odo/engine';
 import { encode } from 'fast-png';
 import { Hono } from 'hono';
+import { z } from 'zod';
 
 import { fakeTiles } from './fake-tiles.ts';
 import { fakeValhalla } from './fake-valhalla.ts';
@@ -179,6 +180,64 @@ const terrainTile = (zoom: number, x: number, y: number): Uint8Array<ArrayBuffer
   return new Uint8Array(encode({ channels: 3, data: new Uint8Array(data), height: TILE, width: TILE }));
 };
 
+const task = (id: number, status: string): object => ({
+  task: {
+    errors: [],
+    id,
+    items: status === 'completed' ? [{ item_id: id, item_type: 'route', item_url: null }] : [],
+    status,
+  },
+});
+
+/** The number in an address such as `/tasks/12.json`. */
+const numberIn = (file: string): number => Number(file.replace('.json', ''));
+
+/** Ride with GPS for one rider. Uploads take a moment, and a pin is what brings a ride to the bike computer. */
+const createFakeRideWithGps = (): Hono => {
+  const uploads: string[] = [];
+  const pinned = new Set<number>();
+  return (
+    new Hono()
+      .get('/oauth/authorize', (context) => {
+        const { redirect_uri: back = '', state = '' } = context.req.query();
+        return context.redirect(`${back}?${new URLSearchParams({ code: 'granted', state }).toString()}`);
+      })
+      .post('/oauth/token.json', async (context) => {
+        const { code } = z.object({ code: z.string() }).parse(await context.req.json());
+        return code === 'granted'
+          ? context.json({ access_token: 'let-me-in', token_type: 'Bearer', user_id: 1 })
+          : context.json({ error: 'invalid_grant' }, 401);
+      })
+      .post('/oauth/revoke.json', (context) => context.json({}))
+      .use('/api/v1/*', async (context, next) => {
+        if (context.req.header('authorization') === 'Bearer let-me-in') {
+          await next();
+          return;
+        }
+        context.res = context.json({ errors: ['Authentication is required and has failed'] }, 401);
+      })
+      .post('/api/v1/routes', async (context) => {
+        const { file } = await context.req.parseBody();
+        uploads.push(file instanceof File ? await file.text() : '');
+        return context.json(task(uploads.length, 'pending'), 202);
+      })
+      .get('/api/v1/tasks/:file', (context) =>
+        context.json(task(numberIn(context.req.param('file')), 'completed')),
+      )
+      .post('/api/v1/collections/pinned/items.json', async (context) => {
+        const { item } = z.object({ item: z.object({ id: z.number() }) }).parse(await context.req.json());
+        pinned.add(item.id);
+        return context.body(null, 204);
+      })
+      .delete('/api/v1/collections/pinned/items/route/:file', (context) => {
+        pinned.delete(numberIn(context.req.param('file')));
+        return context.body(null, 204);
+      })
+      // Not part of the real service. Tests look here for what arrived.
+      .get('/arrived', (context) => context.json({ pinned: [...pinned], uploads }))
+  );
+};
+
 export const createFakeUpstreams = (): Hono =>
   new Hono()
     .get('/brouter', (context) => {
@@ -205,4 +264,5 @@ export const createFakeUpstreams = (): Hono =>
     .get('/reverse', (context) => context.json(photon()))
     .route('/planet', fakeTiles())
     .route('/', fakeValhalla({ elevationAt, winding }))
-    .get('/w/api.php', (context) => context.json({}));
+    .get('/w/api.php', (context) => context.json({}))
+    .route('/', createFakeRideWithGps());

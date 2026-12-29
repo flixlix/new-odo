@@ -5,6 +5,7 @@ import type { Context } from 'hono';
 import { z } from 'zod';
 
 import { photosAlong } from '#api/community.ts';
+import { createComputers } from '#api/computers.ts';
 import { conditionsFor } from '#api/conditions.ts';
 import { body, query } from '#api/context.ts';
 import type { Dependencies, SignedIn } from '#api/context.ts';
@@ -26,6 +27,7 @@ const gpxResponse = (context: Context, { route }: StoredRoute): Response => {
 
 export const rideRoutes = (dependencies: Dependencies): Hono<SignedIn> => {
   const { database } = dependencies;
+  const computers = createComputers(dependencies);
   const planner = createPlanner(dependencies);
   return new Hono<SignedIn>()
     .post('/profiles/:id/suggestion', body(SuggestInput), async (context) => {
@@ -52,13 +54,13 @@ export const rideRoutes = (dependencies: Dependencies): Hono<SignedIn> => {
       return context.json(route);
     })
     .patch('/routes/:id', body(RouteUpdate), async (context) => {
-      const { route } = await updateRoute(
-        database,
-        context.var.session.userId,
-        context.req.param('id'),
-        context.req.valid('json'),
-      );
-      return context.json(route);
+      const { userId } = context.var.session;
+      const update = context.req.valid('json');
+      const stored = await updateRoute(database, userId, context.req.param('id'), update);
+      if (update.saved === true) {
+        await computers.sendSaved(userId, stored);
+      }
+      return context.json(stored.route);
     })
     .delete('/routes/:id', async (context) => {
       await deleteRoute(database, context.var.session.userId, context.req.param('id'));

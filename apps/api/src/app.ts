@@ -8,6 +8,7 @@ import { errorBody, requireSession } from './context.ts';
 import type { Dependencies, SignedIn } from './context.ts';
 import { RequestError } from './request-error.ts';
 import { communityRoutes, photoRoutes } from './routes/community.ts';
+import { computerRoutes } from './routes/computers.ts';
 import { riderRoutes } from './routes/riders.ts';
 import { rideRoutes, sharedRoutes } from './routes/rides.ts';
 
@@ -19,7 +20,8 @@ export const createApp = (dependencies: Dependencies): Hono => {
     .use(requireSession(dependencies.auth))
     .route('/', riderRoutes(dependencies))
     .route('/', rideRoutes(dependencies))
-    .route('/', communityRoutes(dependencies));
+    .route('/', communityRoutes(dependencies))
+    .route('/', computerRoutes(dependencies));
 
   return (
     new Hono()

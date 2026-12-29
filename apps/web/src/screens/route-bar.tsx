@@ -1,4 +1,4 @@
-import type { Route } from '@odo/contract';
+import type { Delivery, Route } from '@odo/contract';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { Bike, Bookmark, BookmarkCheck, BookmarkX, Navigation, Share2 } from 'lucide-react';
 import { useState } from 'react';
@@ -6,6 +6,7 @@ import type { JSX } from 'react';
 
 import { Button, Knob, Problem, Steady, TextButton } from '#web/components/controls.tsx';
 import { Sheet } from '#web/components/sheet.tsx';
+import { useDelivery } from '#web/lib/computer.ts';
 import { gpxHref, useUpdateRoute } from '#web/lib/queries.ts';
 import type { RouteSource } from '#web/lib/queries.ts';
 
@@ -23,21 +24,53 @@ const sendTrack = async (route: Route, source: RouteSource): Promise<void> => {
   }
 };
 
-/** Hands over the track, and tells whether that went wrong. Closing the share sheet is a choice, not a failure. */
-const useSendTrack = (
-  route: Route,
-  source: RouteSource,
-): { readonly failed: boolean; readonly send: () => Promise<void> } => {
+const LABEL = {
+  failed: 'Send to bike computer again',
+  none: 'Send to bike computer',
+  sending: 'Sending to bike computer',
+  sent: 'Sent to bike computer',
+} as const satisfies Record<Delivery['state'], string>;
+
+type SendTrack = {
+  readonly busy: boolean;
+  readonly connected: boolean;
+  readonly label: string;
+  readonly problem: string | null;
+  readonly send: () => void;
+};
+
+/** Sends the ride to a connected bike computer, or else hands over a file for it. */
+const useSendTrack = (route: Route, source: RouteSource): SendTrack => {
   const [failed, setFailed] = useState(false);
-  const send = async (): Promise<void> => {
+  const delivery = useDelivery(route.id, source.kind === 'own');
+  const share = async (): Promise<void> => {
     try {
       await sendTrack(route, source);
       setFailed(false);
     } catch (error) {
+      // Closing the share sheet is a choice, not a failure.
       setFailed(!(error instanceof DOMException && error.name === 'AbortError'));
     }
   };
-  return { failed, send };
+  if (delivery.connected) {
+    const lost = delivery.state === 'failed' ? 'The ride did not reach your bike computer.' : null;
+    return {
+      busy: delivery.state === 'sending',
+      connected: true,
+      label: LABEL[delivery.state],
+      problem: delivery.error?.message ?? lost,
+      send: delivery.send,
+    };
+  }
+  return {
+    busy: false,
+    connected: false,
+    label: LABEL.none,
+    problem: failed ? 'The file could not be handed over. Try again.' : null,
+    send: () => {
+      void share();
+    },
+  };
 };
 
 const ReadySheet = ({
@@ -51,7 +84,7 @@ const ReadySheet = ({
 }): JSX.Element => {
   const navigate = useNavigate();
   const update = useUpdateRoute(route.id);
-  const { failed, send } = useSendTrack(route, { id: route.id, kind: 'own' });
+  const { busy, connected, label, problem, send } = useSendTrack(route, { id: route.id, kind: 'own' });
   return (
     <Sheet title="Ready to ride?" open={open} onClose={onClose}>
       <div className="space-y-3">
@@ -62,18 +95,15 @@ const ReadySheet = ({
         >
           <Navigation className="size-5" aria-hidden /> Start navigation
         </Button>
-        <Button
-          tone="quiet"
-          onClick={() => {
-            void send();
-          }}
-        >
-          <Share2 className="size-5" aria-hidden /> Send to bike computer
+        <Button tone="quiet" busy={busy} onClick={send}>
+          {busy ? null : <Share2 className="size-5" aria-hidden />} {label}
         </Button>
         <p className="px-2 text-center text-[0.875rem] font-normal text-muted">
-          odo hands over a GPX file, which Garmin Connect, Wahoo and Hammerhead can open.
+          {connected
+            ? 'It goes through Ride with GPS and shows up after your bike computer syncs.'
+            : 'odo hands over a GPX file, which Garmin Connect, Wahoo and Hammerhead can open.'}
         </p>
-        {failed ? <Problem>The file could not be handed over. Try again.</Problem> : null}
+        {problem === null ? null : <Problem>{problem}</Problem>}
         <TextButton
           onClick={() => {
             update.mutate({ saved: false });
@@ -203,11 +233,11 @@ export const DeskActions = ({
   readonly source: RouteSource;
 }): JSX.Element => {
   const update = useUpdateRoute(route.id);
-  const { failed, send } = useSendTrack(route, source);
+  const { busy, label, problem, send } = useSendTrack(route, source);
   const navigate = useNavigate();
   return (
     <div className="shrink-0 space-y-3 px-5 pt-3 pb-5">
-      {failed ? <Problem>The file could not be handed over. Try again.</Problem> : null}
+      {problem === null ? null : <Problem>{problem}</Problem>}
       <div className="flex gap-2">
         {source.kind === 'own' ? (
           <Button
@@ -231,14 +261,8 @@ export const DeskActions = ({
             Plan a ride
           </Button>
         )}
-        <Button
-          tone="quiet"
-          className="flex-[1.4] px-3! text-[1rem]!"
-          onClick={() => {
-            void send();
-          }}
-        >
-          Send to bike computer
+        <Button tone="quiet" className="flex-[1.4] px-3! text-[1rem]!" busy={busy} onClick={send}>
+          {label}
         </Button>
       </div>
     </div>

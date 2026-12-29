@@ -1,6 +1,17 @@
-import { ApiError, Conditions, Photo, Rider, Route, RouteProfile, RouteSummary } from '@odo/contract';
+import {
+  ApiError,
+  BikeComputer,
+  Conditions,
+  Delivery,
+  Photo,
+  Rider,
+  Route,
+  RouteProfile,
+  RouteSummary,
+} from '@odo/contract';
 import type { Onboarding } from '@odo/contract';
 import { connectLocal } from '@odo/db/local';
+import { defaultProfiles } from '@odo/engine';
 import type { Hono } from 'hono';
 import { beforeAll, describe, expect, it } from 'vite-plus/test';
 import { z } from 'zod';
@@ -27,9 +38,14 @@ const answers: Onboarding = {
 
 const now = (): number => NOW;
 
-const buildApp = async (works: { routing: boolean; map: boolean }): Promise<Hono> => {
+type Works = { readonly map: boolean; readonly routing: boolean };
+
+const buildApp = async (
+  works: Works,
+  fake = createFakeUpstreams(),
+  tasks: Promise<void>[] = [],
+): Promise<Hono> => {
   const database = await connectLocal(null);
-  const fake = createFakeUpstreams();
   const base = 'http://fake';
   return createApp({
     auth: createAuth(database, {
@@ -39,9 +55,22 @@ const buildApp = async (works: { routing: boolean; map: boolean }): Promise<Hono
       secret: 'only-for-this-test-run-0123456789',
     }),
     database,
+    later: (task) => {
+      tasks.push(task);
+    },
     now,
+    secret: 'only-for-this-test-run-0123456789',
     services: createServices(
-      { brouter: base, openMeteo: base, overpass: base, photon: base, terrain: base, wikimedia: base },
+      {
+        brouter: base,
+        openMeteo: base,
+        overpass: base,
+        photon: base,
+        rideWithGps: base,
+        terrain: base,
+        wikimedia: base,
+      },
+      { clientId: 'odo', clientSecret: 'secret' },
       async (url, init) => {
         if ((!works.routing && url.includes('/brouter')) || (!works.map && url.includes('/interpreter'))) {
           throw new TypeError('connection refused');
@@ -374,5 +403,94 @@ describe('behind a proxy', () => {
 
     expect(own.status).toBe(200);
     expect(own.headers.get('set-cookie')).toContain('Secure');
+  });
+});
+
+const Arrived = z.object({ pinned: z.array(z.number()), uploads: z.array(z.string()) });
+
+describe('the way to a bike computer', { timeout: 30_000 }, () => {
+  const CODE = { code: 'granted', redirectUri: 'http://localhost:5173/computer' };
+  const works = { map: true, routing: true };
+  const fake = createFakeUpstreams();
+  const tasks: Promise<void>[] = [];
+  let app: Hono;
+  let send: Send;
+
+  const arrived = async (): Promise<z.infer<typeof Arrived>> => {
+    await Promise.all(tasks);
+    const response = await fake.request('/arrived');
+    return Arrived.parse(await response.json());
+  };
+  const plan = async (): Promise<Route> =>
+    send('POST', '/routes', Route, {
+      profileId: null,
+      start: START,
+      startTime: RIDE,
+      wishes: defaultProfiles(answers)[0]?.wishes,
+    });
+  const stateOf = async ({ id }: Route): Promise<string> => {
+    const { state } = await send('GET', `/routes/${id}/delivery`, Delivery);
+    return state;
+  };
+
+  beforeAll(async () => {
+    app = await buildApp(works, fake, tasks);
+    send = await signUp(app, 'garmin@example.com');
+    await send('POST', '/rider/onboarding', Rider, answers);
+  });
+
+  it('starts with a permission', async () => {
+    const before = await send('GET', '/computer', BikeComputer);
+    const route = await plan();
+    const refused = await send('POST', `/routes/${route.id}/delivery`, ApiError);
+    const wrong = await send('PUT', '/computer', ApiError, { ...CODE, code: 'made-up' });
+    const after = await send('PUT', '/computer', BikeComputer, CODE);
+
+    expect(before.connected).toBe(false);
+    expect(before.connectUrl).toContain('/oauth/authorize?client_id=odo');
+    expect(refused.error.code).toBe('invalid');
+    expect(wrong.error.code).toBe('upstream');
+    expect(after).toMatchObject({ automatic: true, connected: true });
+  });
+
+  it('takes a ride there once it is saved, and only once', async () => {
+    const route = await plan();
+    const before = await stateOf(route);
+    await send('PATCH', `/routes/${route.id}`, Route, { saved: true });
+    const { pinned, uploads } = await arrived();
+    const after = await stateOf(route);
+    await send('POST', `/routes/${route.id}/delivery`, Delivery);
+    const again = await arrived();
+
+    expect(before).toBe('none');
+    expect(after).toBe('sent');
+    expect(uploads).toHaveLength(1);
+    expect(uploads[0]).toContain('<Trackpoint>');
+    expect(pinned).toHaveLength(1);
+    expect(again.uploads).toHaveLength(1);
+  });
+
+  it('waits to be asked if the rider prefers that', async () => {
+    await send('PATCH', '/computer', BikeComputer, { automatic: false });
+    const route = await plan();
+    await send('PATCH', `/routes/${route.id}`, Route, { saved: true });
+    const { uploads } = await arrived();
+
+    await expect(stateOf(route)).resolves.toBe('none');
+    expect(uploads).toHaveLength(1);
+  });
+
+  it('keeps the rides of others to themselves', async () => {
+    const stranger = await signUp(app, 'stranger@example.com');
+    const route = await plan();
+    const answer = await stranger('POST', `/routes/${route.id}/delivery`, ApiError);
+
+    expect(answer.error.code).toBe('not_found');
+  });
+
+  it('forgets the permission when asked to', async () => {
+    const after = await send('DELETE', '/computer', BikeComputer);
+
+    expect(after.connected).toBe(false);
   });
 });

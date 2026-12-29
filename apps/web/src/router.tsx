@@ -10,6 +10,7 @@ import { z } from 'zod';
 
 import { ApiFailureError } from './lib/api.ts';
 import { queryClient, riderQuery } from './lib/queries.ts';
+import { ComputerScreen } from './screens/computer.tsx';
 import { Home } from './screens/home.tsx';
 import { Broken, Lost } from './screens/lost.tsx';
 import { Onboarding } from './screens/onboarding.tsx';
@@ -79,6 +80,14 @@ const you = createRoute({
   path: '/you',
 });
 
+/** Where Ride with GPS sends riders back to. */
+const computer = createRoute({
+  beforeLoad: requireOnboarded,
+  component: ComputerScreen,
+  getParentRoute: () => root,
+  path: '/computer',
+});
+
 const profile = createRoute({
   beforeLoad: requireOnboarded,
   component: () => {
@@ -144,7 +153,19 @@ const shared = createRoute({
 
 export const router = createRouter({
   defaultPreload: false,
-  routeTree: root.addChildren([home, welcome, onboarding, you, profile, route, draw, redraw, ride, shared]),
+  routeTree: root.addChildren([
+    home,
+    welcome,
+    onboarding,
+    you,
+    computer,
+    profile,
+    route,
+    draw,
+    redraw,
+    ride,
+    shared,
+  ]),
   scrollRestoration: true,
 });
 
