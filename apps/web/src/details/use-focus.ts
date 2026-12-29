@@ -63,7 +63,7 @@ const around = ({ from, to }: Stretch, distance: number): Stretch => ({
 const same = (a: Stretch | null, b: Stretch): boolean => a?.from === b.from && a.to === b.to;
 
 /** What the rider is looking at, so that the map, the graph and the text all show the same thing. */
-export const useFocus = (route: Route): Focus => {
+export const useFocus = (route: Pick<Route, 'climbs' | 'distance' | 'sections'>): Focus => {
   const [state, setState] = useState(START);
   const { climbs, distance, sections } = route;
   const point = useCallback(

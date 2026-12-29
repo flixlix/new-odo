@@ -1,5 +1,11 @@
 import type { Rider } from '@odo/contract';
-import { createRootRoute, createRoute, createRouter, redirect } from '@tanstack/react-router';
+import {
+  createRootRoute,
+  createRoute,
+  createRouter,
+  lazyRouteComponent,
+  redirect,
+} from '@tanstack/react-router';
 import { z } from 'zod';
 
 import { ApiFailureError } from './lib/api.ts';
@@ -95,6 +101,25 @@ const route = createRoute({
   validateSearch: View,
 });
 
+/** Loaded only by those who draw, because it brings a lot along. */
+const Planner = lazyRouteComponent(async () => import('./planner/planner.tsx'), 'Planner');
+
+const draw = createRoute({
+  beforeLoad: requireOnboarded,
+  component: () => <Planner id={null} />,
+  getParentRoute: () => root,
+  path: '/draw',
+});
+const redraw = createRoute({
+  beforeLoad: requireOnboarded,
+  component: () => {
+    const { id } = redraw.useParams();
+    return <Planner key={id} id={id} />;
+  },
+  getParentRoute: () => root,
+  path: '/draw/$id',
+});
+
 const ride = createRoute({
   beforeLoad: requireOnboarded,
   component: () => {
@@ -119,7 +144,7 @@ const shared = createRoute({
 
 export const router = createRouter({
   defaultPreload: false,
-  routeTree: root.addChildren([home, welcome, onboarding, you, profile, route, ride, shared]),
+  routeTree: root.addChildren([home, welcome, onboarding, you, profile, route, draw, redraw, ride, shared]),
   scrollRestoration: true,
 });
 

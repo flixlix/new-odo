@@ -106,10 +106,10 @@ export const roadTypeOf = (tags: WayTags): RoadType => {
   }
 };
 
-type Span<Kind extends string> = { from: number; to: number; kind: Kind };
+export type Span<Kind extends string> = { from: number; to: number; kind: Kind };
 
 /** Joins neighbours of one kind, and folds stretches too short to notice into the one before. */
-const spansOf = <Kind extends string>(
+export const spansOf = <Kind extends string>(
   line: Line,
   kindOf: (tags: WayTags) => Kind,
   shortest: number,

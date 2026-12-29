@@ -3,8 +3,11 @@ import { destination, distanceBetween } from '@odo/engine';
 import { encode } from 'fast-png';
 import { Hono } from 'hono';
 
+import { fakeTiles } from './fake-tiles.ts';
+import { fakeValhalla } from './fake-valhalla.ts';
+
 /**
- * A stand-in for BRouter, Open-Meteo, Overpass, Photon and Wikimedia that
+ * A stand-in for BRouter, Valhalla, Open-Meteo, Overpass, Photon and Wikimedia that
  * answers in their formats from a made-up landscape. Tests and offline checks
  * use it; odo itself never does.
  */
@@ -200,4 +203,6 @@ export const createFakeUpstreams = (): Hono =>
     })
     .get('/api', (context) => context.json(photon()))
     .get('/reverse', (context) => context.json(photon()))
+    .route('/planet', fakeTiles())
+    .route('/', fakeValhalla({ elevationAt, winding }))
     .get('/w/api.php', (context) => context.json({}));

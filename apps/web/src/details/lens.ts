@@ -1,5 +1,6 @@
 import type { Route, Steepness, WindEffect } from '@odo/contract';
 import { sharesOf } from '@odo/engine';
+import type { Calm, Scenery, Surroundings } from '@odo/engine';
 import { colors } from '@odo/map-style';
 
 import type { Stretch } from '#web/lib/along.ts';
@@ -8,12 +9,12 @@ import { KIND_COLOR, KIND_LABEL, STEEPNESS_COLOR } from './look.ts';
 import type { Kind } from './look.ts';
 
 /** The one topic that the map and the graph talk about at a time. */
-export type Lens = 'climbs' | 'roads' | 'surface' | 'wind';
+export type Lens = 'climbs' | 'roads' | 'scenery' | 'surface' | 'traffic' | 'wind';
 
 export type Effect = 'head' | 'side' | 'tail';
 
 /** What a stretch can be, whichever topic it belongs to. */
-export type PaintKind = Effect | Kind | Steepness;
+export type PaintKind = Calm | Effect | Kind | Scenery | Steepness;
 
 type Span = Stretch & { readonly kind: PaintKind };
 
@@ -39,7 +40,9 @@ export type Topic = {
 export const LENS_LABEL: Readonly<Record<Lens, string>> = {
   climbs: 'Climbs',
   roads: 'Roads',
+  scenery: 'Scenery',
   surface: 'Surface',
+  traffic: 'Traffic',
   wind: 'Wind',
 };
 
@@ -53,16 +56,30 @@ export const CLIMB_KEY: readonly (readonly [string, string])[] = [
 const COLOR: Readonly<Record<PaintKind, string>> = {
   ...KIND_COLOR,
   ...STEEPNESS_COLOR,
+  busy: colors.roadCountry,
+  calm: colors.roadBackroad,
+  forest: colors.sceneryForest,
+  free: colors.roadCycleway,
   head: colors.headwind,
+  open: colors.sceneryOpen,
   side: colors.windNeutral,
   tail: colors.tailwind,
+  town: colors.sceneryTown,
+  water: colors.sceneryWater,
 };
 
-const LABEL: Readonly<Record<Effect | Kind, string>> = {
+const LABEL: Readonly<Record<Exclude<PaintKind, Steepness>, string>> = {
   ...KIND_LABEL,
+  busy: 'Busy road',
+  calm: 'Quiet road',
+  forest: 'Woods',
+  free: 'No cars',
   head: 'Headwind',
+  open: 'Open country',
   side: 'Little effect',
   tail: 'Tailwind',
+  town: 'Built-up',
+  water: 'By the water',
 };
 
 /** Shorter than this share of the ride and a stretch is a speck, not information. */
@@ -107,7 +124,7 @@ const coloured = (spans: readonly Span[]): Paint[] =>
   spans.map(({ from, kind, to }) => ({ color: COLOR[kind], from, kind, to }));
 
 const composed = (
-  spans: readonly (Stretch & { readonly kind: Effect | Kind })[],
+  spans: readonly (Stretch & { readonly kind: Exclude<PaintKind, Steepness> })[],
   distance: number,
 ): Topic => ({
   entries: sharesOf(spans).map((share) => ({ ...share, color: COLOR[share.kind], label: LABEL[share.kind] })),
@@ -127,9 +144,13 @@ export type Topics = Readonly<Record<Lens, Topic>>;
 export const topicsOf = (
   route: Pick<Route, 'climbs' | 'distance' | 'roads' | 'terrain'>,
   wind: readonly WindEffect[],
+  /** Only known in the editor, which has the way under every piece of the line. */
+  around?: Pick<Surroundings, 'calm' | 'scenery'>,
 ): Topics => ({
   climbs: steepnessOf(route),
   roads: composed(route.roads, route.distance),
+  scenery: composed(around?.scenery ?? [], route.distance),
   surface: composed(route.terrain, route.distance),
+  traffic: composed(around?.calm ?? [], route.distance),
   wind: composed(windSpans(wind), route.distance),
 });

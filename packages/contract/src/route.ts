@@ -46,10 +46,10 @@ export const Section = Span.extend({
 });
 export type Section = z.infer<typeof Section>;
 
-export const StopPoint = Place.extend({
-  at: z.number(),
-  kind: z.enum(['swim', 'cafe', 'viewpoint', 'water']),
-});
+export const StopKind = z.enum(['swim', 'cafe', 'viewpoint', 'water']);
+export type StopKind = z.infer<typeof StopKind>;
+
+export const StopPoint = Place.extend({ at: z.number(), kind: StopKind });
 export type StopPoint = z.infer<typeof StopPoint>;
 
 export const TurnKind = z.enum([
@@ -73,6 +73,14 @@ export const Turn = z.object({
   kind: TurnKind,
 });
 export type Turn = z.infer<typeof Turn>;
+
+/** A point that the rider set by hand, `at` in metres from the start. */
+export const Waypoint = LatLon.extend({
+  at: z.number().min(0),
+  label: z.string().min(1).max(200).optional(),
+  stop: StopKind.optional(),
+});
+export type Waypoint = z.infer<typeof Waypoint>;
 
 export const RouteSummary = z.object({
   ascent: z.number(),
@@ -112,6 +120,8 @@ export const Route = RouteSummary.extend({
   texts: z.object({ elevation: z.string(), terrain: z.string(), roads: z.string() }),
   track: z.array(TrackPoint).min(2),
   turns: z.array(Turn),
+  /** Only for a route that was drawn by hand. */
+  waypoints: z.array(Waypoint).optional(),
   wishes: RideWishes,
 });
 export type Route = z.infer<typeof Route>;
@@ -124,6 +134,27 @@ export const RouteUpdate = z
   })
   .partial();
 export type RouteUpdate = z.infer<typeof RouteUpdate>;
+
+/**
+ * A route drawn on the map. Ways repeat a lot, so each kind comes once in `tags`,
+ * and `runs` says how many pieces of the line in a row lie on which.
+ */
+export const DrawnInput = z.object({
+  junctions: z.array(LatLon.extend({ exit: z.number().int().nullable() })).max(10_000),
+  name: z.string().trim().min(1).max(80),
+  points: z
+    .array(z.tuple([z.number(), z.number(), z.number()]))
+    .min(2)
+    .max(60_000),
+  /** The drawn route that this is a new version of. */
+  replaces: z.uuid().nullable(),
+  runs: z.array(z.tuple([z.number().int().min(0), z.number().int().min(1)])).max(60_000),
+  startTime: z.iso.datetime({ offset: true }),
+  tags: z.array(z.record(z.string().max(40), z.string().max(80))).max(5000),
+  waypoints: z.array(Waypoint).min(2).max(300),
+  wishes: RideWishes,
+});
+export type DrawnInput = z.infer<typeof DrawnInput>;
 
 export const RerouteReason = z.enum(['rain', 'tired', 'blocked', 'off_route']);
 export type RerouteReason = z.infer<typeof RerouteReason>;

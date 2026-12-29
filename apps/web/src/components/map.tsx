@@ -1,27 +1,17 @@
 import 'maplibre-gl/dist/maplibre-gl.css';
 import type { LatLon, TrackPoint } from '@odo/contract';
-import { bounds, nearestOnTrack, pointAt, toLatLon } from '@odo/engine';
-import { colors, mapStyle } from '@odo/map-style';
-import type { Feature, FeatureCollection } from 'geojson';
-import { AttributionControl, GeoJSONSource, Map as MapLibre, Marker, setWorkerUrl } from 'maplibre-gl';
-import type { ExpressionSpecification, MapMouseEvent } from 'maplibre-gl';
-import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
-import { useEffect, useRef, useState } from 'react';
+import { nearestOnTrack, pointAt, toLatLon } from '@odo/engine';
+import { colors } from '@odo/map-style';
+import { Marker } from 'maplibre-gl';
+import type { Map as MapLibre, MapMouseEvent } from 'maplibre-gl';
+import { useEffect, useRef } from 'react';
 import type { JSX } from 'react';
 
 import { enlarged } from '#web/lib/enlarged.ts';
-import { abrupt, calm } from '#web/lib/motion.ts';
+import { calm } from '#web/lib/motion.ts';
 
-setWorkerUrl(workerUrl);
-
-export type MapLine = {
-  readonly track: readonly TrackPoint[];
-  readonly color: string;
-  /** Pixels, at every zoom. */
-  readonly width: number;
-  /** Flat ends, for lines that continue in another colour. They lie on top of the round ones. */
-  readonly flat?: boolean;
-};
+import { useCursor, useFaded, useFrame, useLines, useMap } from './map-canvas.ts';
+import type { MapLine, Padding } from './map-canvas.ts';
 
 export type MapMarker = LatLon & {
   readonly key: string;
@@ -29,13 +19,6 @@ export type MapMarker = LatLon & {
   readonly label?: string;
   /** Pixels to the right and down from its place. */
   readonly offset?: [number, number];
-};
-
-type Padding = {
-  readonly top: number;
-  readonly bottom: number;
-  readonly left: number;
-  readonly right: number;
 };
 
 type RouteMapProps = {
@@ -66,21 +49,12 @@ type RouteMapProps = {
   readonly className?: string;
 };
 
-const SOURCE = 'odo-routes';
-const CREDITS_SHOWN = 5000;
 const NO_PADDING: Padding = { bottom: 36, left: 36, right: 36, top: 36 };
-/** How much closer than the whole ride the map gets while it follows the cursor. */
-const CHASE_ZOOM = Math.log2(2.2);
-/** The share of the way to its goal that the camera covers in a frame. */
-const CHASE_PACE = 0.08;
 /** Milliseconds between two positions of the rider, within reason. */
 const STRIDE = { max: 1200, min: 250 };
-/** The same curve as `--ease-swift`. */
-const swift = (share: number): number => 1 - (1 - share) ** 5;
 const evenly = (share: number): number => share;
 /** Pixels between the mouse and the route within which it counts as pointed at. */
 const REACH = 16;
-const FADE = 0.38;
 /** Pixels between the middles of two marks below which one hides the other. */
 const CLEAR = 19;
 
@@ -94,47 +68,6 @@ const MARKER_CLASS: Readonly<Record<MapMarker['kind'], string>> = {
   rider: 'size-6 rounded-full border-4 border-white bg-[#2f7cf6] shadow-float',
   start: 'size-4 rounded-full border-[3px] border-white bg-ink shadow-float',
   stop: 'size-5 rounded-full border-4 border-white bg-primary shadow-float',
-};
-
-const toFeature = ({ track, color, width, flat = false }: MapLine, order: number): Feature => ({
-  geometry: { coordinates: track.map(([lon, lat]) => [lon, lat]), type: 'LineString' },
-  properties: { color, flat, order, width },
-  type: 'Feature',
-});
-
-const collection = (lines: readonly MapLine[]): FeatureCollection => ({
-  features: lines.filter((line) => line.track.length > 1).map(toFeature),
-  type: 'FeatureCollection',
-});
-
-const addRouteLayers = (map: MapLibre): void => {
-  const width: ExpressionSpecification = ['*', ['get', 'width'], enlarged()];
-  const labels = map.getStyle().layers.find(({ type }) => type === 'symbol');
-  map.addLayer(
-    {
-      id: 'odo-fade',
-      paint: { 'background-color': colors.background, 'background-opacity': 0 },
-      type: 'background',
-    },
-    labels?.id,
-  );
-  map.addSource(SOURCE, { data: collection([]), type: 'geojson' });
-  map.addLayer({
-    id: 'odo-route',
-    filter: ['!', ['get', 'flat']],
-    layout: { 'line-cap': 'round', 'line-join': 'round', 'line-sort-key': ['get', 'order'] },
-    paint: { 'line-color': ['get', 'color'], 'line-width': width },
-    source: SOURCE,
-    type: 'line',
-  });
-  map.addLayer({
-    id: 'odo-paint',
-    filter: ['get', 'flat'],
-    layout: { 'line-cap': 'butt', 'line-join': 'round', 'line-sort-key': ['get', 'order'] },
-    paint: { 'line-color': ['get', 'color'], 'line-width': width },
-    source: SOURCE,
-    type: 'line',
-  });
 };
 
 const createMarker = ({ kind, label, offset = [0, 0] }: MapMarker): Marker => {
@@ -171,39 +104,6 @@ const declutter = (map: MapLibre, shown: readonly Shown[]): void => {
       }
     }
   }
-};
-
-/** A dot that moves with the cursor, and with it the map if it should. */
-const useCursor = (
-  map: MapLibre | null,
-  cursor: LatLon | null,
-  chased: readonly TrackPoint[] | null,
-): void => {
-  const dot = useRef<Marker>(null);
-  useEffect(() => {
-    if (map === null || cursor === null) {
-      dot.current?.remove();
-      dot.current = null;
-      return;
-    }
-    if (dot.current === null) {
-      const element = document.createElement('div');
-      element.className =
-        'pointer-events-none z-10 size-5 rounded-full border-[3px] border-white bg-ink shadow-float';
-      dot.current = new Marker({ element }).setLngLat(cursor).addTo(map);
-    } else {
-      dot.current.setLngLat(cursor);
-    }
-    const whole = chased === null ? undefined : map.cameraForBounds(bounds(chased), { padding: 36 });
-    if (whole?.zoom !== undefined) {
-      const { lat, lng } = map.getCenter();
-      const zoom = map.getZoom();
-      map.jumpTo({
-        center: [lng + (cursor.lon - lng) * CHASE_PACE, lat + (cursor.lat - lat) * CHASE_PACE],
-        zoom: zoom + (whole.zoom + CHASE_ZOOM - zoom) * CHASE_PACE,
-      });
-    }
-  }, [map, cursor, chased]);
 };
 
 /** The rider and the map move as one, at an even pace, for as long as it takes until the next position. */
@@ -281,58 +181,6 @@ const usePointing = (
   }, [map, track, onPoint]);
 };
 
-/** Puts the map on the page and resolves once routes can be drawn on it. */
-const useMap = (
-  center: LatLon,
-  interactive: boolean,
-  creditsLift: number,
-): { readonly container: React.RefObject<HTMLElement | null>; readonly map: MapLibre | null } => {
-  const container = useRef<HTMLElement>(null);
-  const first = useRef(center);
-  const [map, setMap] = useState<MapLibre | null>(null);
-  useEffect(() => {
-    if (container.current === null) {
-      return;
-    }
-    const created = new MapLibre({
-      attributionControl: false,
-      center: first.current,
-      container: container.current,
-      dragRotate: false,
-      interactive,
-      pitchWithRotate: false,
-      style: mapStyle(),
-      zoom: 12,
-    });
-    created.touchZoomRotate.disableRotation();
-    created.addControl(
-      new AttributionControl({ compact: true }),
-      creditsLift > 0 ? 'bottom-left' : 'bottom-right',
-    );
-    created
-      .getContainer()
-      .querySelector<HTMLElement>('.maplibregl-ctrl-bottom-left')
-      ?.style.setProperty('bottom', `${creditsLift}px`);
-    // Everyone gets to read the credits, then they fold into their button and free the map.
-    const fold = setTimeout(() => {
-      const credits = created.getContainer().querySelector('.maplibregl-compact-show');
-      credits?.classList.remove('maplibregl-compact-show');
-      credits?.removeAttribute('open');
-    }, CREDITS_SHOWN);
-    // Does not wait for tiles, so routes also show on a slow connection.
-    created.once('styledata', () => {
-      addRouteLayers(created);
-      setMap(created);
-    });
-    return () => {
-      clearTimeout(fold);
-      setMap(null);
-      created.remove();
-    };
-  }, [interactive, creditsLift]);
-  return { container, map };
-};
-
 export const RouteMap = ({
   label,
   lines,
@@ -352,20 +200,11 @@ export const RouteMap = ({
   className = '',
 }: RouteMapProps): JSX.Element => {
   const { container, map } = useMap(center, interactive, creditsLift);
-  const { top, bottom, left, right } = padding;
+  useLines(map, lines);
+  useFaded(map, faded);
+  useFrame(map, chase ? null : frame, { brisk, padding });
   useCursor(map, cursor, chase ? (track ?? null) : null);
   usePointing(map, track, onPoint);
-
-  useEffect(() => {
-    map?.setPaintProperty('odo-fade', 'background-opacity', faded ? FADE : 0);
-  }, [map, faded]);
-
-  useEffect(() => {
-    const source = map?.getSource(SOURCE);
-    if (source instanceof GeoJSONSource) {
-      void source.setData(collection(lines));
-    }
-  }, [map, lines]);
 
   useEffect(() => {
     if (map === null) {
@@ -387,24 +226,6 @@ export const RouteMap = ({
       }
     };
   }, [map, markers]);
-
-  useEffect(() => {
-    if (map !== null && frame !== null && frame.length > 1 && !chase) {
-      // The box may just have changed with what it shows, and the map only notices later.
-      map.resize();
-      map.fitBounds(bounds(frame), {
-        ...(brisk ? { duration: 350, easing: swift } : { duration: 700 }),
-        ...(abrupt() ? { duration: 0 } : {}),
-        maxZoom: 15,
-        padding: {
-          bottom: bottom * enlarged(),
-          left: left * enlarged(),
-          right: right * enlarged(),
-          top: top * enlarged(),
-        },
-      });
-    }
-  }, [map, frame, chase, brisk, top, bottom, left, right]);
 
   // After the frame, so that the rider wins where both would move the map.
   useRider(map, follow);

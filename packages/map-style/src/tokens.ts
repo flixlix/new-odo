@@ -32,6 +32,11 @@ export const colors = {
   terrainDirt: '#6F4E37',
   terrainUnknown: '#D5DAD8',
 
+  sceneryForest: '#4F9A4B',
+  sceneryWater: '#3E9BD6',
+  sceneryOpen: '#E3CB6B',
+  sceneryTown: '#A9A3B3',
+
   tailwind: '#2B78B8',
   headwind: '#D9601A',
   windNeutral: '#C9D3CF',

@@ -29,6 +29,7 @@
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.4",
     "@types/node": "catalog:",
+    "pbf": "^5.2.1",
     "vite-plus": "catalog:"
   }
 }

@@ -79,6 +79,7 @@ trusts the address it was asked at.
 
 - **Routes, surfaces and elevation**: [BRouter](https://brouter.de) on OpenStreetMap
 - **The lie of the land**, to aim loops at hills or away from them: [Terrain Tiles](https://registry.opendata.aws/terrain-tiles) ([sources](https://github.com/tilezen/joerd/blob/master/docs/attribution.md))
+- **Routes in the editor**: [Valhalla](https://valhalla.github.io/valhalla/), hosted by [FOSSGIS](https://www.fossgis.de/), asked by the browser at about one request a second. It is meant for light use, not for a service with many users
 - **Weather and wind**: [Open-Meteo](https://open-meteo.com)
 - **Drinking water and other stops**: Overpass, run by [dresel.systems](https://ovp.dresel.systems), Europe only
 - **Places**: [Photon](https://photon.komoot.io), asked by the apps themselves because it does not always answer cloud servers
