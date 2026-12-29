@@ -1,4 +1,12 @@
-import type { Avoidance, Bike, Elevation, Priority, RiderLevel, Stop } from '@odo/contract';
+import type {
+  Avoidance,
+  Bike,
+  Elevation,
+  Priority,
+  RiderLevel,
+  Stop,
+  SurfacePreference,
+} from '@odo/contract';
 import { Coffee, Leaf, Mountain, Shield, TrendingUp, Waves } from 'lucide-react';
 
 import type { Option } from '#web/components/controls.tsx';
@@ -55,3 +63,16 @@ export const STOP_NAME: Readonly<Record<Exclude<Stop, 'none'>, string>> = {
   viewpoint: 'Viewpoint',
   water: 'Drinking water',
 };
+
+export const ELEVATIONS: readonly Option<Elevation>[] = [
+  { label: 'Flat', value: 'flat' },
+  { label: 'Rolling', value: 'rolling' },
+  { label: 'Hilly', value: 'hilly' },
+  { label: 'Max', value: 'max' },
+];
+
+export const SURFACES: readonly Option<SurfacePreference>[] = [
+  { label: 'Paved', value: 'paved' },
+  { label: 'Mixed', value: 'mixed' },
+  { label: 'Unpaved', value: 'unpaved' },
+];

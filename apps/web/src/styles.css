@@ -32,6 +32,13 @@
     overscroll-behavior: none;
   }
 
+  /* A mouse needs less room than a finger, and whoever has one looks for more at a glance. */
+  @media (min-width: 64rem) and (pointer: fine) {
+    html {
+      font-size: clamp(87.5%, min(0.62vw, 1vh), 125%);
+    }
+  }
+
   body {
     font-family: var(--font-sans);
     font-weight: 500;

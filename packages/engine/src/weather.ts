@@ -1,5 +1,7 @@
 import type {
   Forecast,
+  ForecastHour,
+  LocalForecast,
   Section,
   SectionConditions,
   Sky,
@@ -18,40 +20,30 @@ import {
   toLatLon,
   trackLength,
 } from './geo.ts';
+import type { Clock } from './pace.ts';
 
-export type WeatherHour = {
-  /** Milliseconds since the epoch. */
-  readonly time: number;
-  readonly temperature: number;
-  readonly rainChance: number;
-  readonly rain: number;
-  readonly code: number;
-  readonly cloudCover: number;
-  readonly windSpeed: number;
-  readonly windFrom: number;
-  readonly gusts: number;
-  readonly night: boolean;
-};
+export type WeatherHour = ForecastHour;
 
-export type WeatherStation = {
+export type WeatherStation = LocalForecast & {
   /** Metres from the start of the route. */
   readonly at: number;
-  readonly hours: readonly WeatherHour[];
-  readonly sunrises: readonly number[];
-  readonly sunsets: readonly number[];
 };
+
+export type Weather = { readonly stations: readonly WeatherStation[]; readonly offsetSeconds: number };
 
 export type Moving = {
   readonly start: number;
   /** Seconds. */
   readonly duration: number;
   readonly distance: number;
+  /** When the rider is where, for whoever knows that hills take longer. Otherwise the pace is even. */
+  readonly clock?: Clock;
 };
 
 const HOUR = 3_600_000;
 
 export const timeAt = (moving: Moving, at: number): number =>
-  moving.start + (at / moving.distance) * moving.duration * 1000;
+  moving.start + (moving.clock?.secondsAt(at) ?? (at / moving.distance) * moving.duration) * 1000;
 
 /** Weather codes of the World Meteorological Organization. */
 export const skyOf = (code: number): Sky => {
@@ -118,6 +110,7 @@ const hoursOf = (moving: Moving): number[] => {
 
 const iso = (time: number): string => new Date(time).toISOString();
 const positionAt = (moving: Moving, time: number): number =>
+  moving.clock?.positionAt((time - moving.start) / 1000) ??
   Math.max(0, Math.min(1, (time - moving.start) / (moving.duration * 1000))) * moving.distance;
 const tilesOf = (stations: readonly WeatherStation[], moving: Moving): WeatherTile[] => {
   const hours = hoursOf(moving).flatMap((time): WeatherTile[] => {

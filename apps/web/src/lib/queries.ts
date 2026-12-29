@@ -1,5 +1,5 @@
 import { Conditions, Photo, Rider, Route, RouteProfile, RouteSummary } from '@odo/contract';
-import type { GenerateInput, LatLon, RouteProfileInput, RouteUpdate } from '@odo/contract';
+import type { DrawnInput, GenerateInput, LatLon, RouteProfileInput, RouteUpdate } from '@odo/contract';
 import { QueryClient, queryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
 import type { UseMutationResult } from '@tanstack/react-query';
 import { z } from 'zod';
@@ -154,6 +154,19 @@ export const useGenerate = (): UseMutationResult<Route, Error, GenerateInput> =>
     mutationFn: async (input) => request('POST', '/routes', Route, input),
     onSuccess: (route) => {
       rememberRoute(client, route);
+    },
+  });
+};
+
+/** Keeps a route that was drawn in the editor. */
+export const useSaveDrawn = (): UseMutationResult<Route, Error, DrawnInput> => {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (input) => request('POST', '/drawn', Route, input),
+    onSuccess: async (route) => {
+      rememberRoute(client, route);
+      client.removeQueries({ queryKey: ['conditions', 'own', route.id] });
+      await client.invalidateQueries({ queryKey: ['saved'] });
     },
   });
 };
