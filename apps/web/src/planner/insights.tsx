@@ -1,5 +1,5 @@
 import { hardship, sampleElevation } from '@odo/engine';
-import type { RideOutlook } from '@odo/engine';
+import type { Departure, RideOutlook } from '@odo/engine';
 import { ArrowLeftRight, Clock, CloudRain, Moon, Wind } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { JSX } from 'react';
@@ -119,6 +119,10 @@ const Hours = ({
 const spoilsHome = (now: RideOutlook, turned: RideOutlook): boolean =>
   now.homeward > 0 && turned.homeward < 0;
 
+/** The hour that has already begun is over for good. */
+const bestOf = (departures: readonly Departure[]): Departure | undefined =>
+  departures.filter(({ time }) => time > Date.now()).toSorted((a, b) => a.hardship - b.hardship)[0];
+
 /** What the day means for this ride, each with the one thing that would make it better. */
 export const Insights = ({
   weather,
@@ -138,7 +142,7 @@ export const Insights = ({
       </p>
     );
   }
-  const [best] = departures.toSorted((a, b) => a.hardship - b.hardship);
+  const best = bestOf(departures);
   const now = hardship(outlook);
   return (
     <section aria-label="Your day" className="card px-5 pt-2.5 pb-4">

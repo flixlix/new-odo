@@ -4,12 +4,12 @@ import type { ComponentProps, JSX } from 'react';
 export const Tooltip = TooltipPrimitive.Root;
 export const TooltipTrigger = TooltipPrimitive.Trigger;
 
-/** Without a delay, as shadcn/ui does it. */
+/** Without a delay, as shadcn/ui does it. A tooltip that waits for the mouse would hold up the next one. */
 export const TooltipProvider = ({
   delayDuration = 0,
   ...props
 }: ComponentProps<typeof TooltipPrimitive.Provider>): JSX.Element => (
-  <TooltipPrimitive.Provider delayDuration={delayDuration} {...props} />
+  <TooltipPrimitive.Provider delayDuration={delayDuration} disableHoverableContent {...props} />
 );
 
 /** The tooltip of shadcn/ui, in the colours of odo. */

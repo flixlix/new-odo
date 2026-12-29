@@ -249,6 +249,8 @@ export const useMap = (
       .getContainer()
       .querySelector<HTMLElement>('.maplibregl-ctrl-bottom-left')
       ?.style.setProperty('bottom', `${creditsLift}px`);
+    // The browser would show it late and small, and screen readers have the label.
+    created.getContainer().querySelector('.maplibregl-ctrl-attrib-button')?.removeAttribute('title');
     // Everyone gets to read the credits, then they fold into their button and free the map.
     const fold = setTimeout(() => {
       const credits = created.getContainer().querySelector('.maplibregl-compact-show');
