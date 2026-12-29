@@ -61,7 +61,8 @@ nonisolated final class RideFlowTests: XCTestCase {
         press("Change")
         press("Use my location")
         let allow = springboard.buttons["Allow While Using App"]
-        if allow.waitForExistence(timeout: 5) { allow.tap() }
+        // A slow machine took 18 seconds to ask, and the wait ends as soon as it does.
+        if allow.waitForExistence(timeout: 60) { allow.tap() }
         XCTAssert(app.staticTexts["Home"].waitForExistence(timeout: 20))
         shoot("03-summary")
         press("Find my first rides")
