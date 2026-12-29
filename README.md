@@ -35,6 +35,7 @@ Postgres in `apps/api/.data`.
 | `pnpm e2e --live`  | The same with the public services                                                 |
 | `pnpm db:generate` | Writes a migration after a change to the schema                                   |
 | `pnpm db:migrate`  | Applies migrations to `DATABASE_URL`                                              |
+| `pnpm stops:load`  | Fills `DATABASE_URL` with cafés, water and other stops, see below                 |
 
 The browser for `pnpm e2e` comes from `pnpm exec playwright install chromium`.
 
@@ -71,6 +72,22 @@ odo ride and OpenStreetMap data.
 
 Migrations are not applied by a deployment. Run `pnpm db:migrate` first.
 
+### Stops
+
+Cafés, drinking water, swimming spots and viewpoints are in odo's own database, so a ride with a stop does not
+wait for a public service. A database without any, as on a laptop, asks Overpass instead. To load them, or to
+bring them up to date, take an extract from [Geofabrik](https://download.geofabrik.de) and
+[osmium](https://osmcode.org/osmium-tool/):
+
+```sh
+osmium tags-filter europe-latest.osm.pbf -o stops.osm.pbf \
+  nwr/amenity=cafe,biergarten,ice_cream,drinking_water nwr/natural=beach nwr/tourism=viewpoint \
+  nwr/leisure=swimming_area,bathing_place,beach_resort nwr/man_made=tower
+osmium export stops.osm.pbf -f geojsonseq | DATABASE_URL=... pnpm stops:load
+```
+
+This replaces all stops with those in the file, and writes only what changed.
+
 These have defaults and can point to your own instances: `BROUTER_URL`, `OPEN_METEO_URL`, `OVERPASS_URL`,
 `PHOTON_URL`, `TERRAIN_URL`, `WIKIMEDIA_URL`. `BETTER_AUTH_URL` pins the address of the API; without it the API
 trusts the address it was asked at.
@@ -80,7 +97,8 @@ trusts the address it was asked at.
 - **Routes, surfaces and elevation**: [BRouter](https://brouter.de) on OpenStreetMap
 - **The lie of the land**, to aim loops at hills or away from them: [Terrain Tiles](https://registry.opendata.aws/terrain-tiles) ([sources](https://github.com/tilezen/joerd/blob/master/docs/attribution.md))
 - **Weather and wind**: [Open-Meteo](https://open-meteo.com)
-- **Drinking water and other stops**: Overpass, run by [dresel.systems](https://ovp.dresel.systems), Europe only
+- **Cafés, drinking water and other stops**: [OpenStreetMap](https://www.openstreetmap.org/copyright), loaded into odo's own database
+- **Construction sites**: Overpass, run by [dresel.systems](https://ovp.dresel.systems), Europe only
 - **Places**: [Photon](https://photon.komoot.io), asked by the apps themselves because it does not always answer cloud servers
 - **Photos**: riders, and [Wikimedia Commons](https://commons.wikimedia.org) where there are none
 - **Map**: [OpenFreeMap](https://openfreemap.org)

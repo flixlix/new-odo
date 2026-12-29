@@ -27,6 +27,7 @@ import { RequestError } from './request-error.ts';
 import { findRider } from './riders.ts';
 import { checkAllowance, findSuggested, storeRoute, updateRoute } from './route-store.ts';
 import type { StoredRoute } from './route-store.ts';
+import { createStopFinder } from './stops/find.ts';
 
 const CUSTOM = { color: '#088559', name: 'Custom ride' } as const;
 
@@ -93,6 +94,7 @@ export type Planner = {
 };
 
 export const createPlanner = ({ database, services, now }: Dependencies): Planner => {
+  const knownStops = createStopFinder(database, services.map.findStops);
   const engineOf = (rider: Rider, wishes: RideWishes): RouteEngine =>
     services.engineFor(wishes.bike ?? rider.bike);
 
@@ -102,7 +104,7 @@ export const createPlanner = ({ database, services, now }: Dependencies): Planne
     const map = { silent: false };
     /** A ride without its stop beats no ride, so a silent map service is not fatal. */
     const findStops: StopFinder = async (kind, around, radius) => {
-      const places = await orElse(services.map.findStops(kind, around, radius), null);
+      const places = await orElse(knownStops(kind, around, radius), null);
       map.silent = places === null;
       return places ?? [];
     };

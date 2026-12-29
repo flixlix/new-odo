@@ -10,6 +10,7 @@ import type {
   RideWishes,
   RiderLevel,
   Route,
+  Stop,
 } from '@odo/contract';
 import {
   boolean,
@@ -19,6 +20,7 @@ import {
   integer,
   jsonb,
   pgTable,
+  real,
   text,
   timestamp,
   uniqueIndex,
@@ -201,4 +203,19 @@ export const feedback = pgTable(
     createdAt,
   },
   (table) => [uniqueIndex('feedback_route_idx').on(table.routeId)],
+);
+
+/**
+ * Places to stop at from OpenStreetMap, filled by `pnpm stops:load`. There are many of them, so a row holds
+ * only what a ride needs, and `real` is exact to about a metre.
+ */
+export const stop = pgTable(
+  'stop',
+  {
+    kind: text().$type<Exclude<Stop, 'none'>>().notNull(),
+    lat: real().notNull(),
+    lon: real().notNull(),
+    name: text(),
+  },
+  (table) => [index('stop_place_idx').on(table.kind, table.lat, table.lon)],
 );
