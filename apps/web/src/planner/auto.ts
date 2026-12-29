@@ -21,7 +21,8 @@ import {
 } from '@odo/engine';
 import type { Line, RideOutlook, RiderModel, Taste } from '@odo/engine';
 
-import type { Seen } from './land.ts';
+import { betterPlace, landCost } from './aim.ts';
+import type { LandAt } from './aim.ts';
 import { joinLegs } from './lines.ts';
 import type { LegLine, LegWays, Via } from './valhalla.ts';
 
@@ -31,7 +32,7 @@ export type Sources = {
   /** The ways under a line, with the land beside them. */
   readonly findWays: (line: LegLine) => Promise<LegWays>;
   /** What lies around a place, before there is a road to it. */
-  readonly landAt: (place: LatLon) => Promise<Seen>;
+  readonly landAt: LandAt;
 };
 
 export type LoopAsk = {
@@ -164,65 +165,69 @@ const draftsFor = (ask: LoopAsk, length: number): Shape[] => {
   );
 };
 
-/** Places along a shape where odo looks at the map. */
-const LOOKS = 28;
+type Rated = { readonly shape: Shape; readonly cost: number };
 
-/** How little the land under a shape suits the rider. A first guess, but one that costs nothing. */
-const landCost = async (
-  places: readonly LatLon[],
-  tastes: readonly Taste[],
-  landAt: Sources['landAt'],
-): Promise<number> => {
-  const { track } = toLine({
-    junctions: [],
-    points: places.map(({ lat, lon }) => ({ elevation: 0, lat, lon })),
-    ways: [],
-  });
-  const length = trackLength(track);
-  const seen = await Promise.all(
-    Array.from({ length: LOOKS }, async (_, index) =>
-      landAt(toLatLon(pointAt(track, (length * (index + 0.5)) / LOOKS))),
-    ),
-  );
-  const share = (kind: keyof Seen): number => seen.filter((land) => land[kind]).length / LOOKS;
-  const [shore, forest] = [share('shore'), share('forest')];
-  const asked = (taste: Taste, much: number): number => (tastes.includes(taste) ? much : 0);
-  return (
-    share('town') * (0.8 + asked('quiet', 0.6) + asked('flow', 1.2)) -
-    shore * (0.5 + asked('water', 5) + asked('scenery', 1.6)) -
-    forest * (0.3 + asked('shade', 3.5) + asked('scenery', 1))
-  );
-};
+const reversed = (shape: Shape): Shape => ({
+  ...shape,
+  clockwise: !shape.clockwise,
+  places: shape.places.toReversed(),
+});
 
-/** The most promising shapes that differ from each other. */
-const chooseShapes = async (ask: LoopAsk, length: number, landAt: Sources['landAt']): Promise<Shape[]> => {
+/** What a shape is worth on this day, in the direction that is better for the wind. */
+const rate = async (shape: Shape, ask: LoopAsk, length: number, landAt: LandAt): Promise<Rated> => {
   const seconds = estimateDuration(ask.rider, [{ from: 0, kind: 'asphalt', to: length }], length * 0.008);
-  const ranked = await Promise.all(
-    draftsFor(ask, length).map(async (shape) => {
+  const [best = { shape, wind: 0 }] = [shape, reversed(shape)]
+    .map((way) => {
       const { track } = toLine({
         junctions: [],
-        points: shape.places.map(({ lat, lon }) => ({ elevation: 0, lat, lon })),
+        points: way.places.map(({ lat, lon }) => ({ elevation: 0, lat, lon })),
         ways: [],
       });
-      const corners = await Promise.all(shape.places.map(landAt));
-      const off = Math.abs((straight(shape.places) * DETOUR) / length - 1);
-      return {
-        cost:
-          windCost(windOn(track, seconds, ask), ask.tastes) +
-          (await landCost(shape.places, ask.tastes, landAt)) +
-          off * 4 +
-          corners.filter(({ lake }) => lake).length * 2,
-        shape,
-      };
-    }),
+      return { shape: way, wind: windCost(windOn(track, seconds, ask), ask.tastes) };
+    })
+    .toSorted((one, other) => one.wind - other.wind);
+  const corners = await Promise.all(shape.places.map(landAt));
+  const off = Math.abs((straight(shape.places) * DETOUR) / length - 1);
+  return {
+    cost:
+      best.wind +
+      (await landCost(shape.places, ask.tastes, landAt)) +
+      off * 4 +
+      corners.filter(({ lake }) => lake).length * 2,
+    shape: best.shape,
+  };
+};
+
+const byCost = (one: Rated, other: Rated): number => one.cost - other.cost;
+
+/** The same shape with its corners where the rider would like to be. */
+const aim = async (shape: Shape, tastes: readonly Taste[], landAt: LandAt): Promise<Shape> => ({
+  ...shape,
+  places: await Promise.all(
+    shape.places.map(async (place) =>
+      place.pinned ? place : { ...(await betterPlace(place, tastes, landAt)), pinned: false },
+    ),
+  ),
+});
+
+/** The best few of the drafts are worth a closer look at where their corners are. */
+const CLOSER = 24;
+
+/** The most promising shapes that differ from each other. */
+const chooseShapes = async (ask: LoopAsk, length: number, landAt: LandAt): Promise<Shape[]> => {
+  const drafts = await Promise.all(
+    draftsFor(ask, length).map(async (shape) => rate(shape, ask, length, landAt)),
+  );
+  const aimed = await Promise.all(
+    drafts
+      .toSorted(byCost)
+      .slice(0, CLOSER)
+      .map(async ({ shape }) => rate(await aim(shape, ask.tastes, landAt), ask, length, landAt)),
   );
   const chosen: Shape[] = [];
   const apart = ask.wishes.direction === 'any' ? APART : APART / 4;
-  for (const { shape } of ranked.toSorted((a, b) => a.cost - b.cost)) {
-    const isNew = chosen.every(
-      (other) =>
-        other.clockwise !== shape.clockwise || bearingDifference(other.bearing, shape.bearing) >= apart,
-    );
+  for (const { shape } of [...aimed, ...drafts].toSorted(byCost)) {
+    const isNew = chosen.every((other) => bearingDifference(other.bearing, shape.bearing) >= apart);
     if (isNew && chosen.length < ROUTED) {
       chosen.push(shape);
     }
@@ -313,13 +318,17 @@ const route = async (shape: Shape, { findLines }: Sources): Promise<Routed | nul
 const lineOf = ({ points, junctions }: LegLine, ways: LegWays['ways'] | null): Line =>
   toLine({ junctions, points, ways: ways ?? points.slice(1).map(() => ({ surface: 'asphalt' })) });
 
+/** So much of what was asked for is plenty. A ride that is all woods or all shore does not exist. */
+const PLENTY = { cycleways: 0.6, flow: 1, quiet: 1, scenery: 0.8, shade: 0.4, water: 0.5 } as const;
+
 /** How much each wish counts next to the length of the ride, and next to nature and quiet roads that all want. */
 const WEIGHT = { asked: 2.2, unasked: { quiet: 0.7, scenery: 0.7 } } as const;
 
 const costOf = (line: Line, known: LegWays, outlook: RideOutlook | null, ask: LoopAsk): number => {
   const merits = meritsOf(line, known.lights.length);
   const wanted = ask.tastes.reduce(
-    (sum, taste) => sum + (taste === 'wind' ? 0 : (1 - merits[taste]) * WEIGHT.asked),
+    (sum, taste) =>
+      sum + (taste === 'wind' ? 0 : (1 - Math.min(1, merits[taste] / PLENTY[taste])) * WEIGHT.asked),
     0,
   );
   const always = (1 - merits.quiet) * WEIGHT.unasked.quiet + (1 - merits.scenery) * WEIGHT.unasked.scenery;
@@ -400,7 +409,8 @@ const fitted = async (routed: Routed, ask: LoopAsk, sources: Sources): Promise<R
   if (Math.abs(fit - 1) <= OFF) {
     return routed;
   }
-  const again = await route(resized(routed.shape, Math.max(0.5, Math.min(1.7, 1 / fit))), sources);
+  const other = resized(routed.shape, Math.max(0.5, Math.min(1.7, 1 / fit)));
+  const again = await route(await aim(other, ask.tastes, sources.landAt), sources);
   return again !== null && Math.abs(fitOfRouted(again, ask) - 1) < Math.abs(fit - 1) ? again : routed;
 };
 

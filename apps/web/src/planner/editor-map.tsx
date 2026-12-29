@@ -159,7 +159,7 @@ const WindMarks = ({
         .map(({ at, effect }) => {
           const from = windFrom(at);
           return from === null ? null : (
-            <Pin key={at} map={map} place={toLatLon(pointAt(track, at))} above={3}>
+            <Pin key={at} map={map} place={toLatLon(pointAt(track, at))} above={1}>
               <span
                 className="pointer-events-none grid size-7 place-items-center rounded-full bg-white shadow-float"
                 style={{ color: color[effectOf(effect)] }}

@@ -1,5 +1,5 @@
 import type { LatLon, LocalForecast, RideWishes } from '@odo/contract';
-import { UNCALIBRATED, distanceBetween, trackLength } from '@odo/engine';
+import { UNCALIBRATED, distanceBetween, overlapShare, trackLength } from '@odo/engine';
 import type { RiderModel } from '@odo/engine';
 import { describe, expect, it } from 'vite-plus/test';
 
@@ -131,6 +131,14 @@ describe('automatic loops', () => {
     // A river from north to south, east of the start.
     const river: Sources = {
       ...sources,
+      findWays: async ({ points }) => ({
+        lights: [],
+        ways: points.slice(1).map(({ lon }) => ({
+          highway: 'tertiary',
+          surface: 'asphalt',
+          ...(Math.abs(lon - START.lon - 0.08) < 0.01 ? { estimated_river_class: '5' } : {}),
+        })),
+      }),
       landAt: async ({ lon }) => ({ ...PLAIN, shore: Math.abs(lon - START.lon - 0.08) < 0.01 }),
     };
     const calm = { ...ask, forecast: null, tastes: [] };
@@ -142,6 +150,23 @@ describe('automatic loops', () => {
 
     expect(shareOf(best)).toBeGreaterThan(0.2);
     expect(shareOf(best)).toBeGreaterThan(shareOf(any) * 1.5);
+  });
+
+  it('rides through the woods for those who ask for shade', async () => {
+    // Woods in patches of about three kilometres.
+    const woods: Sources = {
+      ...sources,
+      landAt: async ({ lat, lon }) => ({
+        ...PLAIN,
+        forest: Math.floor(lat * 25) % 2 === 0 && Math.floor(lon * 25) % 2 === 0,
+      }),
+    };
+    const [best] = await findLoops({ ...ask, forecast: null, tastes: ['shade'] }, woods);
+    const corners = (best?.holds ?? []).filter(({ pinned }) => !pinned);
+    const shaded = await Promise.all(corners.map(woods.landAt));
+
+    expect(corners.length).toBeGreaterThan(0);
+    expect(shaded.every(({ forest }) => forest)).toBe(true);
   });
 
   it('does not ride out to a corner and back on the same road', async () => {
@@ -165,13 +190,10 @@ describe('automatic loops', () => {
         }),
     };
     const [best] = await findLoops(ask, dead);
-    const corners = (best?.holds ?? []).filter(({ pinned }) => !pinned);
-    const reach = corners.map((place) =>
-      Math.min(...(best?.track ?? []).map(([lon, lat]) => distanceBetween({ lat, lon }, place))),
-    );
 
-    expect(corners.length).toBeGreaterThan(0);
-    expect(Math.min(...reach)).toBeGreaterThan(1000);
+    // Two kilometres out and back at each of three corners would be more than a quarter of the ride.
+    expect(best?.holds.some(({ pinned }) => !pinned)).toBe(true);
+    expect(overlapShare(best?.track ?? [])).toBeLessThan(0.1);
   });
 
   it('keeps the places of the rider in order', () => {

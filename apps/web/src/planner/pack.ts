@@ -36,11 +36,12 @@ export const packRoute = (
     runs,
     startTime,
     tags,
-    waypoints: points.map(({ label, lat, lon, stop }, index) => ({
+    waypoints: points.map(({ label, lat, lon, loose, stop }, index) => ({
       at: marks[index] ?? 0,
       lat,
       lon,
       ...(label === undefined ? {} : { label }),
+      ...(loose === true ? { loose } : {}),
       ...(stop === undefined ? {} : { stop }),
     })),
     wishes,

@@ -8,8 +8,8 @@ import type { Layers } from './tiles.ts';
 
 /** Woods, lakes and towns are all on tiles this large, about six kilometres wide. */
 const ZOOM = 12;
-/** Metres from a shore within which a way runs along the water. */
-const SHORE = 110;
+/** Metres from the water within which a way runs along it. A lake is seen from further away than a river. */
+const SHORE = { lake: 220, river: 110 };
 /** Metres after which it is worth looking again. */
 const LOOK = 70;
 
@@ -122,18 +122,21 @@ export type Seen = {
   readonly town: boolean;
 };
 
-const see = (land: Land, place: LatLon, zoom: number, shore: number): Seen => {
+const see = (land: Land, place: LatLon, zoom: number, shore: typeof SHORE): Seen => {
   const { x: across, y: down } = onTiles(place, zoom);
   const x = (across % 1) * land.extent;
   const y = (down % 1) * land.extent;
   const metres = (40_075_017 * Math.cos((place.lat * Math.PI) / 180)) / 2 ** zoom;
-  const reach = (shore / metres) * land.extent;
+  const [lake, river] = [(shore.lake / metres) * land.extent, (shore.river / metres) * land.extent];
   const inside = (shape: Shape): boolean => isNear(shape, x, y, 0) && isInside(shape, x, y);
-  const beside = (shape: Shape): boolean => isNear(shape, x, y, reach) && isBeside(shape, x, y, reach);
+  const beside =
+    (reach: number) =>
+    (shape: Shape): boolean =>
+      isNear(shape, x, y, reach) && isBeside(shape, x, y, reach);
   return {
     forest: land.forest.some(inside),
     lake: land.lakes.some(inside),
-    shore: land.lakes.some(beside) || land.rivers.some(beside),
+    shore: land.lakes.some(beside(lake)) || land.rivers.some(beside(river)),
     town: land.town.some(inside),
   };
 };
@@ -151,7 +154,7 @@ const around = (land: Land, place: LatLon): WayTags => {
 /** Tiles of a whole region, for a first look at where a ride could go before there is a road. */
 const WIDE = 10;
 /** The road is never quite where the first idea of it was. */
-const WIDE_SHORE = 450;
+const WIDE_SHORE = { lake: 500, river: 400 };
 const NOWHERE: Seen = { forest: false, lake: false, shore: false, town: false };
 
 /** Roughly what a rider would find at a place. Knows nothing where the map is silent. */

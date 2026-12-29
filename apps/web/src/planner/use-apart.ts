@@ -29,8 +29,10 @@ export const useApart = (map: MapLibre | null, spots: readonly Spot[]): readonly
   }, [map]);
   return useMemo(() => {
     const kept: { readonly spot: Spot; readonly x: number; readonly y: number }[] = [];
-    // The closer to the ride, the more useful.
-    for (const spot of spots.toSorted((a, b) => a.offset - b.offset)) {
+    const many = (service: Spot['service']): number =>
+      spots.filter((spot) => spot.service === service).length;
+    // The rarer and the closer to the ride, the more useful.
+    for (const spot of spots.toSorted((a, b) => many(a.service) - many(b.service) || a.offset - b.offset)) {
       const [x, y] = inPixels(spot, zoom);
       if (kept.every((other) => Math.hypot(other.x - x, other.y - y) >= ROOM)) {
         kept.push({ spot, x, y });

@@ -69,8 +69,11 @@ export type Surroundings = {
   readonly doubled: number;
 };
 
+/** Nothing is known about the traffic on a line without roads, such as a recording from off the map. */
+const hasRoads = ({ ways }: Line): boolean => ways.some(({ highway }) => highway !== undefined);
+
 export const surroundingsOf = (line: Line): Surroundings => ({
-  calm: spansOf(line, calmOf, 60),
+  calm: hasRoads(line) ? spansOf(line, calmOf, 60) : [],
   doubled: overlapShare(line.track),
   scenery: spansOf(line, sceneryOf, 150),
   signed: shareWhere(line, isSigned),
@@ -114,6 +117,9 @@ const CALM_TEXT = [
 ] as const;
 
 export const describeCalm = ({ calm }: Pick<Surroundings, 'calm'>): string => {
+  if (calm.length === 0) {
+    return 'Not known here.';
+  }
   const busy = shareOf(sharesOf(calm), 'busy');
   return (
     CALM_TEXT.find(([most]) => busy <= most)?.[1] ??

@@ -78,6 +78,8 @@ export type Turn = z.infer<typeof Turn>;
 export const Waypoint = LatLon.extend({
   at: z.number().min(0),
   label: z.string().min(1).max(200).optional(),
+  /** Put there by odo to hold the line, and not by the rider. */
+  loose: z.boolean().optional(),
   stop: StopKind.optional(),
 });
 export type Waypoint = z.infer<typeof Waypoint>;

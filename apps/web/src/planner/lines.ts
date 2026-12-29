@@ -53,7 +53,10 @@ export const planFromLine = (line: LegLine): Plan => {
   const cuts = holdsOf(length);
   const kept = cutLine(line, cuts);
   const points = [kept[0]?.points[0], ...kept.map((part) => part.points.at(-1))].flatMap(
-    (point): NewPoint[] => (point === undefined ? [] : [{ lat: point.lat, lon: point.lon }]),
+    (point, index): NewPoint[] =>
+      point === undefined
+        ? []
+        : [{ lat: point.lat, lon: point.lon, ...(index > 0 && index < kept.length ? { loose: true } : {}) }],
   );
   const [start] = points;
   const last = points.at(-1);
@@ -72,10 +75,11 @@ export const planFromRoute = ({ distance, track, turns, waypoints }: Route): Pla
   }
   const cuts = waypoints.map(({ at }, index) => (index === waypoints.length - 1 ? distance : at));
   return planOf(
-    waypoints.map(({ label, lat, lon, stop }) => ({
+    waypoints.map(({ label, lat, lon, loose, stop }) => ({
       lat,
       lon,
       ...(label === undefined ? {} : { label }),
+      ...(loose === undefined ? {} : { loose }),
       ...(stop === undefined ? {} : { stop }),
     })),
     cutLine(line, cuts),

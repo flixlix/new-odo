@@ -195,15 +195,20 @@ const factsOf = ({ around, joined, merits, route, shade }: Drawn): Fact[] => {
   const water =
     around.scenery.filter(({ kind }) => kind === 'water').reduce((sum, { from, to }) => sum + to - from, 0) /
     route.distance;
+  const onRoads = (part: number): string => (around.calm.length === 0 ? '–' : formatPercent(part));
   return [
     { label: 'steepest bit', lens: 'climbs', value: `${Math.round(steepest)}%` },
-    { label: 'away from cars', lens: 'traffic', value: formatPercent(share('free')) },
-    { label: 'on busy roads', lens: 'traffic', value: formatPercent(share('busy')) },
-    { label: 'cycle paths', lens: 'roads', value: formatPercent(merits.cycleways) },
+    { label: 'away from cars', lens: 'traffic', value: onRoads(share('free')) },
+    { label: 'on busy roads', lens: 'traffic', value: onRoads(share('busy')) },
+    { label: 'cycle paths', lens: 'roads', value: onRoads(merits.cycleways) },
     { label: 'in the shade', lens: 'scenery', value: formatPercent(shade) },
     { label: 'by the water', lens: 'scenery', value: formatPercent(water) },
-    { label: 'traffic lights', lens: 'traffic', value: String(joined.lights.length) },
-    { label: 'signposted', lens: 'roads', value: formatPercent(around.signed) },
+    {
+      label: 'traffic lights',
+      lens: 'traffic',
+      value: around.calm.length === 0 ? '–' : String(joined.lights.length),
+    },
+    { label: 'signposted', lens: 'roads', value: onRoads(around.signed) },
     { label: 'ridden twice', lens: 'roads', value: formatPercent(around.doubled) },
   ];
 };

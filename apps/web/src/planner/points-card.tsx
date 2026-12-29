@@ -35,6 +35,7 @@ type PointsProps = {
 export const PointsCard = ({ plan, marks, chosen, onChoose, onRemove }: PointsProps): JSX.Element => {
   const { points } = plan;
   const shown = isLoop(plan) ? points.slice(0, -1) : points;
+  const isEnd = (index: number): boolean => index === points.length - 1;
   return (
     <section aria-label="Points">
       <ol className="card divide-y divide-line overflow-hidden rounded-[1.25rem]!">
@@ -55,11 +56,13 @@ export const PointsCard = ({ plan, marks, chosen, onChoose, onRemove }: PointsPr
                 }}
               >
                 <span
-                  className={`numbers grid size-6 shrink-0 place-items-center rounded-full text-[0.75rem] font-bold ${index === 0 ? 'bg-primary text-white' : 'border-2 border-ink'}`}
+                  className={`numbers grid size-6 shrink-0 place-items-center rounded-full text-[0.75rem] font-bold ${index === 0 ? 'bg-primary text-white' : 'border-2 border-ink'} ${isEnd(index) ? 'bg-ink text-white' : ''}`}
                   aria-hidden
                 >
                   {Icon === null ? null : <Icon className="size-3.5" />}
-                  {Icon === null && index > 0 && point.loose !== true ? numberOf(plan, index) : null}
+                  {Icon === null && index > 0 && !isEnd(index) && point.loose !== true
+                    ? numberOf(plan, index)
+                    : null}
                 </span>
                 <span className="min-w-0 flex-1 truncate">{nameOf(plan, index)}</span>
                 {mark === undefined || index === 0 ? null : (
