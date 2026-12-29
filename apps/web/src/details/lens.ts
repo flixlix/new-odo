@@ -1,4 +1,4 @@
-import type { Route, Steepness, WindEffect } from '@odo/contract';
+import type { Light, RideLight, Route, Steepness, WindEffect } from '@odo/contract';
 import { sharesOf } from '@odo/engine';
 import { colors } from '@odo/map-style';
 
@@ -8,12 +8,12 @@ import { KIND_COLOR, KIND_LABEL, STEEPNESS_COLOR } from './look.ts';
 import type { Kind } from './look.ts';
 
 /** The one topic that the map and the graph talk about at a time. */
-export type Lens = 'climbs' | 'roads' | 'surface' | 'wind';
+export type Lens = 'climbs' | 'roads' | 'shade' | 'surface' | 'wind';
 
 export type Effect = 'head' | 'side' | 'tail';
 
 /** What a stretch can be, whichever topic it belongs to. */
-export type PaintKind = Effect | Kind | Steepness;
+export type PaintKind = Effect | Kind | Light | Steepness;
 
 type Span = Stretch & { readonly kind: PaintKind };
 
@@ -39,6 +39,7 @@ export type Topic = {
 export const LENS_LABEL: Readonly<Record<Lens, string>> = {
   climbs: 'Climbs',
   roads: 'Roads',
+  shade: 'Shade',
   surface: 'Surface',
   wind: 'Wind',
 };
@@ -53,13 +54,23 @@ export const CLIMB_KEY: readonly (readonly [string, string])[] = [
 const COLOR: Readonly<Record<PaintKind, string>> = {
   ...KIND_COLOR,
   ...STEEPNESS_COLOR,
+  dark: colors.lightDark,
   head: colors.headwind,
+  shade: colors.lightShade,
   side: colors.windNeutral,
+  sun: colors.lightSun,
   tail: colors.tailwind,
 };
 
-const LABEL: Readonly<Record<Effect | Kind, string>> = {
+export const LIGHT_LABEL: Readonly<Record<Light, string>> = {
+  dark: 'Sun is down',
+  shade: 'In the shade',
+  sun: 'In the sun',
+};
+
+const LABEL: Readonly<Record<Effect | Kind | Light, string>> = {
   ...KIND_LABEL,
+  ...LIGHT_LABEL,
   head: 'Headwind',
   side: 'Little effect',
   tail: 'Tailwind',
@@ -106,13 +117,23 @@ export const windSpans = (effects: readonly WindEffect[]): (Stretch & { readonly
 const coloured = (spans: readonly Span[]): Paint[] =>
   spans.map(({ from, kind, to }) => ({ color: COLOR[kind], from, kind, to }));
 
+const entriesOf = (spans: readonly (Stretch & { readonly kind: Effect | Kind | Light })[]): Entry[] =>
+  sharesOf(spans).map((share) => ({ ...share, color: COLOR[share.kind], label: LABEL[share.kind] }));
+
 const composed = (
   spans: readonly (Stretch & { readonly kind: Effect | Kind })[],
   distance: number,
 ): Topic => ({
-  entries: sharesOf(spans).map((share) => ({ ...share, color: COLOR[share.kind], label: LABEL[share.kind] })),
+  entries: entriesOf(spans),
   exact: coloured(withoutSpecks(spans, 0)),
   paints: coloured(withoutSpecks(spans, distance)),
+});
+
+/** Shadows are so short that joining specks to their neighbours would lie, so the API has a calm version. */
+const lightOf = (light: RideLight | null): Topic => ({
+  entries: entriesOf(light?.spans ?? []),
+  exact: coloured(light?.spans ?? []),
+  paints: coloured(light?.overview ?? []),
 });
 
 const steepnessOf = ({ climbs }: Pick<Route, 'climbs'>): Topic => {
@@ -127,9 +148,11 @@ export type Topics = Readonly<Record<Lens, Topic>>;
 export const topicsOf = (
   route: Pick<Route, 'climbs' | 'distance' | 'roads' | 'terrain'>,
   wind: readonly WindEffect[],
+  light: RideLight | null = null,
 ): Topics => ({
   climbs: steepnessOf(route),
   roads: composed(route.roads, route.distance),
+  shade: lightOf(light),
   surface: composed(route.terrain, route.distance),
   wind: composed(windSpans(wind), route.distance),
 });

@@ -7,6 +7,7 @@ struct DetailsView: View {
     let route: Route
     let topics: [Lens: Topic]
     let conditions: Loadable<Conditions>
+    let light: Loadable<RideLight?>
     let onRetry: () async -> Void
     @State private var reached: Set<Lens> = []
     /// In hundredths, because it is rounded to pixels.
@@ -24,6 +25,11 @@ struct DetailsView: View {
                 climbs.reading(.climbs, $reached)
                 composition(.surface, route.texts.terrain).reading(.surface, $reached)
                 composition(.roads, route.texts.roads).reading(.roads, $reached)
+                switch light {
+                case .loaded(let light?): composition(.shade, light.text).reading(.shade, $reached)
+                case .loading: composition(.shade, "Looking for trees, houses and hills along the way.")
+                default: EmptyView()
+                }
                 switch conditions {
                 case .loading: ProgressView().frame(maxWidth: .infinity).padding(.vertical, 40).card()
                 case .failed(let message):

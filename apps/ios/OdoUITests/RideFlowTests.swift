@@ -119,6 +119,7 @@ nonisolated final class RideFlowTests: XCTestCase {
             shoot("\(page < 10 ? "0" : "")\(page)-details")
         }
         pickSurface(in: details)
+        lookAtShade(in: details)
         preview()
     }
 
@@ -142,6 +143,25 @@ nonisolated final class RideFlowTests: XCTestCase {
         cobblestones.tap()
         wait(2)
         shoot("10-cobblestones")
+        press("Whole ride")
+    }
+
+    /// Starts at noon, because the sun may be down when this runs, and points out where there is shade.
+    func lookAtShade(in details: XCUIElement) {
+        app.navigationBars.buttons.matching(NSPredicate(format: "label CONTAINS ':'")).firstMatch.tap()
+        let wheels = app.pickerWheels
+        XCTAssert(wheels.firstMatch.waitForExistence(timeout: 5))
+        wheels.element(boundBy: 1).adjust(toPickerWheelValue: "12")
+        if wheels.count > 3 { wheels.element(boundBy: 3).adjust(toPickerWheelValue: "PM") }
+        press("Set start time")
+        let shade = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'In the shade'")).firstMatch
+        XCTAssert(shade.waitForExistence(timeout: 20))
+        for _ in 0..<6 where !shade.isHittable { scroll(details) }
+        wait(2)
+        shoot("10-shade")
+        shade.tap()
+        wait(2)
+        shoot("10-shade-kind")
         press("Whole ride")
     }
 

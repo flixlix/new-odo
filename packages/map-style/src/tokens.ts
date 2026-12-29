@@ -36,6 +36,10 @@ export const colors = {
   headwind: '#D9601A',
   windNeutral: '#C9D3CF',
 
+  lightSun: '#F5B82E',
+  lightShade: '#5A6BB0',
+  lightDark: '#2C3150',
+
   warningSun: '#F28C28',
   warningConstruction: '#F2C230',
   warningNeutral: '#8E9499',

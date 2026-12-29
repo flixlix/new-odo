@@ -1,4 +1,4 @@
-import type { LatLon } from '@odo/contract';
+import { mapWidth, onMap } from '@odo/engine';
 import type { HeightAt, TerrainFinder } from '@odo/engine';
 import { decode } from 'fast-png';
 
@@ -6,26 +6,17 @@ import { createClient } from './http.ts';
 import type { Fetch } from './http.ts';
 import { remember } from './remember.ts';
 
-const EQUATOR = 40_075_016.7;
 const MAX_ZOOM = 10;
-
-const radians = (degrees: number): number => (degrees * Math.PI) / 180;
-
-/** Where a place is on the square map of the world, both ways from 0 to 1. */
-const onMap = ({ lat, lon }: LatLon): { x: number; y: number } => ({
-  x: (lon + 180) / 360,
-  y: (1 - Math.asinh(Math.tan(radians(lat))) / Math.PI) / 2,
-});
 
 /** The closest look at which a tile is at least as wide as the whole area, so that four of them cover it. */
 const zoomFor = (lat: number, reach: number): number =>
-  Math.max(0, Math.min(MAX_ZOOM, Math.floor(Math.log2((EQUATOR * Math.cos(radians(lat))) / (2 * reach)))));
+  Math.max(0, Math.min(MAX_ZOOM, Math.floor(Math.log2(mapWidth(lat) / (2 * reach)))));
 
 /** The heights in one tile, given a position in it both ways from 0 to 1. */
-type Tile = (x: number, y: number) => number;
+export type Tile = (x: number, y: number) => number;
 
 /** Terrarium tiles keep the height in the colours: https://github.com/tilezen/joerd/blob/master/docs/formats.md */
-const readTile = (png: Uint8Array): Tile => {
+export const readTile = (png: Uint8Array): Tile => {
   const { width, height, data, channels } = decode(png);
   return (x, y) => {
     const column = Math.min(width - 1, Math.floor(x * width));
@@ -44,7 +35,7 @@ export const createTerrain = (base: string, fetch: Fetch, now: () => number): Te
     const zoom = zoomFor(around.lat, reach);
     const count = 2 ** zoom;
     const middle = onMap(around);
-    const away = reach / (EQUATOR * Math.cos(radians(around.lat)));
+    const away = reach / mapWidth(around.lat);
     const nameOf = (x: number, y: number): string =>
       `${zoom}/${((Math.floor(x * count) % count) + count) % count}/${Math.floor(y * count)}`;
     const names = new Set(

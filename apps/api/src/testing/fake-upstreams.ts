@@ -4,6 +4,8 @@ import { encode } from 'fast-png';
 import { Hono } from 'hono';
 import { z } from 'zod';
 
+import { createFakeLand } from './fake-land.ts';
+
 /**
  * A stand-in for BRouter, Open-Meteo, Overpass, Photon and Wikimedia that
  * answers in their formats from a made-up landscape. Tests and offline checks
@@ -265,4 +267,5 @@ export const createFakeUpstreams = (): Hono =>
         ? context.json({ choices: [{ message: { content: '"Quiet Heron Ramble"\n', role: 'assistant' } }] })
         : context.json({ error: { message: 'Unauthorized' } }, 401),
     )
+    .route('/', createFakeLand())
     .route('/', createFakeRideWithGps());

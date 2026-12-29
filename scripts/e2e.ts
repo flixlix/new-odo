@@ -162,7 +162,7 @@ const planRide = async (page: Page): Promise<void> => {
   await page.getByRole('button', { name: /^Climb\s*1\b/u }).click();
   await shoot(page, 'details-climb');
   await page.getByRole('button', { name: 'Whole ride' }).click();
-  for (const title of ['Surface', 'Roads', 'Wind', 'Weather', 'Prepare']) {
+  for (const title of ['Surface', 'Roads', 'Wind', 'Shade', 'Weather', 'Prepare']) {
     // One picture after the other, or they would all show the last position.
     // oxlint-disable-next-line no-await-in-loop
     await page.getByRole('heading', { name: title }).evaluate((element) => {
@@ -324,6 +324,25 @@ const showCobblestones = async (page: Page): Promise<void> => {
   }
 };
 
+/** Starts tomorrow at noon, because the sun may be down when this runs. */
+const startAtNoon = async (page: Page): Promise<void> => {
+  const tomorrow = new Date(Date.now() + 24 * 60 * 60_000).toLocaleDateString('sv');
+  await page.getByRole('button', { name: /^Starts/u }).click();
+  await page.locator(`[data-day="${tomorrow}"] button`).click();
+  await page.getByRole('radio', { exact: true, name: '12:00' }).click();
+  await page.getByRole('button', { name: 'Set start time' }).click();
+  await page.getByRole('button', { name: /^Starts .*12:00/u }).waitFor();
+};
+
+const showTopics = async (page: Page): Promise<void> => {
+  await startAtNoon(page);
+  await page.getByRole('button', { exact: true, name: 'Shade' }).click();
+  await page.getByRole('button', { name: /^In the shade/u }).waitFor();
+  await shoot(page, 'planner-shade');
+  await page.getByRole('button', { exact: true, name: 'Surface' }).click();
+  await shoot(page, 'planner-surface');
+};
+
 const onDesk = async (page: Page): Promise<void> => {
   await signUp(page, `desk-${Date.now()}@example.com`);
   await onboard(page);
@@ -332,8 +351,7 @@ const onDesk = async (page: Page): Promise<void> => {
   await page.getByRole('article').first().getByRole('link').click();
   await page.getByRole('heading', { name: 'Weather' }).waitFor({ timeout: 60_000 });
   await shoot(page, 'planner');
-  await page.getByRole('button', { exact: true, name: 'Surface' }).click();
-  await shoot(page, 'planner-surface');
+  await showTopics(page);
   await showCobblestones(page);
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('Space');
@@ -361,8 +379,10 @@ await mkdir(SHOTS, { recursive: true });
 const fakes = {
   AI_GATEWAY_URL: FAKE,
   BROUTER_URL: FAKE,
+  HOUSES_URL: `${FAKE}/planet`,
   OPEN_METEO_URL: FAKE,
   TERRAIN_URL: FAKE,
+  TREES_URL: `${FAKE}/trees`,
   OVERPASS_URL: FAKE,
   PHOTON_URL: FAKE,
   WIKIMEDIA_URL: FAKE,

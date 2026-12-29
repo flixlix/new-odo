@@ -82,8 +82,8 @@ key, or when the model does not answer within three seconds, rides get a title p
 
 Migrations are not applied by a deployment. Run `pnpm db:migrate` first.
 
-These have defaults and can point to your own instances: `AI_GATEWAY_URL`, `BROUTER_URL`, `OPEN_METEO_URL`, `OVERPASS_URL`,
-`PHOTON_URL`, `RIDE_WITH_GPS_URL`, `TERRAIN_URL`, `WIKIMEDIA_URL`. `BETTER_AUTH_URL` pins the address of the API; without it the API
+These have defaults and can point to your own instances: `AI_GATEWAY_URL`, `BROUTER_URL`, `HOUSES_URL`, `OPEN_METEO_URL`, `OVERPASS_URL`,
+`PHOTON_URL`, `RIDE_WITH_GPS_URL`, `TERRAIN_URL`, `TREES_URL`, `WIKIMEDIA_URL`. `BETTER_AUTH_URL` pins the address of the API; without it the API
 trusts the address it was asked at.
 
 ### Stops
@@ -108,6 +108,7 @@ is quicker, but leaves odo without stops everywhere else.
 
 - **Routes, surfaces and elevation**: [BRouter](https://brouter.de) on OpenStreetMap
 - **The lie of the land**, to aim loops at hills or away from them, and to shade the hills on the map: [Terrain Tiles](https://registry.opendata.aws/terrain-tiles) ([sources](https://github.com/tilezen/joerd/blob/master/docs/attribution.md))
+- **Sun and shade**: [tree heights](https://registry.opendata.aws/dataforgood-fb-forestsv2) by Meta and the World Resources Institute (CC BY 4.0), houses from OpenFreeMap, hills from Terrain Tiles
 - **Weather and wind**: [Open-Meteo](https://open-meteo.com)
 - **Cafés, drinking water and other stops**: [OpenStreetMap](https://www.openstreetmap.org/copyright), loaded into odo's own database
 - **Construction sites**: Overpass, run by [dresel.systems](https://ovp.dresel.systems), Europe only

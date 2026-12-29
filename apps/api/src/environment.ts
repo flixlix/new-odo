@@ -28,6 +28,7 @@ const Environment = z.object({
   BETTER_AUTH_URL: optional,
   BROUTER_URL: z.url().default(PUBLIC_SERVICES.brouter),
   DATABASE_URL: optional,
+  HOUSES_URL: z.url().default(PUBLIC_SERVICES.houses),
   LOCAL_DATA: optional,
   OPEN_METEO_URL: z.url().default(PUBLIC_SERVICES.openMeteo),
   OVERPASS_URL: z.url().default(PUBLIC_SERVICES.overpass),
@@ -38,6 +39,7 @@ const Environment = z.object({
   TERRAIN_URL: z.url().default(PUBLIC_SERVICES.terrain),
   /** Cheap, quick, and one of the models that Vercel's free credit covers. */
   TITLE_MODEL: z.string().min(1).default('google/gemini-2.5-flash-lite'),
+  TREES_URL: z.url().default(PUBLIC_SERVICES.trees),
   WIKIMEDIA_URL: z.url().default(PUBLIC_SERVICES.wikimedia),
 });
 type Environment = z.infer<typeof Environment>;
@@ -106,11 +108,13 @@ export const appFromEnvironment = async (later: Dependencies['later']): Promise<
       {
         aiGateway: environment.AI_GATEWAY_URL,
         brouter: environment.BROUTER_URL,
+        houses: environment.HOUSES_URL,
         openMeteo: environment.OPEN_METEO_URL,
         overpass: environment.OVERPASS_URL,
         photon: environment.PHOTON_URL,
         rideWithGps: environment.RIDE_WITH_GPS_URL,
         terrain: environment.TERRAIN_URL,
+        trees: environment.TREES_URL,
         wikimedia: environment.WIKIMEDIA_URL,
       },
       { rideWithGps: rideWithGpsAccess(environment), titles: titleAccess(environment) },

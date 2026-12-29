@@ -48,10 +48,12 @@ jobs:
         working-directory: apps/api
         env:
           BROUTER_URL: http://localhost:8788
+          HOUSES_URL: http://localhost:8788/planet
           LOCAL_DATA: ${{ runner.temp }}/odo
           OPEN_METEO_URL: http://localhost:8788
           OVERPASS_URL: http://localhost:8788
           PHOTON_URL: http://localhost:8788
+          TREES_URL: http://localhost:8788/trees
           WIKIMEDIA_URL: http://localhost:8788
         run: |
           PORT=8788 ROUTE_DELAY=2000 nohup node src/testing/main.ts > "$RUNNER_TEMP/stand-ins.log" 2>&1 &

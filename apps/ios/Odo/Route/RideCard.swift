@@ -11,6 +11,7 @@ struct RideCard: View {
     @Environment(RouteFocus.self) private var focus
     let route: Route
     let wind: [WindEffect]
+    let light: RideLight?
     let topics: [Lens: Topic]
     let samples: [ElevationSample]
     let ride: RideThrough
@@ -35,7 +36,7 @@ struct RideCard: View {
             .frame(minHeight: mapHeight ?? 0, maxHeight: mapHeight ?? .infinity)
             .overlay(alignment: .topTrailing) { wholeRide }
             VStack(spacing: 8) {
-                Readout(route: route, wind: wind, topics: topics, samples: samples, preview: preview)
+                Readout(route: route, wind: wind, light: light, topics: topics, samples: samples, preview: preview)
                 HStack(alignment: .top, spacing: 14) {
                     if preview { playButton }
                     RideGraph(
@@ -161,6 +162,7 @@ private struct Readout: View {
     @Environment(RouteFocus.self) private var focus
     let route: Route
     let wind: [WindEffect]
+    let light: RideLight?
     let topics: [Lens: Topic]
     let samples: [ElevationSample]
     let preview: Bool
@@ -208,6 +210,7 @@ private struct Readout: View {
             return "\(grade > 0 ? "+" : grade < 0 ? "−" : "")\(abs(grade))%"
         case .surface: return kind(in: route.terrain, at: at)?.label ?? ""
         case .roads: return kind(in: route.roads, at: at)?.label ?? ""
+        case .shade: return kind(in: light?.spans ?? [], at: at)?.label ?? ""
         case .wind:
             let effect = wind.effect(at: at)
             return abs(effect) < 1 ? "No wind" : "\(effect > 0 ? "Tailwind" : "Headwind") \(Format.speed(abs(effect)))"

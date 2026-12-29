@@ -1,4 +1,4 @@
-import type { Conditions, Route, WindEffect } from '@odo/contract';
+import type { Conditions, RideLight, Route, WindEffect } from '@odo/contract';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -11,7 +11,7 @@ import { RideCard } from '#web/details/ride-card.tsx';
 import { useFocus } from '#web/details/use-focus.ts';
 import type { Focus } from '#web/details/use-focus.ts';
 import { useReading } from '#web/details/use-reading.ts';
-import { conditionsQuery, routeQuery, useUpdateRoute } from '#web/lib/queries.ts';
+import { conditionsQuery, lightQuery, routeQuery, useUpdateRoute } from '#web/lib/queries.ts';
 import type { RouteSource } from '#web/lib/queries.ts';
 import { useDesk } from '#web/lib/use-media.ts';
 import { useRideThrough } from '#web/lib/use-ride-through.ts';
@@ -41,6 +41,8 @@ type Ride = {
   readonly problem: Error | null;
   readonly retry: () => void;
   readonly wind: readonly WindEffect[];
+  /** `undefined` while odo looks, `null` where it cannot tell. */
+  readonly light: RideLight | null | undefined;
   readonly playing: boolean;
   readonly chase: boolean;
   readonly play: () => void;
@@ -58,6 +60,7 @@ const useRide = ({ route, source, view, startTime }: LayoutProps): Ride => {
     isFetching,
     refetch,
   } = useQuery(conditionsQuery(source, startTime));
+  const { data: light, isError: noLight } = useQuery(lightQuery(source, startTime));
   const navigate = useNavigate();
   const steps = useMemo(() => route.sections.map(({ from }) => from), [route]);
   const { playing, flowing, play, stop } = useRideThrough({
@@ -86,6 +89,7 @@ const useRide = ({ route, source, view, startTime }: LayoutProps): Ride => {
     chase: flowing,
     conditions,
     focus,
+    light: noLight ? null : light,
     play: () => {
       show('preview');
       play();
@@ -104,7 +108,7 @@ const useRide = ({ route, source, view, startTime }: LayoutProps): Ride => {
 
 const PhoneLayout = (props: LayoutProps): JSX.Element => {
   const { route, source, view, startTime, onStartTime } = props;
-  const { focus, conditions, problem, retry, wind, playing, chase, play, stop } = useRide(props);
+  const { focus, conditions, problem, retry, wind, light, playing, chase, play, stop } = useRide(props);
   const reading = useReading(focus.read);
   const preview = view === 'preview';
   return (
@@ -113,6 +117,7 @@ const PhoneLayout = (props: LayoutProps): JSX.Element => {
       <RideCard
         route={route}
         wind={wind}
+        light={light ?? null}
         startTime={startTime}
         focus={focus}
         preview={preview}
@@ -141,6 +146,7 @@ const PhoneLayout = (props: LayoutProps): JSX.Element => {
         <Details
           route={route}
           conditions={conditions}
+          light={light}
           problem={problem}
           onRetry={retry}
           focus={focus}
@@ -225,7 +231,7 @@ const LensSwitch = ({
 const DeskLayout = (props: LayoutProps): JSX.Element => {
   const { route, source, view, startTime, onStartTime } = props;
   const ride = useRide(props);
-  const { focus, conditions, problem, retry, wind, playing, chase, play, stop, show } = ride;
+  const { focus, conditions, problem, retry, wind, light, playing, chase, play, stop, show } = ride;
   const reading = useReading(focus.read);
   const preview = view === 'preview';
   useKeys(route.distance, ride);
@@ -248,6 +254,7 @@ const DeskLayout = (props: LayoutProps): JSX.Element => {
           <Details
             route={route}
             conditions={conditions}
+            light={light}
             problem={problem}
             onRetry={retry}
             focus={focus}
@@ -260,6 +267,7 @@ const DeskLayout = (props: LayoutProps): JSX.Element => {
       <RideCard
         route={route}
         wind={wind}
+        light={light ?? null}
         startTime={startTime}
         focus={focus}
         preview={preview}
@@ -272,7 +280,13 @@ const DeskLayout = (props: LayoutProps): JSX.Element => {
         mapClass="min-h-0 flex-1 border-b border-line"
         switcher={
           <LensSwitch
-            lenses={wind.length > 0 ? ['climbs', 'surface', 'roads', 'wind'] : ['climbs', 'surface', 'roads']}
+            lenses={[
+              'climbs',
+              'surface',
+              'roads',
+              ...(wind.length > 0 ? ['wind' as const] : []),
+              ...(light === null || light === undefined ? [] : ['shade' as const]),
+            ]}
             lens={preview ? null : focus.lens}
             onLens={(lens) => {
               show('details');

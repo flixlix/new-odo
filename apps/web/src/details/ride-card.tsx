@@ -1,4 +1,4 @@
-import type { Route, WindEffect } from '@odo/contract';
+import type { RideLight, Route, WindEffect } from '@odo/contract';
 import { pointAt, sampleElevation, sliceTrack, toLatLon } from '@odo/engine';
 import { colors } from '@odo/map-style';
 import { Maximize2, Pause, Play } from 'lucide-react';
@@ -96,6 +96,7 @@ const PlayButton = ({
 type RideCardProps = {
   readonly route: Route;
   readonly wind: readonly WindEffect[];
+  readonly light: RideLight | null;
   readonly startTime: string;
   readonly focus: Focus;
   readonly preview: boolean;
@@ -115,6 +116,7 @@ type RideCardProps = {
 export const RideCard = ({
   route,
   wind,
+  light,
   startTime,
   focus,
   preview,
@@ -130,7 +132,7 @@ export const RideCard = ({
   const { track, distance } = route;
   const { cursor, stretch, point, reset } = focus;
   const samples = useMemo(() => sampleElevation(track, Math.max(50, distance / 600)), [track, distance]);
-  const topics = useMemo(() => topicsOf(route, wind), [route, wind]);
+  const topics = useMemo(() => topicsOf(route, wind, light), [route, wind, light]);
   const paints = usePicked(route, topics, focus);
   const markers = useMarkers(route, focus, preview);
   const section = preview ? route.sections[focus.section] : undefined;
@@ -151,6 +153,7 @@ export const RideCard = ({
       route={route}
       samples={samples}
       wind={wind}
+      light={light}
       topics={topics}
       startTime={startTime}
       focus={focus}

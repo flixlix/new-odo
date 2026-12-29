@@ -1,0 +1,38 @@
+{
+ "overview": [
+  {
+   "from": 0,
+   "kind": "sun",
+   "to": 9000
+  },
+  {
+   "from": 9000,
+   "kind": "shade",
+   "to": 33675.81572606858
+  }
+ ],
+ "spans": [
+  {
+   "from": 0,
+   "kind": "sun",
+   "to": 4000
+  },
+  {
+   "from": 4000,
+   "kind": "shade",
+   "to": 4120
+  },
+  {
+   "from": 4120,
+   "kind": "sun",
+   "to": 9000
+  },
+  {
+   "from": 9000,
+   "kind": "shade",
+   "to": 33675.81572606858
+  }
+ ],
+ "startTime": "2026-06-25T15:05:00+02:00",
+ "text": "About 40% of this ride is in the shade when the sky is clear. Estimated from trees, houses and hills."
+}
