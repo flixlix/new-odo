@@ -170,7 +170,8 @@ nonisolated final class RideFlowTests: XCTestCase {
         shade.tap()
         wait(2)
         shoot("10-shade-kind")
-        press("Whole ride")
+        // Pointing out a kind does not zoom, so a second tap is the way back.
+        shade.tap()
     }
 
     func preview() {
