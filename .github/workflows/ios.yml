@@ -61,6 +61,9 @@ jobs:
           curl --retry 30 --retry-delay 1 --retry-all-errors -fsS http://localhost:8787/api/health
       - name: Walk through the app
         working-directory: apps/ios
+        env:
+          # Reaches the test without the prefix.
+          TEST_RUNNER_ODO_PLACES: http://localhost:8788
         run: |
           device=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
           xcrun simctl boot "$device"
@@ -70,7 +73,10 @@ jobs:
             -destination "id=$device" -resultBundlePath "$RUNNER_TEMP/walk.xcresult" CODE_SIGNING_ALLOWED=NO -quiet
       - name: Say what failed
         if: failure()
-        run: xcrun xcresulttool get test-results summary --path "$RUNNER_TEMP/walk.xcresult"
+        # The summary leaves out the line of the test, which the list of tests has.
+        run: |
+          xcrun xcresulttool get test-results summary --path "$RUNNER_TEMP/walk.xcresult"
+          xcrun xcresulttool get test-results tests --path "$RUNNER_TEMP/walk.xcresult"
       - name: Collect the screenshots
         if: always()
         run: xcrun xcresulttool export attachments --path "$RUNNER_TEMP/walk.xcresult" --output-path "$RUNNER_TEMP/walk"
