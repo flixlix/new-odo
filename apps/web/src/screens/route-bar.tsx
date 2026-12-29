@@ -25,9 +25,9 @@ const sendTrack = async (route: Route, source: RouteSource): Promise<void> => {
 };
 
 const LABEL = {
-  failed: 'Send to bike computer again',
+  failed: 'Send again',
   none: 'Send to bike computer',
-  sending: 'Sending to bike computer',
+  sending: 'Sending',
   sent: 'Sent to bike computer',
 } as const satisfies Record<Delivery['state'], string>;
 
