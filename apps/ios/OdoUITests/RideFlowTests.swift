@@ -255,7 +255,10 @@ nonisolated final class RideFlowTests: XCTestCase {
         for _ in 0..<3 where !app.buttons["Find my ride"].isHittable { app.swipeUp() }
         press("Find my ride")
         XCTAssert(app.otherElements["Looking for a ride"].firstMatch.waitForExistence(timeout: 10))
-        XCTAssert(app.buttons["Find my ride"].isHittable, "The search is out of view")
+        // Whoever changes their mind gets the form back.
+        press("Stop looking")
+        press("Find my ride")
+        XCTAssert(app.buttons["Stop looking"].wait(for: \.isHittable, toEqual: true, timeout: 5), "The search is out of view")
         wait(1)
         shoot("23-custom-searching")
         XCTAssert(app.buttons["Details"].waitForExistence(timeout: 90))

@@ -89,9 +89,10 @@ struct HomeView: View {
 
     private var map: some View {
         RouteMap(
-            lines: route.map { .outlined($0.track, color: Color(hex: odo.profiles[index].color)) } ?? [],
+            lines: lines,
             markers: markers,
-            frame: route?.track,
+            // Only ever grows while odo searches, so that the map stays calm from one loop to the next.
+            frame: route?.track ?? (loops.isEmpty ? nil : loops.flatMap(\.self)),
             center: odo.start?.position ?? LatLon(lat: 47.85, lon: 9.01),
             padding: UIEdgeInsets(top: 120, left: 44, bottom: 370, right: 44),
             // Across from the button for a custom ride. The top belongs to the start.
@@ -99,6 +100,18 @@ struct HomeView: View {
         )
         .ignoresSafeArea()
         .accessibilityLabel("Map with the suggested ride")
+    }
+
+    /// The ride in view, or while odo searches for one, every loop that it tries.
+    private var lines: [MapLine] {
+        guard odo.profiles.indices.contains(index) else { return [] }
+        let color = Color(hex: odo.profiles[index].color)
+        return route.map { .outlined($0.track, color: color) } ?? .sketched(loops, color: color)
+    }
+
+    private var loops: [[TrackPoint]] {
+        guard let visible, case .loading = odo.suggestions[visible] else { return [] }
+        return odo.searches[visible]?.loops ?? []
     }
 
     private var markers: [MapMarker] {

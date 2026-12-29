@@ -32,29 +32,3 @@ extension Rider {
     /// In km/h, their own number or what odo expects.
     public var pace: Double { averageSpeed ?? Pace.expected(level: level, bike: bike) }
 }
-
-extension RideWishes {
-    /// What odo weighs while it searches, from the wishes of this very ride.
-    public var searchPhrases: [String] {
-        var phrases = ["Trying a few loops"]
-        switch stop {
-        case .none: break
-        case .swim: phrases.append("Looking for a place to swim")
-        case .cafe: phrases.append("Looking for a good café")
-        case .viewpoint: phrases.append("Looking for a view")
-        case .water: phrases.append("Looking for drinking water")
-        }
-        switch elevation {
-        case .flat: phrases.append("Going around the hills")
-        case .rolling: phrases.append("Mixing in a few bumps")
-        case .hilly: phrases.append("Adding some hills")
-        case .max: phrases.append("Picking the big climbs")
-        }
-        if quiet { phrases.append("Avoiding busy roads") }
-        switch length {
-        case .duration(let minutes): phrases.append("Fitting it into \(Format.duration(Double(minutes) * 60))")
-        case .distance(let km): phrases.append("Making it \(Int(km)) km")
-        }
-        return phrases
-    }
-}

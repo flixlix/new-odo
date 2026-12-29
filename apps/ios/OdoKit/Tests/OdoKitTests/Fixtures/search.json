@@ -1,0 +1,11 @@
+[
+  { "step": "try", "reason": "first", "last": null, "stop": "Strandbad Ost, Radolfzell" },
+  {
+    "step": "loop",
+    "distance": 9400.5,
+    "track": [[9.0116, 47.8528, 430, 0], [9.05, 47.86, 441, 3100], [9.0116, 47.8528, 430, 9400]]
+  },
+  { "step": "try", "reason": "longer", "last": 9400.5, "stop": null },
+  { "step": "found" },
+  { "step": "failed", "error": { "code": "no_route", "message": "odo found no ride here." } }
+]

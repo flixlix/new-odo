@@ -16,6 +16,8 @@ import { findProfile, findRider } from '#api/riders.ts';
 import { deleteRoute, findRoute, findShared, listRoutes, shareRoute, updateRoute } from '#api/route-store.ts';
 import type { StoredRoute } from '#api/route-store.ts';
 
+import { answerSearch } from './search.ts';
+
 const StartTime = z.object({ startTime: z.iso.datetime({ offset: true }).optional() });
 
 const gpxResponse = (context: Context, { route }: StoredRoute): Response => {
@@ -34,8 +36,9 @@ export const rideRoutes = (dependencies: Dependencies): Hono<SignedIn> => {
     .post('/profiles/:id/suggestion', body(SuggestInput), async (context) => {
       const { session } = context.var;
       const profile = await findProfile(database, session.userId, context.req.param('id'));
-      const { route } = await planner.suggest(session, profile, context.req.valid('json'));
-      return context.json(route);
+      return answerSearch(context, 200, async (watch) =>
+        planner.suggest(session, profile, context.req.valid('json'), watch),
+      );
     })
     .get('/routes', async (context) => context.json(await listRoutes(database, context.var.session.userId)))
     .post('/routes', body(GenerateInput), async (context) => {
@@ -43,8 +46,7 @@ export const rideRoutes = (dependencies: Dependencies): Hono<SignedIn> => {
       const input = context.req.valid('json');
       const look =
         input.profileId === null ? null : await findProfile(database, session.userId, input.profileId);
-      const { route } = await planner.generate(session, input, look);
-      return context.json(route, 201);
+      return answerSearch(context, 201, async (watch) => planner.generate(session, input, look, watch));
     })
     .post('/drawn', body(DrawnInput), async (context) => {
       const { route } = await storeDrawn(dependencies, context.var.session, context.req.valid('json'));

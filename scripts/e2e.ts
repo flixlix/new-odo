@@ -232,7 +232,16 @@ const customRide = async (page: Page): Promise<void> => {
   await shoot(page, 'custom-ride');
   await pickTime(page);
   await page.getByText('Hilly').click();
+  await page.route('**/api/routes', async (route) => {
+    await wait(1500);
+    await route.continue();
+  });
   await page.getByRole('button', { name: 'Find my ride' }).click();
+  // Whoever changes their mind gets the form back.
+  await page.getByRole('button', { name: 'Stop looking' }).click();
+  await page.getByRole('button', { name: 'Find my ride' }).click();
+  await page.getByLabel('Looking for a ride').last().waitFor();
+  await shoot(page, 'custom-ride-searching');
   await page.waitForURL('**/route/**', { timeout: 90_000 });
   await page.getByRole('button', { name: 'Save this route' }).click();
   await page.getByRole('button', { name: 'Ride this route' }).waitFor();

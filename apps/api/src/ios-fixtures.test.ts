@@ -1,7 +1,16 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
-import { Conditions, Photo, PlaceResults, RideLight, Rider, Route, RouteProfile } from '@odo/contract';
+import {
+  Conditions,
+  Photo,
+  PlaceResults,
+  RideLight,
+  Rider,
+  Route,
+  RouteProfile,
+  SearchNews,
+} from '@odo/contract';
 import { describe, expect, it } from 'vite-plus/test';
 import { z } from 'zod';
 
@@ -17,6 +26,7 @@ describe('the answers the iOS app is tested with', () => {
     ['profiles', z.array(RouteProfile)],
     ['rider', Rider],
     ['route', Route],
+    ['search', z.array(SearchNews)],
   ])('%s follow the contract', async (name, schema) => {
     const answer: unknown = JSON.parse(await readFile(path.join(FIXTURES, `${name}.json`), 'utf8'));
 

@@ -15,6 +15,13 @@ export const outlined = (track: readonly TrackPoint[], color: string): MapLine[]
   { color, track, width: CORE },
 ];
 
+/** Something that was considered, and steps back behind what comes next. */
+export const pale = (track: readonly TrackPoint[], color: string): MapLine => ({
+  color: `${color}59`,
+  track,
+  width: 4,
+});
+
 /**
  * The same route, white where there is nothing to say and coloured where there is. Every colour lies there twice:
  * its round ends close the gaps where two colours meet in a bend, and its flat ends show exactly where it stops.

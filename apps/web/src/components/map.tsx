@@ -15,6 +15,8 @@ import { Hint } from './hint.tsx';
 import { useCursor, useFaded, useFrame, useLines, useMap, useRoom } from './map-canvas.ts';
 import type { MapLine, Padding, Room } from './map-canvas.ts';
 import { Pin } from './pin.tsx';
+import { useSketch } from './sketch.ts';
+import type { Sketch } from './sketch.ts';
 
 export type MapMarker = LatLon & {
   readonly key: string;
@@ -28,6 +30,8 @@ type RouteMapProps = {
   readonly label: string;
   readonly lines: readonly MapLine[];
   readonly markers: readonly MapMarker[];
+  /** A loop that is only being tried. The map draws it as if with a pen. */
+  readonly sketch?: Sketch | null;
   /** The part of the world to show. The camera moves there whenever this changes. */
   readonly frame: readonly TrackPoint[] | null;
   readonly center: LatLon;
@@ -206,6 +210,7 @@ export const RouteMap = ({
   label,
   lines,
   markers,
+  sketch = null,
   frame,
   center,
   padding = NO_PADDING,
@@ -226,6 +231,7 @@ export const RouteMap = ({
   useFrame(map, chase ? null : frame, { brisk, padding });
   useCursor(map, cursor, chase ? (track ?? null) : null);
   usePointing(map, track, onPoint);
+  useSketch(map, sketch);
 
   useClimbs(map, markers);
   const room = useMemo(() => roomOf(markers), [markers]);

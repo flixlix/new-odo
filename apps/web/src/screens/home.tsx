@@ -1,11 +1,11 @@
 import type { LatLon, Place, Route, RouteProfile } from '@odo/contract';
 import { orderForMoment } from '@odo/engine';
-import { useQueries, useQuery } from '@tanstack/react-query';
+import { useIsMutating, useQueries, useQuery } from '@tanstack/react-query';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { ChevronDown, MapPin, Plus } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
-import type { JSX } from 'react';
+import type { ComponentProps, JSX } from 'react';
 
 import { RoundButton } from '#web/components/controls.tsx';
 import { Hint } from '#web/components/hint.tsx';
@@ -13,8 +13,9 @@ import { RouteMap } from '#web/components/map.tsx';
 import type { MapMarker } from '#web/components/map.tsx';
 import { Sheet } from '#web/components/sheet.tsx';
 import { placeParts } from '#web/lib/places.ts';
-import { profilesQuery, riderQuery, suggestionQuery } from '#web/lib/queries.ts';
-import { outlined } from '#web/lib/route-lines.ts';
+import { profilesQuery, riderQuery, suggestionQuery, useSearch } from '#web/lib/queries.ts';
+import { outlined, pale } from '#web/lib/route-lines.ts';
+import { loopsOf } from '#web/lib/search.ts';
 import { useDesk } from '#web/lib/use-media.ts';
 import { useTitle } from '#web/lib/use-title.ts';
 import { useVisible } from '#web/lib/use-visible.ts';
@@ -57,6 +58,30 @@ const useSuggestions = (
       enabled: start !== null && (all || index === visible || (seen && Math.abs(index - visible) <= 1)),
     })),
   });
+};
+
+type Drawing = Pick<ComponentProps<typeof RouteMap>, 'frame' | 'lines' | 'sketch'>;
+
+/** The ride in view, or while odo searches for one, every loop that it tries. */
+const useDrawing = (profile: RouteProfile | undefined, route: Route | undefined): Drawing => {
+  const subject = profile?.id ?? '';
+  const steps = useSearch(subject);
+  const refreshing = useIsMutating({ mutationKey: ['refresh', subject] }) > 0;
+  const color = profile?.color ?? '#088559';
+  return useMemo(() => {
+    if (route !== undefined && !refreshing) {
+      return { frame: route.track, lines: outlined(route.track, color), sketch: null };
+    }
+    const loops = loopsOf(steps);
+    const latest = loops.at(-1);
+    const before = [...(route === undefined ? [] : [route]), ...loops.slice(0, -1)];
+    return {
+      // Only ever grows, so that the map stays calm from one loop to the next.
+      frame: latest === undefined ? null : [...before, latest].flatMap(({ track }) => track),
+      lines: before.map(({ track }) => pale(track, color)),
+      sketch: latest === undefined ? null : { color, track: latest.track },
+    };
+  }, [route, refreshing, steps, color]);
 };
 
 /** Tells which ride a mouse has settled on. */
@@ -163,8 +188,7 @@ export const Home = (): JSX.Element => {
 
   const suggestions = useSuggestions(profiles, visible, start, desk);
   const route = suggestions[visible]?.data;
-  const color = profiles[visible]?.color ?? '#088559';
-  const lines = useMemo(() => (route === undefined ? [] : outlined(route.track, color)), [route, color]);
+  const drawing = useDrawing(profiles[visible], route);
   const markers = useMemo<MapMarker[]>(
     () => [
       ...(start === null ? [] : [{ ...start, key: 'start', kind: 'home' as const, label: 'Start' }]),
@@ -184,9 +208,8 @@ export const Home = (): JSX.Element => {
       <RouteMap
         label="Map with the suggested ride"
         className="absolute! inset-0"
-        lines={lines}
+        {...drawing}
         markers={markers}
-        frame={route?.track ?? null}
         center={start ?? LAKE_CONSTANCE}
         padding={padding}
         brisk

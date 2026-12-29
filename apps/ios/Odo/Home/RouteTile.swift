@@ -42,7 +42,9 @@ struct RouteTile: View {
                 }
                 .padding(20)
             case .loading, nil:
-                Searching(wishes: profile.wishes, color: Color(hex: profile.color))
+                Searching(
+                    wishes: profile.wishes, color: Color(hex: profile.color), steps: odo.searches[profile.id] ?? []
+                )
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .onAppear { searched = true }
             }

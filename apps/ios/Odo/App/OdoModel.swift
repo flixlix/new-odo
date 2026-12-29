@@ -25,6 +25,8 @@ final class OdoModel {
     private(set) var rider: Rider?
     private(set) var profiles: [RouteProfile] = []
     private(set) var suggestions: [String: Loadable<Route>] = [:]
+    /// What odo did so far to find the ride of a profile.
+    private(set) var searches: [String: [SearchStep]] = [:]
     private(set) var routes: [String: Route] = [:]
     /// Counts up whenever all suggestions are out of date, so that home asks for new ones and forgets late answers.
     private(set) var round = 0
@@ -163,11 +165,16 @@ final class OdoModel {
         default: break
         }
         suggestions[profile.id] = .loading
+        searches[profile.id] = []
         let asked = round
         // Finding a ride takes a while, so it goes on in a task of its own when the rider swipes to the next tile.
         await Task {
             do {
-                let route = try await client.suggestion(profile: profile.id, start: start.position, refresh: refresh)
+                let route = try await client.suggestion(
+                    profile: profile.id, start: start.position, refresh: refresh
+                ) { @MainActor step in
+                    if asked == self.round { self.searches[profile.id, default: []].append(step) }
+                }
                 guard asked == round else { return }
                 remember(route)
                 suggestions[profile.id] = .loaded(route)
@@ -178,8 +185,8 @@ final class OdoModel {
         }.value
     }
 
-    func generate(_ input: GenerateInput) async throws -> Route {
-        remember(try await client.generate(input))
+    func generate(_ input: GenerateInput, onStep: OdoClient.Watcher) async throws -> Route {
+        remember(try await client.generate(input, onStep: onStep))
     }
 
     func open(route id: String) async throws {
