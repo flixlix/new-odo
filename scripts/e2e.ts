@@ -275,7 +275,8 @@ const openContext = async (
       permissions: ['geolocation'],
       timezoneId: 'Europe/Berlin',
     });
-    context.setDefaultTimeout(LIVE ? 60_000 : 12_000);
+    // CI has no graphics card, and drawing the map there can hold up a click for many seconds.
+    context.setDefaultTimeout(LIVE ? 60_000 : 30_000);
     if (!LIVE) {
       await context.route('https://photon.komoot.io/**', async (route) => {
         const { pathname, search } = new URL(route.request().url());
