@@ -1,8 +1,10 @@
 import type { Bike, RideWishes, SurfacePreference } from '@odo/contract';
+import { staysOnRoad } from '@odo/engine';
 import { SlidersHorizontal } from 'lucide-react';
 import type { JSX } from 'react';
 
 import { Chips, Segmented, Switch } from '#web/components/controls.tsx';
+import { RoadSwitch } from '#web/components/road-switch.tsx';
 import { BIKES, ELEVATIONS, ELEVATION_LABEL, SURFACES } from '#web/lib/options.ts';
 
 import { Fold } from './fold.tsx';
@@ -39,6 +41,7 @@ export const RoadsCard = ({
         nameOf(SURFACES, surface),
         ELEVATION_LABEL[elevation].toLowerCase(),
         ...(quiet ? ['quiet roads'] : []),
+        ...(staysOnRoad(bike, wishes) ? ['no cycle paths'] : []),
         `${nameOf(BIKES, bike).toLowerCase()} bike`.replace('e-bike bike', 'e-bike'),
       ].join(' · ')}
       open={open}
@@ -82,6 +85,7 @@ export const RoadsCard = ({
             onChange({ ...wishes, quiet: next });
           }}
         />
+        {bike === 'road' && surface !== 'unpaved' ? <RoadSwitch wishes={wishes} onChange={onChange} /> : null}
       </div>
     </Fold>
   );

@@ -1,7 +1,8 @@
-import type { LatLon } from '@odo/contract';
+import { RoadLines } from '@odo/contract';
+import type { LatLon, RoadInput } from '@odo/contract';
 import { queryOptions } from '@tanstack/react-query';
 
-import { ApiFailureError } from '#web/lib/api.ts';
+import { ApiFailureError, request } from '#web/lib/api.ts';
 
 import { inChains } from './chains.ts';
 import { findGravel, knownWays, looksForGravel } from './gravel.ts';
@@ -9,12 +10,26 @@ import { withLand } from './land.ts';
 import { straightLine } from './lines.ts';
 import type { PlanLeg } from './plan.ts';
 import { findHeights, findLines, findWays } from './valhalla.ts';
-import type { Costing, LegLine, LegWays } from './valhalla.ts';
+import type { Costing, LegLine, LegWays, Via } from './valhalla.ts';
+
+/** On the road, which is for odo's own server to find: Valhalla would ignore that a cycle path is compulsory. */
+export type OnRoad = { readonly onRoad: true; readonly quiet: boolean };
+export type Routing = Costing | OnRoad;
+
+const findOnRoad = async (places: readonly LatLon[], { quiet }: OnRoad): Promise<LegLine[]> =>
+  request('POST', '/lines', RoadLines, {
+    places: places.map(({ lat, lon }) => ({ lat, lon })),
+    quiet,
+  } satisfies RoadInput);
+
+/** One line for each pair of neighbours, on the kind of road that the rider wants. */
+export const linesBetween = async (places: readonly Via[], routing: Routing): Promise<LegLine[]> =>
+  'onRoad' in routing ? findOnRoad(places, routing) : findLines(places, routing);
 
 type RoadAsk = { readonly from: LatLon; readonly to: LatLon; readonly costing: Costing };
 
 const placeKey = ({ lat, lon }: LatLon): string => `${lat.toFixed(6)},${lon.toFixed(6)}`;
-const costKey = (costing: Costing): string => Object.values(costing).join('/');
+const costKey = (costing: Routing): string => Object.values(costing).join('/');
 
 const askLine = inChains<RoadAsk, LegLine>(
   (before, next) =>
@@ -61,7 +76,7 @@ export type LegAsk = {
   readonly leg: PlanLeg;
   readonly from: LatLon;
   readonly to: LatLon;
-  readonly costing: Costing;
+  readonly costing: Routing;
 };
 
 /** Two legs with one key are the same line, so going back to an earlier plan asks for nothing. */
@@ -79,6 +94,13 @@ const loadLine = async ({ costing, from, leg, to }: LegAsk): Promise<LegLine> =>
   }
   if (leg.mode === 'straight') {
     return { junctions: [], points: await findHeights(straightLine(from, to)) };
+  }
+  if ('onRoad' in costing) {
+    const [line] = await findOnRoad([from, to], costing);
+    if (line === undefined) {
+      throw new ApiFailureError('upstream', 'The routing server lost its way. Try again in a moment.');
+    }
+    return line;
   }
   return looksForGravel(costing, from, to) ? findGravel(from, to, costing) : askLine({ costing, from, to });
 };

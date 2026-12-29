@@ -30,6 +30,16 @@ struct WishesForm: View {
             .padding(.horizontal, 18)
             .padding(.vertical, 12)
             .card(radius: 20)
+            if (wishes.bike ?? odo.rider?.bike) == .road, wishes.surface != .unpaved {
+                Toggle(isOn: Binding(get: { wishes.preferRoad == true }, set: { wishes.preferRoad = $0 })) {
+                    Text("Road over cycle path").font(.odo(16, bold: true))
+                    Text("Cycle paths only where they are compulsory, or there is no good road")
+                        .font(.odo(14)).foregroundStyle(Palette.textMuted)
+                }
+                .padding(.horizontal, 18)
+                .padding(.vertical, 12)
+                .card(radius: 20)
+            }
         }
     }
 

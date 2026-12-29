@@ -158,6 +158,19 @@ export const DrawnInput = z.object({
 });
 export type DrawnInput = z.infer<typeof DrawnInput>;
 
+/** Places to join on the road by bike, without cycle paths where that is allowed. */
+export const RoadInput = z.object({ places: z.array(LatLon).min(2).max(30), quiet: z.boolean() });
+export type RoadInput = z.infer<typeof RoadInput>;
+
+/** One line for each pair of neighbours. */
+export const RoadLines = z.array(
+  z.object({
+    junctions: z.array(LatLon.extend({ exit: z.number().int().nullable() })),
+    points: z.array(LatLon.extend({ elevation: z.number() })).min(1),
+  }),
+);
+export type RoadLines = z.infer<typeof RoadLines>;
+
 export const RerouteReason = z.enum(['rain', 'tired', 'blocked', 'off_route']);
 export type RerouteReason = z.infer<typeof RerouteReason>;
 

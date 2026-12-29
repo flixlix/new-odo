@@ -1,5 +1,5 @@
 import type { Bike, LatLon, Rider, RideWishes, Route, TrackPoint } from '@odo/contract';
-import { pointAt, riderModel, sliceTrack, toLatLon, toLine } from '@odo/engine';
+import { pointAt, riderModel, sliceTrack, staysOnRoad, toLatLon, toLine } from '@odo/engine';
 import type { Taste } from '@odo/engine';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
@@ -17,6 +17,7 @@ import { startingFrom } from '#web/lib/when.ts';
 
 import type { FoundLoop } from './auto.ts';
 import { readGpx } from './gpx-file.ts';
+import type { Routing } from './legs.ts';
 import { lengthOf, planFromLine, planFromLoop, planFromRoute } from './lines.ts';
 import type { Preferences } from './loop-card.tsx';
 import { spotsAlong } from './on-the-way.ts';
@@ -222,11 +223,14 @@ export const usePlanner = (rider: Rider, route: Route | undefined): PlannerState
   const [name, setName] = useState(route?.name ?? '');
   const [mode, setMode] = useState<LegMode>('road');
   const [view, setView] = useState<readonly TrackPoint[] | null>(route?.track ?? null);
-  const { bike, elevation, quiet, surface } = preferences.wishes;
+  const { bike, elevation, preferRoad, quiet, surface } = preferences.wishes;
   const model = useMemo(() => riderModel(rider, bike), [rider, bike]);
   const costing = useMemo(
-    () => costingFor(model.bike, { elevation, quiet, surface }),
-    [model, elevation, quiet, surface],
+    (): Routing =>
+      staysOnRoad(model.bike, { preferRoad, surface })
+        ? { onRoad: true, quiet }
+        : costingFor(model.bike, { elevation, quiet, surface }),
+    [model, elevation, preferRoad, quiet, surface],
   );
   const drawing = useDrawing(editor.plan, costing, { rider: model, startTime });
   const { drawn } = drawing;

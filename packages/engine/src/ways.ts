@@ -1,4 +1,4 @@
-import type { RoadSpan, RoadType, Terrain, TerrainSpan } from '@odo/contract';
+import type { Bike, RideWishes, RoadSpan, RoadType, Terrain, TerrainSpan } from '@odo/contract';
 
 import type { Line, WayTags } from './raw-route.ts';
 
@@ -105,6 +105,12 @@ export const roadTypeOf = (tags: WayTags): RoadType => {
     }
   }
 };
+
+/** Whether a ride takes the road rather than the cycle path. Only road bikes do, and not when looking for gravel. */
+export const staysOnRoad = (
+  bike: Bike,
+  { preferRoad, surface }: Pick<RideWishes, 'preferRoad' | 'surface'>,
+): boolean => bike === 'road' && preferRoad === true && surface !== 'unpaved';
 
 export type Span<Kind extends string> = { from: number; to: number; kind: Kind };
 

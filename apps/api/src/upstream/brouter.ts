@@ -1,12 +1,14 @@
 import { setTimeout } from 'node:timers/promises';
 
 import type { Bike, LatLon, RideWishes } from '@odo/contract';
-import { NoRouteError, isFerry, removeSpurs } from '@odo/engine';
+import { NoRouteError, isFerry, removeSpurs, staysOnRoad } from '@odo/engine';
 import type { RawRoute, RouteEngine, WayTags } from '@odo/engine';
 import { z } from 'zod';
 
 import { UpstreamError, createClient } from './http.ts';
 import type { Client, Fetch } from './http.ts';
+import { onRoadProfile } from './on-road.ts';
+import type { OwnProfile } from './on-road.ts';
 
 const Answer = z.object({
   features: z
@@ -22,6 +24,8 @@ const Answer = z.object({
     )
     .min(1),
 });
+
+const Uploaded = z.object({ error: z.string().optional() });
 
 const FALLBACK = 'trekking';
 
@@ -117,26 +121,63 @@ const hasNoSuchProfile = (error: unknown): boolean =>
 /** Milliseconds to wait before asking a busy server again. The same request often works a moment later. */
 const PAUSES: readonly number[] = [500, 2000];
 
+type Ask = { readonly client: Client; readonly url: (profile: string) => URL; readonly turn: number };
+
 /** Asks one profile, and the all-round one when a server does not have it. */
 const askWithFallback = async (
-  client: Client,
-  url: (profile: string) => URL,
+  ask: Ask,
   profile: string,
-  turn: number,
   pauses = PAUSES,
 ): Promise<z.infer<typeof Answer>> => {
+  const { client, turn, url } = ask;
   try {
     return await client.get(url(profile), Answer, turn);
   } catch (error) {
     const [pause, ...later] = pauses;
     if (isBusy(error) && pause !== undefined) {
       await setTimeout(pause);
-      return askWithFallback(client, url, profile, turn, later);
+      return askWithFallback(ask, profile, later);
     }
-    if (hasNoSuchProfile(error) && profile !== FALLBACK) {
+    if (hasNoSuchProfile(error) && profile !== FALLBACK && !profile.startsWith('custom_')) {
       return client.get(url(FALLBACK), Answer, turn);
     }
     throw error;
+  }
+};
+
+type Upload = (profile: OwnProfile) => Promise<void>;
+
+/** Sends a profile to the server once, however many rides are waiting for it. */
+const uploader = (client: Client, base: string): Upload => {
+  const running = new Map<string, Promise<void>>();
+  const send = async ({ name, text }: OwnProfile): Promise<void> => {
+    const init = { body: text, headers: { 'content-type': 'text/plain' }, method: 'POST' };
+    const { error } = await client.call(new URL(`/brouter/profile/${name}`, base), init, Uploaded);
+    if (error !== undefined) {
+      throw new UpstreamError('BRouter', null, error);
+    }
+  };
+  return async (profile) => {
+    const sending = running.get(profile.name) ?? send(profile);
+    running.set(profile.name, sending);
+    try {
+      await sending;
+    } finally {
+      running.delete(profile.name);
+    }
+  };
+};
+
+/** The server forgets the profiles it was sent after a while, so one that is missing is sent again. */
+const askOnRoad = async (ask: Ask, own: OwnProfile, upload: Upload): Promise<z.infer<typeof Answer>> => {
+  try {
+    return await askWithFallback(ask, own.name);
+  } catch (error) {
+    if (!hasNoSuchProfile(error)) {
+      throw error;
+    }
+    await upload(own);
+    return askWithFallback(ask, own.name);
   }
 };
 
@@ -146,6 +187,7 @@ export type RouteEngineFor = (bike: Bike, urgent?: boolean) => RouteEngine;
 export const createBrouter = (base: string, fetch: Fetch): RouteEngineFor => {
   // The public server gets no more done with more requests at once, it only answers each of them later.
   const client = createClient({ fetch, parallel: 2, service: 'BRouter', timeout: 15_000 });
+  const upload = uploader(client, base);
   let rides = 0;
   return (bike, urgent = false) => {
     // A ride takes several requests. The one that began first is finished first, or all would finish last.
@@ -171,8 +213,12 @@ export const createBrouter = (base: string, fetch: Fetch): RouteEngineFor => {
       try {
         // The gravel profile takes ferries whatever it is told. The all-round one listens, so once a
         // Ride met a ferry, its other loops ask that one right away instead of every time twice.
+        const ask = { client, turn, url };
+        if (staysOnRoad(bike, wishes)) {
+          return toRawRoute(await askOnRoad(ask, onRoadProfile(wishes.quiet), upload));
+        }
         const profile = ferries ? FALLBACK : profileFor(bike, wishes);
-        const route = toRawRoute(await askWithFallback(client, url, profile, turn));
+        const route = toRawRoute(await askWithFallback(ask, profile));
         // Out and back on a ferry only means that a corner of a loop lies on its way. That is cut off later.
         if (profile === FALLBACK || !removeSpurs(route, null).ways.some(isFerry)) {
           return route;

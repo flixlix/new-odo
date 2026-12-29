@@ -8,6 +8,7 @@ import {
   Route,
   RouteProfile,
   RouteSummary,
+  RoadLines,
 } from '@odo/contract';
 import type { Onboarding } from '@odo/contract';
 import { connectLocal } from '@odo/db/local';
@@ -276,6 +277,23 @@ describe('the API', { timeout: 30_000 }, () => {
     const damaged = await send('POST', '/drawn', ApiError, { ...drawn, runs: [[0, 5]] });
 
     expect(damaged.error.code).toBe('invalid');
+  });
+
+  it('joins places on the road for a road bike, one line for each pair', async () => {
+    const places = [
+      { lat: 47.85, lon: 9 },
+      { lat: 47.86, lon: 9.04 },
+      { lat: 47.84, lon: 9.07 },
+    ];
+    const lines = await send('POST', '/lines', RoadLines, { places, quiet: true });
+
+    expect(lines).toHaveLength(2);
+    expect(lines[0]?.points.at(-1)).toMatchObject(places[1] ?? {});
+    expect(lines[1]?.points[0]).toStrictEqual(lines[0]?.points.at(-1));
+
+    const refused = await send('POST', '/lines', ApiError, { places: places.slice(0, 1), quiet: true });
+
+    expect(refused.error.code).toBe('invalid');
   });
 
   it('keeps riders out of each other’s routes unless they share them', async () => {

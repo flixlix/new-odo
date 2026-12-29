@@ -64,6 +64,8 @@ public struct RideWishes: Codable, Hashable, Sendable {
     public var direction: Direction
     public var elevation: Elevation
     public var length: RideLength
+    /// For road bikes: the road rather than the cycle path beside it, unless that one is compulsory.
+    public var preferRoad: Bool?
     public var quiet: Bool
     public var stop: StopWish
     public var surface: SurfacePreference
@@ -73,6 +75,7 @@ public struct RideWishes: Codable, Hashable, Sendable {
         direction: Direction = .any,
         elevation: Elevation = .rolling,
         length: RideLength = .duration(minutes: 120),
+        preferRoad: Bool? = nil,
         quiet: Bool = true,
         stop: StopWish = .none,
         surface: SurfacePreference = .mixed
@@ -81,6 +84,7 @@ public struct RideWishes: Codable, Hashable, Sendable {
         self.direction = direction
         self.elevation = elevation
         self.length = length
+        self.preferRoad = preferRoad
         self.quiet = quiet
         self.stop = stop
         self.surface = surface
@@ -96,7 +100,7 @@ public struct RideWishes: Codable, Hashable, Sendable {
         )
     }
 
-    private enum Key: String, CodingKey { case bike, direction, elevation, length, quiet, stop, surface }
+    private enum Key: String, CodingKey { case bike, direction, elevation, length, preferRoad, quiet, stop, surface }
 
     /// The API tells "no bike" from "bike missing", so `nil` has to be written out.
     public func encode(to encoder: any Encoder) throws {
@@ -105,6 +109,7 @@ public struct RideWishes: Codable, Hashable, Sendable {
         try values.encode(direction, forKey: .direction)
         try values.encode(elevation, forKey: .elevation)
         try values.encode(length, forKey: .length)
+        try values.encodeIfPresent(preferRoad, forKey: .preferRoad)
         try values.encode(quiet, forKey: .quiet)
         try values.encode(stop, forKey: .stop)
         try values.encode(surface, forKey: .surface)
