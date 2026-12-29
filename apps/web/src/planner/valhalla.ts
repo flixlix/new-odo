@@ -34,11 +34,15 @@ const BIKES = { city: 'City', ebike: 'Hybrid', gravel: 'Cross', mountain: 'Mount
 const HILLS = { flat: 0.1, hilly: 0.8, max: 1, rolling: 0.5 } as const;
 const PAVED = { mixed: 0.25, paved: 0.9, unpaved: 0 } as const;
 
+/** Any other bike stays on tarmac, however little it is told to mind gravel. */
+const OFF_ROAD = { bicycle_type: 'Mountain', use_roads: 0 } as const;
+
 export const costingFor = (bike: keyof typeof BIKES, { elevation, quiet, surface }: RoadTaste): Costing => ({
   avoid_bad_surfaces: PAVED[surface],
-  bicycle_type: surface === 'unpaved' && bike === 'road' ? 'Cross' : BIKES[bike],
+  bicycle_type: BIKES[bike],
   use_hills: HILLS[elevation],
   use_roads: quiet ? 0.1 : 0.5,
+  ...(surface === 'unpaved' ? OFF_ROAD : {}),
 });
 
 const Leg = z.object({
@@ -54,6 +58,7 @@ const Leg = z.object({
   shape: z.string(),
 });
 const Trip = z.object({ trip: z.object({ legs: z.array(Leg).min(1) }) });
+const Trips = Trip.extend({ alternates: z.array(Trip).default([]) });
 const Failure = z.object({ error: z.string(), error_code: z.number() });
 
 /** No road near a point, or none between two of them. Asking again changes nothing. */
@@ -125,6 +130,34 @@ const lineOf = ({
 export type Via = LatLon & {
   /** Metres around the point within which any road will do, for points that nobody set by hand. */
   readonly loose?: number;
+};
+
+/** The best line between two places, and up to two others. */
+export const findAlternates = async (
+  from: Via,
+  to: Via,
+  costing: Costing,
+): Promise<[LegLine, ...LegLine[]]> => {
+  const { alternates, trip } = await ask(
+    '/route',
+    Trips,
+    {
+      alternates: 2,
+      costing: 'bicycle',
+      costing_options: { bicycle: costing },
+      directions_type: 'maneuvers',
+      elevation_interval: 30,
+      locations: [from, to].map(({ lat, lon }) => ({ lat, lon })),
+    },
+    true,
+  );
+  const [first, ...others] = [trip, ...alternates.map((other) => other.trip)].flatMap(({ legs }) =>
+    legs.slice(0, 1).map(lineOf),
+  );
+  if (first === undefined) {
+    throw new ApiFailureError('upstream', 'The routing server lost its way. Try again in a moment.');
+  }
+  return [first, ...others];
 };
 
 /** One line for each pair of neighbours. */

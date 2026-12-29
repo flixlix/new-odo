@@ -104,7 +104,7 @@ export const PointMenu = ({
 }): JSX.Element => {
   const straight = plan.legs[index - 1]?.mode === 'straight';
   return (
-    <div className="flex items-center gap-1 rounded-2xl bg-white py-1 pr-1 pl-3.5 whitespace-nowrap shadow-float">
+    <div className="flex origin-bottom animate-in items-center gap-1 rounded-2xl bg-white py-1 pr-1 pl-3.5 whitespace-nowrap shadow-float duration-150 ease-swift fade-in-0 zoom-in-95 motion-reduce:animate-none">
       <span className="mr-2 max-w-48 truncate text-[0.875rem] font-bold">
         {nameOf(plan, index)}
         {mark === undefined || index === 0 ? null : (

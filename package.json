@@ -15,6 +15,7 @@
     "test": "vp test --run",
     "db:generate": "vp run --filter @odo/db generate",
     "db:migrate": "vp run --filter @odo/db migrate",
+    "stops:load": "node apps/api/src/stops/load.ts",
     "ios:sync": "node scripts/sync-ios.ts",
     "ios:fonts": "bash scripts/fetch-ios-fonts.sh",
     "e2e": "node scripts/e2e.ts"

@@ -37,7 +37,7 @@ export const Fold = ({
           )}
         </span>
         <ChevronDown
-          className={`size-5 shrink-0 text-muted transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
+          className={`size-5 shrink-0 text-muted transition-transform duration-200 ease-swift motion-reduce:transition-none ${open ? 'rotate-180' : ''}`}
           aria-hidden
         />
       </button>

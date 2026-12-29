@@ -1,9 +1,9 @@
 import type { LatLon, TrackPoint } from '@odo/contract';
 import { bounds } from '@odo/engine';
-import { colors, mapStyle } from '@odo/map-style';
+import { colors, FIRST_ABOVE_ROUTE, mapStyle } from '@odo/map-style';
 import type { Feature, FeatureCollection } from 'geojson';
 import { AttributionControl, GeoJSONSource, Map as MapLibre, Marker, setWorkerUrl } from 'maplibre-gl';
-import type { ExpressionSpecification } from 'maplibre-gl';
+import type { ExpressionSpecification, SymbolLayerSpecification } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { useEffect, useRef, useState } from 'react';
 
@@ -29,6 +29,7 @@ export type Padding = {
 };
 
 const SOURCE = 'odo-routes';
+const MARKS = 'odo-marks';
 const CREDITS_SHOWN = 5000;
 /** How much closer than the whole ride the map gets while it follows the cursor. */
 const CHASE_ZOOM = Math.log2(2.2);
@@ -36,7 +37,8 @@ const CHASE_ZOOM = Math.log2(2.2);
 const CHASE_PACE = 0.08;
 /** The same curve as `--ease-swift`. */
 const swift = (share: number): number => 1 - (1 - share) ** 5;
-const FADE = 0.38;
+const FADE = 0.3;
+
 const toFeature = ({ track, color, width, flat = false }: MapLine, order: number): Feature => ({
   geometry: { coordinates: track.map(([lon, lat]) => [lon, lat]), type: 'LineString' },
   properties: { color, flat, order, width },
@@ -46,6 +48,39 @@ const toFeature = ({ track, color, width, flat = false }: MapLine, order: number
 const collection = (lines: readonly MapLine[]): FeatureCollection => ({
   features: lines.filter((line) => line.track.length > 1).map(toFeature),
   type: 'FeatureCollection',
+});
+
+/** A mark on the map, and how many pixels names keep clear of around it. */
+export type Room = LatLon & { readonly size: number };
+
+const marksOf = (marks: readonly Room[]): FeatureCollection => ({
+  features: marks.map(({ lat, lon, size }) => ({
+    geometry: { coordinates: [lon, lat], type: 'Point' },
+    properties: { size },
+    type: 'Feature',
+  })),
+  type: 'FeatureCollection',
+});
+
+/** Letters that nobody sees. The map places them first, so that names of places step aside for them. */
+const roomFor = (
+  id: string,
+  source: string,
+  size: ExpressionSpecification | number,
+  layout: SymbolLayerSpecification['layout'] = {},
+): SymbolLayerSpecification => ({
+  id,
+  layout: {
+    'text-allow-overlap': true,
+    'text-field': 'O',
+    'text-font': ['Noto Sans Regular'],
+    'text-padding': 1,
+    'text-size': size,
+    ...layout,
+  },
+  paint: { 'text-opacity': 0 },
+  source,
+  type: 'symbol',
 });
 
 const addRouteLayers = (map: MapLibre): void => {
@@ -60,22 +95,37 @@ const addRouteLayers = (map: MapLibre): void => {
     labels?.id,
   );
   map.addSource(SOURCE, { data: collection([]), type: 'geojson' });
+  map.addLayer(
+    {
+      id: 'odo-route',
+      filter: ['!', ['get', 'flat']],
+      layout: { 'line-cap': 'round', 'line-join': 'round', 'line-sort-key': ['get', 'order'] },
+      paint: { 'line-color': ['get', 'color'], 'line-width': width },
+      source: SOURCE,
+      type: 'line',
+    },
+    FIRST_ABOVE_ROUTE,
+  );
+  map.addLayer(
+    {
+      id: 'odo-paint',
+      filter: ['get', 'flat'],
+      layout: { 'line-cap': 'butt', 'line-join': 'round', 'line-sort-key': ['get', 'order'] },
+      paint: { 'line-color': ['get', 'color'], 'line-width': width },
+      source: SOURCE,
+      type: 'line',
+    },
+    FIRST_ABOVE_ROUTE,
+  );
   map.addLayer({
-    id: 'odo-route',
+    ...roomFor('odo-route-room', SOURCE, 9 * enlarged(), {
+      'symbol-placement': 'line',
+      'symbol-spacing': 16,
+    }),
     filter: ['!', ['get', 'flat']],
-    layout: { 'line-cap': 'round', 'line-join': 'round', 'line-sort-key': ['get', 'order'] },
-    paint: { 'line-color': ['get', 'color'], 'line-width': width },
-    source: SOURCE,
-    type: 'line',
   });
-  map.addLayer({
-    id: 'odo-paint',
-    filter: ['get', 'flat'],
-    layout: { 'line-cap': 'butt', 'line-join': 'round', 'line-sort-key': ['get', 'order'] },
-    paint: { 'line-color': ['get', 'color'], 'line-width': width },
-    source: SOURCE,
-    type: 'line',
-  });
+  map.addSource(MARKS, { data: marksOf([]), type: 'geojson' });
+  map.addLayer(roomFor('odo-marks-room', MARKS, ['*', ['get', 'size'], enlarged()]));
 };
 
 export const useLines = (map: MapLibre | null, lines: readonly MapLine[]): void => {
@@ -85,6 +135,16 @@ export const useLines = (map: MapLibre | null, lines: readonly MapLine[]): void 
       void source.setData(collection(lines));
     }
   }, [map, lines]);
+};
+
+/** Keeps the names of places away from the marks. */
+export const useRoom = (map: MapLibre | null, marks: readonly Room[]): void => {
+  useEffect(() => {
+    const source = map?.getSource(MARKS);
+    if (source instanceof GeoJSONSource) {
+      void source.setData(marksOf(marks));
+    }
+  }, [map, marks]);
 };
 
 /** Steps the map back behind a route that carries information. */

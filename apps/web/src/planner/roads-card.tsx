@@ -10,7 +10,7 @@ import { Fold } from './fold.tsx';
 const SURFACE_HINT: Readonly<Record<SurfacePreference, string>> = {
   mixed: 'Tarmac first, and good gravel where it is the nicer way',
   paved: 'Tarmac, and gravel only where there is no other way',
-  unpaved: 'Gravel, forest tracks and paths are as welcome as tarmac',
+  unpaved: 'Gravel and forest tracks wherever they are not much longer, now and then a narrow path',
 };
 const nameOf = <Value extends string>(
   options: readonly { readonly label: string; readonly value: Value }[],

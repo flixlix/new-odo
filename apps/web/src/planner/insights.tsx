@@ -93,14 +93,14 @@ const Hours = ({
                 type="button"
                 aria-label={`${label}: ${sky}`}
                 aria-pressed={chosen}
-                className="group flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1"
+                className="press group flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1"
                 onClick={() => {
                   // This hour has already begun.
                   onStart(toOffsetTime(new Date(Math.max(Date.now(), departure.time))));
                 }}
               >
                 <span
-                  className={`w-full rounded-md transition-[height,background-color] duration-200 ${departure.hardship - best < 1 ? 'bg-primary' : 'bg-[#c3ccc6] group-hover:bg-muted'} group-aria-pressed:outline-2 group-aria-pressed:outline-offset-1 group-aria-pressed:outline-ink`}
+                  className={`w-full rounded-md transition-[background-color] duration-150 ${departure.hardship - best < 1 ? 'bg-primary' : 'bg-[#c3ccc6] group-hover:bg-muted'} group-aria-pressed:outline-2 group-aria-pressed:outline-offset-1 group-aria-pressed:outline-ink`}
                   style={{ height: `${10 + ((departure.hardship - best) / span) * 66}%` }}
                 />
                 <span className="numbers text-[0.75rem] leading-none text-muted group-aria-pressed:font-bold group-aria-pressed:text-ink">

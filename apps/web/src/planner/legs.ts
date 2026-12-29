@@ -4,6 +4,7 @@ import { queryOptions } from '@tanstack/react-query';
 import { ApiFailureError } from '#web/lib/api.ts';
 
 import { inChains } from './chains.ts';
+import { findGravel, knownWays, looksForGravel } from './gravel.ts';
 import { withLand } from './land.ts';
 import { straightLine } from './lines.ts';
 import type { PlanLeg } from './plan.ts';
@@ -79,7 +80,7 @@ const loadLine = async ({ costing, from, leg, to }: LegAsk): Promise<LegLine> =>
   if (leg.mode === 'straight') {
     return { junctions: [], points: await findHeights(straightLine(from, to)) };
   }
-  return askLine({ costing, from, to });
+  return looksForGravel(costing, from, to) ? findGravel(from, to, costing) : askLine({ costing, from, to });
 };
 
 const FOREVER = {
@@ -116,7 +117,7 @@ export const waysQuery = (ask: LegAsk, line: LegLine | undefined) =>
           ),
         };
       }
-      return askWays(line);
+      return knownWays(line) ?? askWays(line);
     },
     queryKey: ['planner', 'ways', legKey(ask)],
     ...FOREVER,

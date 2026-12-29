@@ -5,15 +5,15 @@ import { colors } from '@odo/map-style';
 import { House } from 'lucide-react';
 import { Marker } from 'maplibre-gl';
 import type { Map as MapLibre, MapMouseEvent } from 'maplibre-gl';
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import type { JSX } from 'react';
 
 import { enlarged } from '#web/lib/enlarged.ts';
 import { calm } from '#web/lib/motion.ts';
 
 import { Hint } from './hint.tsx';
-import { useCursor, useFaded, useFrame, useLines, useMap } from './map-canvas.ts';
-import type { MapLine, Padding } from './map-canvas.ts';
+import { useCursor, useFaded, useFrame, useLines, useMap, useRoom } from './map-canvas.ts';
+import type { MapLine, Padding, Room } from './map-canvas.ts';
 import { Pin } from './pin.tsx';
 
 export type MapMarker = LatLon & {
@@ -113,6 +113,12 @@ const useClimbs = (map: MapLibre | null, markers: readonly MapMarker[]): void =>
     };
   }, [map, markers]);
 };
+
+/** Numbers of climbs come and go, and sit beside the route, so names need not avoid them. */
+const ROOM = { home: 38, start: 18, stop: 22 } as const;
+
+const roomOf = (markers: readonly MapMarker[]): Room[] =>
+  markers.flatMap(({ kind, lat, lon }) => (kind === 'climb' ? [] : [{ lat, lon, size: ROOM[kind] }]));
 
 const Mark = ({ kind, label }: { readonly kind: keyof typeof MARK; readonly label: string }): JSX.Element => (
   <Hint text={label}>
@@ -222,6 +228,8 @@ export const RouteMap = ({
   usePointing(map, track, onPoint);
 
   useClimbs(map, markers);
+  const room = useMemo(() => roomOf(markers), [markers]);
+  useRoom(map, room);
   // After the frame, so that the rider wins where both would move the map.
   useRider(map, follow);
 

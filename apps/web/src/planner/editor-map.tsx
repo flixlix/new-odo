@@ -10,7 +10,7 @@ import { useCallback, useEffect, useMemo } from 'react';
 import type { JSX, ReactNode } from 'react';
 
 import { Hint } from '#web/components/hint.tsx';
-import { useCursor, useFaded, useFrame, useLines, useMap } from '#web/components/map-canvas.ts';
+import { useCursor, useFaded, useFrame, useLines, useMap, useRoom } from '#web/components/map-canvas.ts';
 import type { MapLine } from '#web/components/map-canvas.ts';
 import { Pin } from '#web/components/pin.tsx';
 import { effectOf } from '#web/details/lens.ts';
@@ -25,6 +25,8 @@ import { useLineDrag } from './use-line-drag.ts';
 const CREDITS =
   'Routes by <a href="https://valhalla.github.io/valhalla/">Valhalla</a>, hosted by <a href="https://www.fossgis.de/">FOSSGIS</a>. Weather by <a href="https://open-meteo.com/">Open-Meteo</a>';
 const RUBBER = 'odo-rubber';
+/** Pixels that names keep clear of around each mark. */
+const MARK_ROOM = 26;
 const PADDING = { bottom: 56, left: 72, right: 84, top: 84 };
 
 type Stretch = readonly LatLon[];
@@ -111,7 +113,7 @@ const PointMark = ({
   const Icon = point.stop === undefined ? null : STOP_ICON[point.stop];
   return (
     <span
-      className={`numbers relative grid cursor-grab place-items-center rounded-full font-bold shadow-float transition-[scale] duration-150 before:absolute before:-inset-2 before:rounded-full hover:scale-115 active:cursor-grabbing ${LOOK[look]} ${chosen ? 'scale-125 outline-3 outline-primary/50' : ''}`}
+      className={`numbers relative grid cursor-grab place-items-center rounded-full font-bold shadow-float transition-[scale] duration-150 ease-swift before:absolute before:-inset-2 before:rounded-full hover:scale-115 active:scale-105 active:cursor-grabbing motion-reduce:transition-none ${LOOK[look]} ${chosen ? 'scale-125 outline-3 outline-primary/50' : ''}`}
     >
       {Icon === null ? null : <Icon className="size-3.5" aria-hidden />}
       {Icon === null && look === 'via' ? numberOf(plan, index) : null}
@@ -251,6 +253,11 @@ export const EditorMap = (props: EditorMapProps): JSX.Element => {
   const loop = isLoop(plan);
   const selected = chosen === null ? undefined : points[chosen];
   const pins = useMemo(() => [...points.entries()], [points]);
+  const room = useMemo(
+    () => [...points, ...apart].map(({ lat, lon }) => ({ lat, lon, size: MARK_ROOM })),
+    [points, apart],
+  );
+  useRoom(map, room);
   return (
     <div className="absolute inset-0 overflow-hidden" style={{ background: colors.mapLand }}>
       <section ref={container} className="size-full" aria-label="Map to draw on" />

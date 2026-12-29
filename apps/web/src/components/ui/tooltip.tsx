@@ -22,7 +22,7 @@ export const TooltipContent = ({
     <TooltipPrimitive.Content
       sideOffset={sideOffset}
       collisionPadding={8}
-      className="z-50 max-w-72 origin-(--radix-tooltip-content-transform-origin) animate-in rounded-xl bg-ink px-3 py-1.5 text-[0.875rem] leading-snug text-balance text-white fade-in-0 zoom-in-95 data-[side=bottom]:slide-in-from-top-1 data-[side=left]:slide-in-from-right-1 data-[side=right]:slide-in-from-left-1 data-[side=top]:slide-in-from-bottom-1 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 motion-reduce:animate-none!"
+      className="z-50 max-w-72 origin-(--radix-tooltip-content-transform-origin) animate-in rounded-xl bg-ink px-3 py-1.5 text-[0.875rem] leading-snug text-balance text-white fade-in-0 zoom-in-95 data-[side=bottom]:slide-in-from-top-1 data-[side=left]:slide-in-from-right-1 data-[side=right]:slide-in-from-left-1 data-[side=top]:slide-in-from-bottom-1 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=instant-open]:animate-none motion-reduce:animate-none!"
       {...props}
     >
       {children}
