@@ -169,6 +169,34 @@ describe('automatic loops', () => {
     expect(shaded.every(({ forest }) => forest)).toBe(true);
   });
 
+  it('puts the loop with the most gravel first for those who ask for it', async () => {
+    // Gravel in the west only.
+    const tracks: Sources = {
+      ...sources,
+      findWays: async ({ points }) => ({
+        lights: [],
+        ways: points
+          .slice(1)
+          .map(({ lon }) =>
+            lon < START.lon - 0.02
+              ? { highway: 'track', surface: 'gravel' }
+              : { highway: 'tertiary', surface: 'asphalt' },
+          ),
+      }),
+    };
+    const loops = await findLoops(
+      { ...ask, forecast: null, tastes: [], wishes: { ...wishes, surface: 'unpaved' } },
+      tracks,
+    );
+    const shares = loops.map(
+      ({ track }) => track.filter(([lon]) => lon < START.lon - 0.02).length / track.length,
+    );
+
+    expect(loops.length).toBeGreaterThan(1);
+    expect(shares[0]).toBeGreaterThan(0.2);
+    expect(shares[0]).toBeGreaterThanOrEqual(Math.max(...shares) - 0.05);
+  });
+
   it('does not ride out to a corner and back on the same road', async () => {
     const dead: Sources = {
       ...sources,
