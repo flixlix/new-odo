@@ -1,7 +1,7 @@
 import type { WindEffect } from '@odo/contract';
 import { skyOf, timeAt, weatherAt } from '@odo/engine';
 import { colors } from '@odo/map-style';
-import { ArrowRight } from 'lucide-react';
+import { ArrowUp } from 'lucide-react';
 import type { JSX } from 'react';
 
 import { effectOf } from '#web/details/lens.ts';
@@ -20,8 +20,8 @@ const closestTo = (effects: readonly WindEffect[], at: number): WindEffect | und
   effects.toSorted((a, b) => Math.abs(a.at - at) - Math.abs(b.at - at))[0];
 
 /**
- * What the weather is like where the rider will be, on the same axis as the heights below. The arrow is the wind
- * as the rider feels it: to the right it pushes, to the left it is in their face.
+ * What the weather is like where the rider will be, on the same axis as the heights below. The arrows point
+ * where the wind blows on the map, and their colour says whether it helps.
  */
 export const DayStrip = ({
   weather: { conditions, moving, stations },
@@ -57,12 +57,12 @@ export const DayStrip = ({
                 <span
                   className="ml-1 flex items-center gap-0.5 font-bold"
                   style={{ color: COLOR[effectOf(wind.effect)] }}
-                  title={`${NAME[effectOf(wind.effect)]}, ${Math.round(weather.windSpeed)} km/h, gusts up to ${Math.round(weather.gusts)}. To the right it pushes you, to the left it is in your face.`}
+                  title={`${NAME[effectOf(wind.effect)]}, ${Math.round(weather.windSpeed)} km/h, gusts up to ${Math.round(weather.gusts)}`}
                 >
-                  <ArrowRight
+                  <ArrowUp
                     className="size-4"
                     strokeWidth={2.8}
-                    style={{ rotate: `${(Math.atan2(wind.cross, wind.effect) * 180) / Math.PI}deg` }}
+                    style={{ rotate: `${weather.windFrom + 180}deg` }}
                     aria-hidden
                   />
                   {Math.round(weather.windSpeed)}

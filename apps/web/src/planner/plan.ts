@@ -54,6 +54,10 @@ export const insertPoint = (plan: Plan, index: number, point: NewPoint, mode: Le
   return { legs, points };
 };
 
+/** Which of the rider's own places this is, in riding order. Those that odo added do not count. */
+export const numberOf = ({ points }: Plan, index: number): number =>
+  points.slice(1, index + 1).filter(({ loose }) => loose !== true).length;
+
 /** A new point goes to the end, but the end of a loop stays its start. */
 export const addPoint = (plan: Plan, point: NewPoint, mode: LegMode): Plan =>
   insertPoint(plan, isLoop(plan) ? plan.points.length - 1 : plan.points.length, point, mode);

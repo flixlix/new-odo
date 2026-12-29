@@ -119,25 +119,35 @@ export const Toolbar = (props: ToolbarProps): JSX.Element => {
 /** Shows what there is on the way. Clicking one on the map adds it to the ride. */
 export const ServiceBar = ({
   shown,
+  missing,
   disabled,
   onToggle,
 }: {
+  /** Chosen, but nowhere near the ride. */
+  readonly missing: readonly Service[];
   readonly shown: readonly Service[];
   readonly disabled: boolean;
   readonly onToggle: (service: Service) => void;
 }): JSX.Element => (
-  <div className={`${BAR} flex-col`} role="toolbar" aria-label="On the way" aria-orientation="vertical">
-    {SERVICE_ORDER.map((service) => (
-      <Tool
-        key={service}
-        icon={SERVICES[service].icon}
-        label={`${SERVICES[service].label} on the way`}
-        pressed={shown.includes(service)}
-        disabled={disabled}
-        onClick={() => {
-          onToggle(service);
-        }}
-      />
-    ))}
+  <div className="flex items-start gap-2">
+    {missing.length === 0 ? null : (
+      <output className="max-w-56 rounded-2xl bg-white px-3.5 py-2 text-[0.8125rem] shadow-float">
+        None along this ride: {missing.map((service) => SERVICES[service].label.toLowerCase()).join(', ')}
+      </output>
+    )}
+    <div className={`${BAR} flex-col`} role="toolbar" aria-label="On the way" aria-orientation="vertical">
+      {SERVICE_ORDER.map((service) => (
+        <Tool
+          key={service}
+          icon={SERVICES[service].icon}
+          label={`${SERVICES[service].label} on the way`}
+          pressed={shown.includes(service)}
+          disabled={disabled}
+          onClick={() => {
+            onToggle(service);
+          }}
+        />
+      ))}
+    </div>
   </div>
 );

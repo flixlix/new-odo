@@ -37,7 +37,7 @@ const hoursOfDay = (date: string): { readonly from: number; readonly hours: numb
   const day = new Date(`${date}T12:00`);
   const first = new Date(day.getFullYear(), day.getMonth(), day.getDate(), DAY.from).getTime();
   const last = first + (DAY.to - DAY.from) * HOUR;
-  const from = Math.max(first, Math.ceil(Date.now() / HOUR) * HOUR);
+  const from = Math.max(first, Math.floor(Date.now() / HOUR) * HOUR);
   return { from, hours: Math.max(0, Math.round((last - from) / HOUR) + 1) };
 };
 

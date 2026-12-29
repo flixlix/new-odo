@@ -60,13 +60,15 @@ const legBetween = (from: LatLon, to: LatLon): LegLine => ({
   }),
 });
 
+const PLAIN = { forest: false, lake: false, shore: false, town: false };
+
 const sources: Sources = {
   findLines: async (places) => places.slice(1).map((to, index) => legBetween(places[index] ?? to, to)),
   findWays: async ({ points }) => ({
     lights: [],
     ways: points.slice(1).map(() => ({ highway: 'tertiary', surface: 'asphalt' })),
   }),
-  isInLake: async () => false,
+  landAt: async () => PLAIN,
 };
 
 const ask: LoopAsk = {
@@ -123,6 +125,53 @@ describe('automatic loops', () => {
     );
 
     expect(Math.min(...raw.points.map((point) => distanceBetween(point, lake)))).toBeLessThan(50);
+  });
+
+  it('goes where the water is for those who ask for it', async () => {
+    // A river from north to south, east of the start.
+    const river: Sources = {
+      ...sources,
+      landAt: async ({ lon }) => ({ ...PLAIN, shore: Math.abs(lon - START.lon - 0.08) < 0.01 }),
+    };
+    const calm = { ...ask, forecast: null, tastes: [] };
+    const [any] = await findLoops(calm, sources);
+    const [best] = await findLoops({ ...calm, tastes: ['water'] }, river);
+    const shareOf = (loop: typeof best): number =>
+      (loop?.track ?? []).filter(([lon]) => Math.abs(lon - START.lon - 0.08) < 0.02).length /
+      (loop?.track.length ?? 1);
+
+    expect(shareOf(best)).toBeGreaterThan(0.2);
+    expect(shareOf(best)).toBeGreaterThan(shareOf(any) * 1.5);
+  });
+
+  it('does not ride out to a corner and back on the same road', async () => {
+    const dead: Sources = {
+      ...sources,
+      // Every leg begins and ends with the same two kilometres into a dead end, a little beside each other.
+      findLines: async (places) =>
+        places.slice(1).map((to, index) => {
+          const from = places[index] ?? to;
+          const [out, back] = [from, to].map(({ lat, lon }) => ({ lat: lat + 0.02, lon }));
+          const line = legBetween(out ?? from, back ?? to);
+          const stub = Array.from({ length: 21 }, (_, step) => step * 0.001);
+          return {
+            ...line,
+            points: [
+              ...stub.map((lat) => ({ elevation: 200, lat: from.lat + lat, lon: from.lon + 0.0001 })),
+              ...line.points,
+              ...stub.map((lat) => ({ elevation: 200, lat: to.lat + 0.02 - lat, lon: to.lon - 0.0001 })),
+            ],
+          };
+        }),
+    };
+    const [best] = await findLoops(ask, dead);
+    const corners = (best?.holds ?? []).filter(({ pinned }) => !pinned);
+    const reach = corners.map((place) =>
+      Math.min(...(best?.track ?? []).map(([lon, lat]) => distanceBetween({ lat, lon }, place))),
+    );
+
+    expect(corners.length).toBeGreaterThan(0);
+    expect(Math.min(...reach)).toBeGreaterThan(1000);
   });
 
   it('keeps the places of the rider in order', () => {

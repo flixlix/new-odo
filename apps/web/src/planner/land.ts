@@ -59,8 +59,8 @@ const landOf = (layers: Layers): Land => ({
 
 const lands = new Map<string, Promise<Land | null>>();
 
-const loadLand = async (place: LatLon): Promise<Land | null> => {
-  const address = addressOf(place, ZOOM);
+const loadLand = async (place: LatLon, zoom = ZOOM): Promise<Land | null> => {
+  const address = addressOf(place, zoom);
   const key = keyOf(address);
   const known = lands.get(key);
   if (known !== undefined) {
@@ -115,30 +115,49 @@ const isBeside = ({ rings }: Shape, x: number, y: number, reach: number): boolea
     }),
   );
 
-/** What lies around a place, in the classes that odo already knows. */
-const around = (land: Land, place: LatLon): WayTags => {
-  const { x: across, y: down } = onTiles(place, ZOOM);
+export type Seen = {
+  readonly lake: boolean;
+  readonly shore: boolean;
+  readonly forest: boolean;
+  readonly town: boolean;
+};
+
+const see = (land: Land, place: LatLon, zoom: number, shore: number): Seen => {
+  const { x: across, y: down } = onTiles(place, zoom);
   const x = (across % 1) * land.extent;
   const y = (down % 1) * land.extent;
-  const metres = (40_075_017 * Math.cos((place.lat * Math.PI) / 180)) / 2 ** ZOOM;
-  const reach = (SHORE / metres) * land.extent;
+  const metres = (40_075_017 * Math.cos((place.lat * Math.PI) / 180)) / 2 ** zoom;
+  const reach = (shore / metres) * land.extent;
   const inside = (shape: Shape): boolean => isNear(shape, x, y, 0) && isInside(shape, x, y);
   const beside = (shape: Shape): boolean => isNear(shape, x, y, reach) && isBeside(shape, x, y, reach);
   return {
-    ...(land.lakes.some(beside) || land.rivers.some(beside) ? { estimated_river_class: '5' } : {}),
-    ...(land.forest.some(inside) ? { estimated_forest_class: '6' } : {}),
-    ...(land.town.some(inside) ? { estimated_town_class: '5' } : {}),
+    forest: land.forest.some(inside),
+    lake: land.lakes.some(inside),
+    shore: land.lakes.some(beside) || land.rivers.some(beside),
+    town: land.town.some(inside),
   };
 };
 
-/** Whether a place lies in a lake, where no corner of a ride should be. */
-export const isInLake = async (place: LatLon): Promise<boolean> => {
-  const land = await loadLand(place);
-  if (land === null) {
-    return false;
-  }
-  const { x, y } = onTiles(place, ZOOM);
-  return land.lakes.some((lake) => isInside(lake, (x % 1) * land.extent, (y % 1) * land.extent));
+/** What lies around a place, in the classes that odo already knows. */
+const around = (land: Land, place: LatLon): WayTags => {
+  const { forest, shore, town } = see(land, place, ZOOM, SHORE);
+  return {
+    ...(shore ? { estimated_river_class: '5' } : {}),
+    ...(forest ? { estimated_forest_class: '6' } : {}),
+    ...(town ? { estimated_town_class: '5' } : {}),
+  };
+};
+
+/** Tiles of a whole region, for a first look at where a ride could go before there is a road. */
+const WIDE = 10;
+/** The road is never quite where the first idea of it was. */
+const WIDE_SHORE = 450;
+const NOWHERE: Seen = { forest: false, lake: false, shore: false, town: false };
+
+/** Roughly what a rider would find at a place. Knows nothing where the map is silent. */
+export const landAt = async (place: LatLon): Promise<Seen> => {
+  const land = await loadLand(place, WIDE);
+  return land === null ? NOWHERE : see(land, place, WIDE, WIDE_SHORE);
 };
 
 const NOTHING: WayTags = {};

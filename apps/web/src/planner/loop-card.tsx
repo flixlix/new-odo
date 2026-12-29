@@ -1,17 +1,7 @@
 import type { Direction, RideWishes } from '@odo/contract';
 import { ascentAndDescent, sampleElevation, trackLength } from '@odo/engine';
 import type { Taste } from '@odo/engine';
-import {
-  Bike,
-  ChevronDown,
-  Gauge,
-  Leaf,
-  RefreshCw,
-  TreePine,
-  TriangleAlert,
-  Waves,
-  Wind,
-} from 'lucide-react';
+import { Bike, ChevronDown, Gauge, Leaf, RefreshCw, TreePine, VolumeX, Waves, Wind } from 'lucide-react';
 import { useState } from 'react';
 import type { JSX } from 'react';
 
@@ -26,7 +16,7 @@ import type { FoundLoop } from './auto.ts';
 const TASTES: readonly Option<Taste>[] = [
   { icon: Wind, label: 'Headwind first', value: 'wind' },
   { icon: Leaf, label: 'Scenery', value: 'scenery' },
-  { icon: TriangleAlert, label: 'Quiet roads', value: 'quiet' },
+  { icon: VolumeX, label: 'Quiet roads', value: 'quiet' },
   { icon: Bike, label: 'Cycle paths', value: 'cycleways' },
   { icon: Waves, label: 'By the water', value: 'water' },
   { icon: TreePine, label: 'Shade', value: 'shade' },

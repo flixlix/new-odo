@@ -72,7 +72,12 @@ const Tools = ({ planner }: { readonly planner: PlannerState }): JSX.Element => 
           </button>
         )}
       </div>
-      <ServiceBar shown={planner.services} disabled={drawn === null} onToggle={planner.toggleService} />
+      <ServiceBar
+        missing={planner.missing}
+        shown={planner.services}
+        disabled={drawn === null}
+        onToggle={planner.toggleService}
+      />
     </div>
   );
 };

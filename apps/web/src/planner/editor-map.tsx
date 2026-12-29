@@ -15,9 +15,10 @@ import { effectOf } from '#web/details/lens.ts';
 
 import type { Spot } from './on-the-way.ts';
 import { Pin } from './pin.tsx';
-import { isLoop } from './plan.ts';
+import { isLoop, numberOf } from './plan.ts';
 import type { Plan, PlanPoint } from './plan.ts';
 import { SERVICES, STOP_ICON } from './services.ts';
+import { useApart } from './use-apart.ts';
 import { useLineDrag } from './use-line-drag.ts';
 
 const CREDITS =
@@ -101,14 +102,16 @@ const PointMark = ({
 }): JSX.Element => {
   const look = lookOf(index, plan);
   const Icon = point.stop === undefined ? null : STOP_ICON[point.stop];
-  const name = point.label ?? { end: 'End', loose: 'Point', start: 'Start', via: `Point ${index}` }[look];
+  const name =
+    point.label ??
+    { end: 'End', loose: 'Added by odo', start: 'Start', via: `Point ${numberOf(plan, index)}` }[look];
   return (
     <span
       title={`${name}: drag to move it, click for more`}
       className={`numbers relative grid cursor-grab place-items-center rounded-full font-bold shadow-float transition-[scale] duration-150 before:absolute before:-inset-2 before:rounded-full hover:scale-115 active:cursor-grabbing ${LOOK[look]} ${chosen ? 'scale-125 outline-3 outline-primary/50' : ''}`}
     >
       {Icon === null ? null : <Icon className="size-3.5" aria-hidden />}
-      {Icon === null && look === 'via' ? index : null}
+      {Icon === null && look === 'via' ? numberOf(plan, index) : null}
     </span>
   );
 };
@@ -154,7 +157,7 @@ const WindMarks = ({
         .map(({ at, effect }) => {
           const from = windFrom(at);
           return from === null ? null : (
-            <Pin key={at} map={map} place={toLatLon(pointAt(track, at))} above={1}>
+            <Pin key={at} map={map} place={toLatLon(pointAt(track, at))} above={3}>
               <span
                 className="pointer-events-none grid size-7 place-items-center rounded-full bg-white shadow-float"
                 style={{ color: color[effectOf(effect)] }}
@@ -242,6 +245,7 @@ export const EditorMap = (props: EditorMapProps): JSX.Element => {
     },
     track,
   });
+  const apart = useApart(map, spots);
   const loop = isLoop(plan);
   const selected = chosen === null ? undefined : points[chosen];
   const pins = useMemo(() => [...points.entries()], [points]);
@@ -253,7 +257,7 @@ export const EditorMap = (props: EditorMapProps): JSX.Element => {
           {wind === null || track === null ? null : (
             <WindMarks map={map} track={track} wind={wind.effects} windFrom={wind.from} />
           )}
-          {spots.map((spot) => (
+          {apart.map((spot) => (
             <Pin key={spot.key} map={map} place={spot} above={2}>
               <SpotMark
                 spot={spot}

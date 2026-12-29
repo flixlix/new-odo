@@ -1,5 +1,5 @@
 import type { StopKind } from '@odo/contract';
-import { Bath, Bike, Binoculars, Coffee, Droplet, House, ShoppingBasket, Waves } from 'lucide-react';
+import { Bike, Binoculars, Coffee, Droplet, House, ShoppingBasket, Toilet, Waves } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
 import type { Service } from './on-the-way.ts';
@@ -12,7 +12,7 @@ export const SERVICES: Readonly<Record<Service, ServiceLook>> = {
   repair: { color: '#4b5563', icon: Bike, label: 'Bike shops and repair' },
   shelter: { color: '#6b6250', icon: House, label: 'Shelters' },
   swim: { color: '#1f7fae', icon: Waves, label: 'Swimming spots' },
-  toilets: { color: '#5f5b6d', icon: Bath, label: 'Toilets' },
+  toilets: { color: '#5f5b6d', icon: Toilet, label: 'Toilets' },
   viewpoint: { color: '#3f7d3a', icon: Binoculars, label: 'Viewpoints' },
   water: { color: '#2b78b8', icon: Droplet, label: 'Drinking water' },
 };

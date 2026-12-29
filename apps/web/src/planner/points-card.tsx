@@ -4,11 +4,12 @@ import type { JSX } from 'react';
 import { formatMark } from '#web/lib/format.ts';
 import { placeParts } from '#web/lib/places.ts';
 
-import { isLoop } from './plan.ts';
+import { isLoop, numberOf } from './plan.ts';
 import type { Plan } from './plan.ts';
 import { STOP_ICON } from './services.ts';
 
-const nameOf = ({ points }: Plan, index: number): string => {
+const nameOf = (plan: Plan, index: number): string => {
+  const { points } = plan;
   const point = points[index];
   if (point?.label !== undefined) {
     return placeParts(point.label).name;
@@ -16,7 +17,10 @@ const nameOf = ({ points }: Plan, index: number): string => {
   if (index === 0) {
     return 'Start';
   }
-  return index === points.length - 1 ? 'End' : `Point ${index}`;
+  if (index === points.length - 1) {
+    return 'End';
+  }
+  return point?.loose === true ? 'Added by odo' : `Point ${numberOf(plan, index)}`;
 };
 
 type PointsProps = {
@@ -55,7 +59,7 @@ export const PointsCard = ({ plan, marks, chosen, onChoose, onRemove }: PointsPr
                   aria-hidden
                 >
                   {Icon === null ? null : <Icon className="size-3.5" />}
-                  {Icon === null && index > 0 ? index : null}
+                  {Icon === null && index > 0 && point.loose !== true ? numberOf(plan, index) : null}
                 </span>
                 <span className="min-w-0 flex-1 truncate">{nameOf(plan, index)}</span>
                 {mark === undefined || index === 0 ? null : (

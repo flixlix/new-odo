@@ -167,6 +167,8 @@ export type PlannerState = {
   readonly mode: LegMode;
   readonly setMode: (mode: LegMode) => void;
   readonly services: readonly Service[];
+  /** Services that were looked for and not found. */
+  readonly missing: readonly Service[];
   readonly toggleService: (service: Service) => void;
   readonly spots: readonly Spot[];
   readonly frame: readonly TrackPoint[] | null;
@@ -179,10 +181,12 @@ export type PlannerState = {
   readonly choose: (index: number | null) => void;
 };
 
-const useSpots = (drawing: Drawing): Pick<PlannerState, 'services' | 'spots' | 'toggleService'> => {
+const useSpots = (
+  drawing: Drawing,
+): Pick<PlannerState, 'missing' | 'services' | 'spots' | 'toggleService'> => {
   const [services, setServices] = useState<readonly Service[]>([]);
   const route = drawing.current ? drawing.drawn?.route : undefined;
-  const { data = NO_SPOTS } = useQuery({
+  const { data = NO_SPOTS, isSuccess } = useQuery({
     enabled: services.length > 0 && route !== undefined,
     placeholderData: (before) => before,
     queryFn: async () => spotsAlong(route?.track ?? []),
@@ -190,6 +194,7 @@ const useSpots = (drawing: Drawing): Pick<PlannerState, 'services' | 'spots' | '
     staleTime: Number.POSITIVE_INFINITY,
   });
   return {
+    missing: isSuccess ? services.filter((one) => data.every(({ service }) => service !== one)) : [],
     services,
     spots: useMemo(() => data.filter(({ service }) => services.includes(service)), [data, services]),
     toggleService: (service) => {

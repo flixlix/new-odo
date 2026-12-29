@@ -91,11 +91,17 @@ const proposalFor = (drawn: Drawn | null): string => {
   }
   const { route } = drawn;
   const [stop] = route.stops;
-  const [longest] = route.sections.toSorted((a, b) => b.to - b.from - (a.to - a.from));
+  const share = (kind: string): number =>
+    route.sections.filter((part) => part.kind === kind).reduce((sum, { from, to }) => sum + to - from, 0) /
+    route.distance;
+  // Every ride passes houses, so they only name one that hardly leaves them.
+  const [most] = route.sections
+    .filter(({ kind }) => kind !== 'town' || share(kind) > 0.6)
+    .toSorted((a, b) => share(b.kind) - share(a.kind));
   return nameRoute({
     ascent: route.ascent,
     distance: route.distance,
-    mainKind: longest?.kind ?? 'flat',
+    mainKind: most?.kind ?? 'flat',
     seed: Math.round(route.distance / 1000),
     startHour: 12,
     stopName: stop?.label ?? null,

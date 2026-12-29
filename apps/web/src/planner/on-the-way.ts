@@ -109,7 +109,9 @@ export const spotsAlong = async (track: readonly TrackPoint[]): Promise<Spot[]> 
     }),
   );
   const places = await Promise.all([...tiles.values()].map(loadPlaces));
-  const spots = places.flat().flatMap((place): Spot[] => {
+  // A place at the edge of a tile is on the next one as well.
+  const single = new Map(places.flat().map((place) => [place.key, place]));
+  const spots = [...single.values()].flatMap((place): Spot[] => {
     const { at, offset } = nearestOnTrack(track, place);
     return offset <= REACH ? [{ ...place, at, offset }] : [];
   });

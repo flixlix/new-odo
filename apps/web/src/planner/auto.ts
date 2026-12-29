@@ -10,15 +10,18 @@ import {
   meritsOf,
   nearestOnTrack,
   outlookFor,
+  pointAt,
   random,
   removeSpurs,
   scoreLine,
   targetDistance,
+  toLatLon,
   toLine,
   trackLength,
 } from '@odo/engine';
 import type { Line, RideOutlook, RiderModel, Taste } from '@odo/engine';
 
+import type { Seen } from './land.ts';
 import { joinLegs } from './lines.ts';
 import type { LegLine, LegWays, Via } from './valhalla.ts';
 
@@ -27,7 +30,8 @@ export type Sources = {
   readonly findLines: (places: readonly Via[]) => Promise<readonly LegLine[]>;
   /** The ways under a line, with the land beside them. */
   readonly findWays: (line: LegLine) => Promise<LegWays>;
-  readonly isInLake: (place: LatLon) => Promise<boolean>;
+  /** What lies around a place, before there is a road to it. */
+  readonly landAt: (place: LatLon) => Promise<Seen>;
 };
 
 export type LoopAsk = {
@@ -134,7 +138,7 @@ const windCost = (outlook: RideOutlook | null, tastes: readonly Taste[]): number
   return outlook.windCost / 1200 - homeward * (tastes.includes('wind') ? 1.6 : 0.15);
 };
 
-const DRAFTS = 60;
+const DRAFTS = 120;
 /** So many shapes are tried on the road, and what the best of them are like is looked up. */
 const ROUTED = 4;
 const SHOWN = 3;
@@ -160,12 +164,38 @@ const draftsFor = (ask: LoopAsk, length: number): Shape[] => {
   );
 };
 
+/** Places along a shape where odo looks at the map. */
+const LOOKS = 28;
+
+/** How little the land under a shape suits the rider. A first guess, but one that costs nothing. */
+const landCost = async (
+  places: readonly LatLon[],
+  tastes: readonly Taste[],
+  landAt: Sources['landAt'],
+): Promise<number> => {
+  const { track } = toLine({
+    junctions: [],
+    points: places.map(({ lat, lon }) => ({ elevation: 0, lat, lon })),
+    ways: [],
+  });
+  const length = trackLength(track);
+  const seen = await Promise.all(
+    Array.from({ length: LOOKS }, async (_, index) =>
+      landAt(toLatLon(pointAt(track, (length * (index + 0.5)) / LOOKS))),
+    ),
+  );
+  const share = (kind: keyof Seen): number => seen.filter((land) => land[kind]).length / LOOKS;
+  const [shore, forest] = [share('shore'), share('forest')];
+  const asked = (taste: Taste, much: number): number => (tastes.includes(taste) ? much : 0);
+  return (
+    share('town') * (0.8 + asked('quiet', 0.6) + asked('flow', 1.2)) -
+    shore * (0.5 + asked('water', 5) + asked('scenery', 1.6)) -
+    forest * (0.3 + asked('shade', 3.5) + asked('scenery', 1))
+  );
+};
+
 /** The most promising shapes that differ from each other. */
-const chooseShapes = async (
-  ask: LoopAsk,
-  length: number,
-  isInLake: Sources['isInLake'],
-): Promise<Shape[]> => {
+const chooseShapes = async (ask: LoopAsk, length: number, landAt: Sources['landAt']): Promise<Shape[]> => {
   const seconds = estimateDuration(ask.rider, [{ from: 0, kind: 'asphalt', to: length }], length * 0.008);
   const ranked = await Promise.all(
     draftsFor(ask, length).map(async (shape) => {
@@ -174,10 +204,14 @@ const chooseShapes = async (
         points: shape.places.map(({ lat, lon }) => ({ elevation: 0, lat, lon })),
         ways: [],
       });
-      const wet = await Promise.all(shape.places.map(isInLake));
+      const corners = await Promise.all(shape.places.map(landAt));
       const off = Math.abs((straight(shape.places) * DETOUR) / length - 1);
       return {
-        cost: windCost(windOn(track, seconds, ask), ask.tastes) + off * 4 + wet.filter(Boolean).length * 2,
+        cost:
+          windCost(windOn(track, seconds, ask), ask.tastes) +
+          (await landCost(shape.places, ask.tastes, landAt)) +
+          off * 4 +
+          corners.filter(({ lake }) => lake).length * 2,
         shape,
       };
     }),
@@ -201,16 +235,67 @@ const LOOSE = 400;
 
 type Routed = { readonly line: LegLine; readonly shape: Shape };
 
-/** Rides out to a corner and straight back are of no use to anyone, but those to a place of the rider are. */
+/** Metres between two lines that are still the same road, or the cycle path beside it. */
+const BESIDE = 25;
+const STRIDE = 40;
+
+/** How far, on both sides of a corner, a ride comes back the way it went. */
+const stubAt = (
+  track: readonly TrackPoint[],
+  corner: number,
+): { readonly from: number; readonly to: number } => {
+  const end = trackLength(track);
+  let stub = { from: corner, to: corner };
+  for (let out = STRIDE; corner - out >= 0; out += STRIDE) {
+    const place = toLatLon(pointAt(track, corner - out));
+    // One side of the road is longer than the other after a while, so the way back is searched for.
+    const next = stub.to + STRIDE;
+    const [back] = [next - STRIDE / 2, next, next + STRIDE / 2]
+      .filter((at) => at <= end)
+      .map((at) => ({ at, off: distanceBetween(place, toLatLon(pointAt(track, at))) }))
+      .toSorted((a, b) => a.off - b.off);
+    if (back === undefined || back.off > BESIDE) {
+      return stub;
+    }
+    stub = { from: corner - out, to: back.at };
+  }
+  return stub;
+};
+
+/** Leaves out the way to a corner and straight back, which is of no use to anyone. */
+const withoutStub = (line: LegLine, corner: number): LegLine => {
+  const { track } = toLine({ ...line, ways: [] });
+  const { from, to } = stubAt(track, corner);
+  let walked = 0;
+  return to - from < 3 * STRIDE
+    ? line
+    : {
+        ...line,
+        points: line.points.filter((point, index) => {
+          walked += distanceBetween(line.points[index - 1] ?? point, point);
+          return walked <= from || walked >= to;
+        }),
+      };
+};
+
+/** Takes out what is ridden for a corner only. Ways to a place of the rider stay, wherever they lead. */
 const tidy = (legs: readonly LegLine[], shape: Shape): LegLine => {
-  const { marks, raw } = joinLegs(legs.map((leg) => ({ ...leg, known: null })));
-  const pinned = shape.places.flatMap(({ pinned: isPinned }, index) => (isPinned ? [marks[index] ?? 0] : []));
-  const parts = pinned.slice(1).map((to, index) => {
-    const from = pinned[index] ?? 0;
-    const inside = legs.filter((_, leg) => (marks[leg] ?? 0) >= from && (marks[leg + 1] ?? 0) <= to);
-    return removeSpurs(joinLegs(inside.map((leg) => ({ ...leg, known: null }))).raw, null).points;
-  });
-  return { junctions: raw.junctions, points: parts.flat() };
+  const parts: LegLine[][] = [];
+  for (const [index, leg] of legs.entries()) {
+    if (index === 0 || shape.places[index]?.pinned === true) {
+      parts.push([]);
+    }
+    parts.at(-1)?.push(leg);
+  }
+  return {
+    junctions: legs.flatMap(({ junctions }) => junctions),
+    points: parts.flatMap((part) => {
+      const { marks, raw } = joinLegs(part.map((leg) => ({ ...leg, known: null })));
+      // From the last to the first, so that the marks before stay true.
+      const line = marks.slice(1, -1).toReversed().reduce<LegLine>(withoutStub, raw);
+      return removeSpurs({ ...raw, points: line.points, ways: [] }, null).points;
+    }),
+  };
 };
 
 const route = async (shape: Shape, { findLines }: Sources): Promise<Routed | null> => {
@@ -326,7 +411,7 @@ export class NoLoopError extends Error {
 /** The best loops for this rider, day and wind, the best first. */
 export const findLoops = async (ask: LoopAsk, sources: Sources): Promise<FoundLoop[]> => {
   const length = targetDistance(ask.wishes, ask.rider);
-  const shapes = await chooseShapes(ask, length, sources.isInLake);
+  const shapes = await chooseShapes(ask, length, sources.landAt);
   const tried = await Promise.all(shapes.map(async (shape) => route(shape, sources)));
   const promising = tried
     .flatMap((routed) => (routed === null || routed.line.points.length < 10 ? [] : [routed]))

@@ -1,6 +1,6 @@
 import { hardship, sampleElevation } from '@odo/engine';
 import type { RideOutlook } from '@odo/engine';
-import { ArrowLeftRight, Clock, Wind } from 'lucide-react';
+import { ArrowLeftRight, Clock, CloudRain, Moon, Wind } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { JSX } from 'react';
 
@@ -18,7 +18,7 @@ const windLine = ({ homeward, windCost }: RideOutlook): string => {
   const sum =
     cost === 0 ? 'The wind evens out' : `The wind ${windCost > 0 ? 'costs' : 'saves'} you ${cost} min`;
   if (homeward >= 4) {
-    return `${sum}. Headwind first, tailwind on the way home.`;
+    return `${sum}. Headwind first, mostly tailwind on the way home.`;
   }
   return homeward <= -4 ? `${sum}. Tailwind first, but headwind on the way home.` : `${sum}.`;
 };
@@ -94,7 +94,8 @@ const Hours = ({
               aria-pressed={chosen}
               className="group flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1"
               onClick={() => {
-                onStart(toOffsetTime(new Date(departure.time)));
+                // This hour has already begun.
+                onStart(toOffsetTime(new Date(Math.max(Date.now(), departure.time))));
               }}
             >
               <span
@@ -141,6 +142,18 @@ export const Insights = ({
     <section aria-label="Your day" className="card px-5 pt-2.5 pb-4">
       <ul>
         <Hint icon={Wind} text={windLine(outlook)} />
+        {outlook.dark >= 0.1 ? (
+          <Hint
+            icon={Moon}
+            text={`${formatPercent(outlook.dark)} of the ride is in the dark. Take lights.`}
+          />
+        ) : null}
+        {outlook.rainChance >= 40 ? (
+          <Hint
+            icon={CloudRain}
+            text={`Rain is likely on the way, up to ${Math.round(outlook.rainChance)}%.`}
+          />
+        ) : null}
         {turning >= WORTH && reversed !== null && !spoilsHome(outlook, reversed) ? (
           <Hint
             icon={ArrowLeftRight}
@@ -169,7 +182,11 @@ type Fact = { readonly label: string; readonly value: string; readonly lens: Len
 
 const factsOf = ({ around, joined, merits, route, shade }: Drawn): Fact[] => {
   const samples = sampleElevation(route.track);
-  const steepest = Math.max(0, ...samples.map(({ at }) => gradeAt(samples, at)));
+  // The same pieces that the map and the graph colour, unless there is no climb at all.
+  const steepest =
+    route.climbs.length > 0
+      ? Math.max(...route.climbs.map(({ maxGrade }) => maxGrade))
+      : Math.max(0, ...samples.map(({ at }) => gradeAt(samples, at)));
   const share = (kind: string): number =>
     around.calm.filter((span) => span.kind === kind).reduce((sum, { from, to }) => sum + to - from, 0) /
     route.distance;

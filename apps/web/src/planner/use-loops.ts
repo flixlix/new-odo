@@ -6,7 +6,7 @@ import type { UseMutationResult } from '@tanstack/react-query';
 import { findLoops } from './auto.ts';
 import type { FoundLoop } from './auto.ts';
 import { cellsQuery, weatherSpots } from './forecast.ts';
-import { isInLake, withLand } from './land.ts';
+import { landAt, withLand } from './land.ts';
 import type { Plan, PlanPoint } from './plan.ts';
 import { findLines, findWays } from './valhalla.ts';
 import type { Costing } from './valhalla.ts';
@@ -63,7 +63,7 @@ export const useLoops = (): UseMutationResult<LoopAnswer, Error, LoopWish> => {
             const { lights, ways } = await findWays(points, true);
             return { lights, ways: await withLand(points, ways) };
           },
-          isInLake,
+          landAt,
         },
       );
       return { before: plan, loops };
