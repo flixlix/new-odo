@@ -34,6 +34,12 @@ struct Photon: Sendable {
         code: .upstream, message: "Place search is not answering. Try again in a moment."
     )
 
+    /// The tests start the app with a stand-in, as the public service does not always answer them.
+    private static var server: URL {
+        UserDefaults.standard.string(forKey: "OdoPlaces").flatMap(URL.init(string:))
+            ?? URL(string: "https://photon.komoot.io")!
+    }
+
     var session: URLSession
 
     func places(matching text: String, near: LatLon?) async throws -> [Place] {
@@ -60,7 +66,7 @@ struct Photon: Sendable {
             query.append(URLQueryItem(name: "lat", value: Self.coarse(near.lat)))
             query.append(URLQueryItem(name: "lon", value: Self.coarse(near.lon)))
         }
-        var request = URLRequest(url: URL(string: "https://photon.komoot.io/api")!.appending(queryItems: query))
+        var request = URLRequest(url: server.appending(path: "api").appending(queryItems: query))
         request.timeoutInterval = 10
         return request
     }

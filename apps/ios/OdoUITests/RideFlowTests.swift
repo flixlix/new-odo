@@ -9,6 +9,8 @@ nonisolated final class RideFlowTests: XCTestCase {
     @MainActor func testFromSignUpToFeedback() {
         continueAfterFailure = false
         app.launchArguments = ["-OdoSignedOut", "YES"]
+        // Without a stand-in, the public place search has to answer.
+        if let places = ProcessInfo.processInfo.environment["ODO_PLACES"] { app.launchArguments += ["-OdoPlaces", places] }
         app.resetAuthorizationStatus(for: .location)
         app.launch()
         signUp()
@@ -61,7 +63,8 @@ nonisolated final class RideFlowTests: XCTestCase {
         press("Change")
         press("Use my location")
         let allow = springboard.buttons["Allow While Using App"]
-        if allow.waitForExistence(timeout: 5) { allow.tap() }
+        // A slow machine took 18 seconds to ask, and the wait ends as soon as it does.
+        if allow.waitForExistence(timeout: 60) { allow.tap() }
         XCTAssert(app.staticTexts["Home"].waitForExistence(timeout: 20))
         shoot("03-summary")
         press("Find my first rides")
@@ -70,11 +73,11 @@ nonisolated final class RideFlowTests: XCTestCase {
         shoot("04-searching")
     }
 
-    /// The results have to show above the keyboard. The search service is the public one.
+    /// The results have to show above the keyboard.
     func searchPlace() {
         type("Stockach", into: app.textFields["Search for a place or address"])
         let result = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Stockach'")).firstMatch
-        XCTAssert(result.waitForExistence(timeout: 15))
+        XCTAssert(result.waitForExistence(timeout: 30))
         wait(1)
         shoot("03-places")
         XCTAssert(result.isHittable)
@@ -105,7 +108,8 @@ nonisolated final class RideFlowTests: XCTestCase {
         wait(3)
         shoot("05-details")
         let details = app.scrollViews["details"]
-        let climb = app.buttons["climb-1"]
+        // Only the greatest climbs show at first.
+        let climb = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'climb-'")).firstMatch
         for _ in 0..<3 where !climb.isHittable { scroll(details) }
         if climb.exists {
             climb.tap()

@@ -1,22 +1,30 @@
+import type { Climb, WindEffect } from '@odo/contract';
 import type { ElevationSample } from '@odo/engine';
 import { useMemo } from 'react';
 import type { JSX } from 'react';
 
 import { elevationAt, ticksBetween } from '#web/lib/along.ts';
 import type { Stretch } from '#web/lib/along.ts';
-import { formatEnd, formatMetres } from '#web/lib/format.ts';
+import { formatEnd } from '#web/lib/format.ts';
 
+import { Band, WindBars } from './band.tsx';
+import type { Lens } from './lens.ts';
 import { ProfileChart } from './profile-chart.tsx';
 import type { Area } from './profile-chart.tsx';
 import { scaleOf } from './scale.ts';
 import { Scrubber } from './scrubber.tsx';
+import { NOTABLE, topsOf } from './tops.ts';
 
 type RideGraphProps = {
   readonly samples: readonly ElevationSample[];
   readonly shown: Stretch;
-  readonly ground: string;
+  /** The topic of the colours, or none in the preview. */
+  readonly lens: Lens | null;
   readonly areas: readonly Area[];
-  readonly ticks: number;
+  readonly climbs: readonly Climb[];
+  readonly wind: readonly WindEffect[];
+  /** Whether there is room for more numbers. */
+  readonly wide: boolean;
   readonly cursor: number | null;
   readonly playing: boolean;
   readonly onCursor: (at: number | null) => void;
@@ -24,26 +32,22 @@ type RideGraphProps = {
   readonly className: string;
 };
 
-/** A graph with no more ticks than this is one on a phone, where the end of the axis takes a larger share. */
-const NARROW = 4;
+/** The colour under the line where there is nothing to say, on a ride of climbs and on any other. */
+const GROUND = '#DDEFE6';
+const QUIET = '#E6EBE5';
 
-const highest = (samples: readonly ElevationSample[]): ElevationSample | undefined => {
-  let [peak] = samples;
-  for (const sample of samples) {
-    if (peak === undefined || sample.elevation > peak.elevation) {
-      peak = sample;
-    }
-  }
-  return peak;
-};
-
-/** The heights of the ride. Pointing at it moves a dot along the route on the map. */
+/**
+ * The heights of the ride. Pointing at it moves a dot along the route on the map. How steep a climb is belongs to its
+ * height, so it fills the hill. Everything else goes into a band below, where each kilometre is as wide as the next.
+ */
 export const RideGraph = ({
   samples,
   shown,
-  ground,
+  lens,
   areas,
-  ticks,
+  climbs,
+  wind,
+  wide,
   cursor,
   playing,
   onCursor,
@@ -51,49 +55,88 @@ export const RideGraph = ({
   className,
 }: RideGraphProps): JSX.Element => {
   const scale = useMemo(() => scaleOf(samples, shown), [samples, shown]);
-  const peak = useMemo(
-    () => highest(samples.filter(({ at }) => at >= shown.from && at <= shown.to)),
-    [samples, shown],
+  const zoomed = shown.to - shown.from < (samples.at(-1)?.at ?? 0) - 1;
+  const tops = useMemo(
+    () =>
+      lens === 'climbs'
+        ? topsOf(climbs, shown, scale, { apart: wide ? 2.5 : 6, least: zoomed ? 0 : NOTABLE })
+        : [],
+    [lens, climbs, shown, scale, wide, zoomed],
   );
   const marked = cursor !== null && cursor >= shown.from && cursor <= shown.to;
+  const solid = lens === 'climbs';
+  const ground = solid ? GROUND : QUIET;
+  const heights = scale.heights(wide ? 3 : 2);
+  const band = { areas, scale, shown };
   return (
-    <div className="min-w-0 flex-1">
+    <div className="numbers min-w-0 flex-1 pr-9 text-[0.75rem] leading-none text-muted">
       <Scrubber
         shown={shown}
         cursor={cursor}
         playing={playing}
         onCursor={onCursor}
         onTouch={onTouch}
-        className={className}
+        className={`${lens === 'wind' ? '[--band:1.5rem] lg:[--band:2.25rem]' : '[--band:0.5rem] lg:[--band:0.625rem]'} ${className}`}
       >
-        <ProfileChart samples={samples} scale={scale} shown={shown} ground={ground} areas={areas} />
-        {marked ? (
-          <>
+        <div
+          className={`absolute inset-x-0 top-0 ${solid ? 'bottom-0' : 'bottom-[calc(var(--band)+0.1875rem)]'}`}
+        >
+          {heights.map((height, index) => (
             <span
-              className="pointer-events-none absolute inset-y-0 w-px bg-ink"
-              style={{ left: `${scale.x(cursor)}%` }}
-            />
+              key={height}
+              className="absolute -right-9 left-0 h-px bg-line"
+              style={{ top: `${scale.y(height)}%` }}
+              aria-hidden
+            >
+              <span className="absolute right-0 bottom-0.5">
+                {height}
+                {index === heights.length - 1 ? ' m' : ''}
+              </span>
+            </span>
+          ))}
+          <ProfileChart
+            samples={samples}
+            scale={scale}
+            shown={shown}
+            ground={ground}
+            areas={areas}
+            wash={!solid}
+          />
+          {tops.map(([index, { to }]) => (
             <span
-              className="pointer-events-none absolute size-3 -translate-1/2 rounded-full border-2 border-white bg-ink"
+              key={index}
+              className="pointer-events-none absolute grid size-4 -translate-x-1/2 -translate-y-[calc(100%+0.1875rem)] place-items-center rounded-full bg-ink text-[0.625rem] font-bold text-white"
+              style={{ left: `${scale.x(to)}%`, top: `${scale.y(elevationAt(samples, to))}%` }}
+              aria-hidden
+            >
+              {index + 1}
+            </span>
+          ))}
+          {marked ? (
+            <span
+              className="pointer-events-none absolute z-1 size-3 -translate-1/2 rounded-full border-2 border-white bg-ink"
               style={{ left: `${scale.x(cursor)}%`, top: `${scale.y(elevationAt(samples, cursor))}%` }}
             />
-          </>
-        ) : null}
-        {marked || peak === undefined ? null : (
-          <span
-            className="numbers pointer-events-none absolute -translate-x-1/2 -translate-y-full pb-1 text-[0.75rem] leading-none whitespace-nowrap text-muted"
-            style={{
-              left: `${Math.max(7, Math.min(93, scale.x(peak.at)))}%`,
-              top: `${scale.y(peak.elevation)}%`,
-            }}
+          ) : null}
+        </div>
+        {solid ? null : (
+          <div
+            className="absolute inset-x-0 bottom-0 h-(--band)"
+            style={lens === 'wind' ? {} : { background: ground }}
           >
-            {formatMetres(peak.elevation)}
-          </span>
+            {lens === 'wind' ? <WindBars {...band} wind={wind} quiet={ground} /> : <Band {...band} />}
+          </div>
         )}
+        {marked ? (
+          <span
+            className="pointer-events-none absolute inset-y-0 w-px bg-ink"
+            style={{ left: `${scale.x(cursor)}%` }}
+          />
+        ) : null}
       </Scrubber>
-      <div className="numbers relative mt-1 h-3.5 text-[0.75rem] leading-none text-muted" aria-hidden>
-        {ticksBetween(shown, ticks)
-          .filter((tick) => scale.x(tick) < (ticks > NARROW ? 86 : 80))
+      <div className="relative mt-1.5 h-3" aria-hidden>
+        {ticksBetween(shown, wide ? 8 : 4)
+          .filter((tick) => scale.x(tick) < (wide ? 95 : 90))
           .map((tick) => (
             <span
               key={tick}
@@ -103,7 +146,7 @@ export const RideGraph = ({
               {tick / 1000}
             </span>
           ))}
-        <span className="absolute top-0 right-0">{formatEnd(shown.to)}</span>
+        <span className="absolute top-0 -right-9">{formatEnd(shown.to)}</span>
       </div>
     </div>
   );
