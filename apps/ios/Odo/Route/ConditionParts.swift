@@ -59,8 +59,8 @@ private struct Strip<Item: Hashable, Column: View>: View {
     private var columns: some View {
         HStack(spacing: 0) {
             ForEach(items, id: \.self) { item in
-                VStack(spacing: 7) { column(item) }
-                    .frame(minWidth: 60, maxWidth: .infinity, maxHeight: .infinity)
+                VStack(spacing: 3) { column(item) }
+                    .frame(minWidth: 68, maxWidth: .infinity, maxHeight: .infinity)
                     .accessibilityElement(children: .combine)
             }
         }
@@ -83,8 +83,10 @@ struct WeatherPart: View {
             Strip(items: forecast.tiles) { tile in
                 switch tile {
                 case .hour(let hour):
-                    SkyIcon(sky: hour.sky, night: hour.night)
-                    Text("\(Int(hour.temperature.rounded()))°").font(.numbers(17, bold: true))
+                    HStack(spacing: 2) {
+                        SkyIcon(sky: hour.sky, night: hour.night)
+                        Text("\(Int(hour.temperature.rounded()))°").font(.numbers(17, bold: true)).fixedSize()
+                    }
                     if rainy {
                         Text("\(Int(hour.rainChance.rounded()))%")
                             .font(.numbers(13, bold: true))
@@ -101,32 +103,31 @@ struct WeatherPart: View {
 
     @ViewBuilder private func sun(_ name: String, _ icon: String, _ time: Date) -> some View {
         Image(systemName: icon).font(.system(size: 24)).foregroundStyle(Color(hex: "#F28C28")).frame(height: 30)
-        Text(name).font(.odo(13)).frame(minHeight: 21)
+            .accessibilityLabel(name)
         Text(Format.clock(time)).font(.numbers(13)).foregroundStyle(Palette.textMuted)
     }
 }
 
-/// How the wind turns and grows over the hours.
+/// How the wind turns and grows over the hours. The arrow points where it blows to.
 struct WindHours: View {
     let hours: [WindHour]
 
     var body: some View {
-        Strip(items: hours) { hour in
-            // The arrow points where the wind blows to, the letters say where it comes from.
-            Image(systemName: "arrow.up")
-                .font(.system(size: 20, weight: .bold))
-                .foregroundStyle(Palette.primary)
-                .rotationEffect(.degrees(hour.from + 180))
-                .accessibilityHidden(true)
-            Text(hour.compass).font(.odo(13)).accessibilityLabel("Wind from \(hour.compass)")
-            HStack(alignment: .firstTextBaseline, spacing: 2) {
-                Text("\(Int(hour.speed.rounded()))").font(.numbers(17, bold: true))
-                Text("km/h").font(.odo(11)).foregroundStyle(Palette.textMuted)
+        VStack(alignment: .leading, spacing: 8) {
+            Palette.line.frame(height: 1)
+            Text("Hour by hour, in km/h").font(.odo(13)).foregroundStyle(Palette.textMuted).accessibilityHidden(true)
+            Strip(items: hours) { hour in
+                HStack(spacing: 4) {
+                    Image(systemName: "arrow.up")
+                        .font(.system(size: 15, weight: .bold))
+                        .foregroundStyle(Palette.primary)
+                        .rotationEffect(.degrees(hour.from + 180))
+                    Text("\(Int(hour.speed.rounded()))").font(.numbers(17, bold: true)).fixedSize()
+                }
+                .accessibilityElement()
+                .accessibilityLabel("Wind from \(hour.compass), \(Format.speed(hour.speed))")
+                Text(Format.hour(hour.time)).font(.numbers(13)).foregroundStyle(Palette.textMuted)
             }
-            .fixedSize()
-            .accessibilityElement()
-            .accessibilityLabel(Format.speed(hour.speed))
-            Text(Format.hour(hour.time)).font(.numbers(13)).foregroundStyle(Palette.textMuted)
         }
     }
 }

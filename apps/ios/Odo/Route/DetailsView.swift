@@ -10,6 +10,7 @@ struct DetailsView: View {
     let light: Loadable<RideLight?>
     let onRetry: () async -> Void
     @State private var reached: Set<Lens> = []
+    @State private var allClimbs = false
     /// In hundredths, because it is rounded to pixels.
     @ScaledMetric private var growth = 100.0
 
@@ -84,12 +85,24 @@ struct DetailsView: View {
 
     // MARK: Climbs
 
+    /// This many of the greatest climbs show at first, unless that would hide only one.
+    private static let firstClimbs = 5
+
+    /// The climbs to list, still in the order of the ride.
+    private var listed: [Int] {
+        let all = Array(route.climbs.indices)
+        guard !allClimbs, all.count > Self.firstClimbs + 1 else { return all }
+        return all.sorted { route.climbs[$0].ascent > route.climbs[$1].ascent }.prefix(Self.firstClimbs).sorted()
+    }
+
     /// Every climb in the order of the ride. Tapping one takes the map and the graph there, and back again.
     private var climbs: some View {
         let longest = route.climbs.map { $0.to - $0.from }.max() ?? 1
+        let highest = route.climbs.map(\.ascent).max() ?? 1
+        let listed = listed
         return Part(title: Lens.climbs.label, text: route.texts.elevation) {
             VStack(spacing: 0) {
-                ForEach(route.climbs.indices, id: \.self) { index in
+                ForEach(listed, id: \.self) { index in
                     let climb = route.climbs[index]
                     let place = climb.from < 50 ? "at the start" : "at \(Format.mark(climb.from))"
                     PickRow(on: focus.climb == index) {
@@ -101,7 +114,7 @@ struct DetailsView: View {
                             .frame(width: 24, height: 24)
                             .background(Palette.text, in: .circle)
                         Text(place).frame(width: 82 * textScale, alignment: .leading)
-                        ClimbSteps(climb: climb, longest: longest)
+                        ClimbSlope(climb: climb, longest: longest, highest: highest)
                         Text("+\(Format.metres(climb.ascent))").frame(width: 62 * textScale, alignment: .trailing)
                         Text("\(Int(climb.averageGrade.rounded()))%")
                             .foregroundStyle(Palette.textMuted)
@@ -116,6 +129,13 @@ struct DetailsView: View {
                     )
                     .accessibilityIdentifier("climb-\(index + 1)")
                 }
+                if listed.count < route.climbs.count {
+                    Button("Show all \(route.climbs.count) climbs") { allClimbs = true }
+                        .font(.odo(15, bold: true))
+                        .foregroundStyle(Palette.primary)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .buttonStyle(.press)
+                }
             }
         }
     }
@@ -127,23 +147,34 @@ struct DetailsView: View {
         let entries = topics[lens]?.entries ?? []
         return Part(title: lens.label, text: text) {
             VStack(spacing: 0) {
-                ShareBar(entries: entries).frame(height: 12).padding(.bottom, 6)
-                ForEach(entries, id: \.kind) { entry in
-                    PickRow(on: focus.lens == lens && focus.kind == entry.kind) {
-                        focus.toggle(entry.kind, of: lens)
-                    } content: {
-                        Swatch(color: entry.kind.color, radius: 5).frame(width: 16, height: 16)
-                        Text(entry.kind.label).font(.odo(17)).frame(maxWidth: .infinity, alignment: .leading)
-                        Text(Format.distance(entry.distance)).font(.numbers(15))
-                        Text(Format.percent(entry.share))
-                            .font(.numbers(15))
-                            .foregroundStyle(Palette.textMuted)
-                            .frame(width: 48, alignment: .trailing)
+                ShareBar(entries: entries).frame(height: 8).padding(.bottom, 6)
+                LazyVGrid(columns: Array(repeating: GridItem(spacing: 24, alignment: .topLeading), count: 2), spacing: 4) {
+                    ForEach(entries, id: \.kind) { entry in
+                        PickRow(on: focus.lens == lens && focus.kind == entry.kind) {
+                            focus.toggle(entry.kind, of: lens)
+                        } content: {
+                            share(entry)
+                        }
                     }
                 }
-                if !hours.isEmpty { WindHours(hours: hours).padding(.top, 16) }
+                if !hours.isEmpty { WindHours(hours: hours).padding(.top, 12) }
             }
         }
+    }
+
+    private func share(_ entry: Topic.Entry) -> some View {
+        HStack(alignment: .top, spacing: 10) {
+            Swatch(color: entry.kind.color, radius: 4).frame(width: 12, height: 12).padding(.top, 5)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(entry.kind.label).font(.odo(16))
+                (Text(Format.percent(entry.share)).bold() + Text(" · \(Format.distance(entry.distance))").foregroundStyle(Palette.textMuted))
+                    .font(.numbers(14))
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+            Spacer(minLength: 0)
+        }
+        .padding(.vertical, 5)
     }
 }
 
@@ -156,25 +187,32 @@ private extension View {
     }
 }
 
-/// How long a climb is next to the longest one, and how steep on the way up.
-private struct ClimbSteps: View {
+/// The shape of a climb, drawn to the same scale as the others in the list, so that a glance compares them.
+private struct ClimbSlope: View {
     let climb: Climb
     let longest: Double
+    let highest: Double
 
     var body: some View {
-        GeometryReader { box in
-            let width = max(12, box.size.width * (climb.to - climb.from) / max(1, longest))
-            HStack(spacing: 0) {
-                ForEach(climb.pieces, id: \.from) { piece in
-                    PaintKind.climb(piece.steepness).color
-                        .frame(width: width * (piece.to - piece.from) / max(1, climb.to - climb.from))
-                }
+        Canvas { context, size in
+            func point(_ at: Double, _ height: Double) -> CGPoint {
+                CGPoint(
+                    x: (at - climb.from) / max(1, longest) * size.width,
+                    y: size.height - height / max(1, highest) * size.height
+                )
             }
-            .frame(width: width, height: 10, alignment: .leading)
-            .clipShape(.capsule)
-            .frame(maxHeight: .infinity)
+            var height = 0.0
+            for piece in climb.pieces {
+                let before = height
+                height += (piece.to - piece.from) * piece.grade / 100
+                context.fill(
+                    .area(under: [point(piece.from, before), point(piece.to, height)], to: size.height),
+                    with: .color(PaintKind.climb(piece.steepness).color)
+                )
+            }
         }
-        .frame(height: 24)
+        .frame(height: 28)
+        .overlay(alignment: .bottom) { Palette.line.frame(height: 1) }
         .accessibilityHidden(true)
     }
 }

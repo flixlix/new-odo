@@ -159,7 +159,10 @@ const planRide = async (page: Page): Promise<void> => {
   await page.getByRole('heading', { name: 'Weather' }).waitFor({ timeout: 60_000 });
   await shoot(page, 'details');
 
-  await page.getByRole('button', { name: /^Climb\s*1\b/u }).click();
+  await page
+    .getByRole('button', { name: /^Climb\s*\d/u })
+    .first()
+    .click();
   await shoot(page, 'details-climb');
   await page.getByRole('button', { name: 'Whole ride' }).click();
   for (const title of ['Surface', 'Roads', 'Wind', 'Shade', 'Weather', 'Prepare']) {
@@ -272,7 +275,8 @@ const openContext = async (
       permissions: ['geolocation'],
       timezoneId: 'Europe/Berlin',
     });
-    context.setDefaultTimeout(LIVE ? 60_000 : 12_000);
+    // CI has no graphics card, and drawing the map there can hold up a click for many seconds.
+    context.setDefaultTimeout(LIVE ? 60_000 : 30_000);
     if (!LIVE) {
       await context.route('https://photon.komoot.io/**', async (route) => {
         const { pathname, search } = new URL(route.request().url());
