@@ -3,6 +3,7 @@ import { createRootRoute, createRoute, createRouter, redirect } from '@tanstack/
 import { z } from 'zod';
 
 import { ApiFailureError } from './lib/api.ts';
+import { wasHere } from './lib/known.ts';
 import { queryClient, riderQuery } from './lib/queries.ts';
 import { ComputerScreen } from './screens/computer.tsx';
 import { Home } from './screens/home.tsx';
@@ -11,7 +12,7 @@ import { Onboarding } from './screens/onboarding.tsx';
 import { ProfileScreen } from './screens/profile.tsx';
 import { RideScreen } from './screens/ride.tsx';
 import { RouteScreen } from './screens/route.tsx';
-import { Welcome } from './screens/welcome.tsx';
+import { SignIn, Welcome } from './screens/welcome.tsx';
 import { You } from './screens/you.tsx';
 
 const signedInRider = async (): Promise<Rider> => {
@@ -19,7 +20,7 @@ const signedInRider = async (): Promise<Rider> => {
     return await queryClient.query({ ...riderQuery, staleTime: 'static' });
   } catch (error) {
     if (error instanceof ApiFailureError && error.code === 'unauthorized') {
-      throw redirect({ to: '/welcome' });
+      throw redirect({ to: wasHere() ? '/sign-in' : '/welcome' });
     }
     throw error;
   }
@@ -60,6 +61,13 @@ const welcome = createRoute({
   component: Welcome,
   getParentRoute: () => root,
   path: '/welcome',
+});
+/** An address of its own, because password managers look at a form once for each address. */
+const signIn = createRoute({
+  beforeLoad: requireStranger,
+  component: SignIn,
+  getParentRoute: () => root,
+  path: '/sign-in',
 });
 const onboarding = createRoute({
   beforeLoad: signedInRider,
@@ -128,7 +136,18 @@ const shared = createRoute({
 
 export const router = createRouter({
   defaultPreload: false,
-  routeTree: root.addChildren([home, welcome, onboarding, you, computer, profile, route, ride, shared]),
+  routeTree: root.addChildren([
+    home,
+    welcome,
+    signIn,
+    onboarding,
+    you,
+    computer,
+    profile,
+    route,
+    ride,
+    shared,
+  ]),
   scrollRestoration: true,
 });
 
@@ -137,5 +156,11 @@ declare module '@tanstack/react-router' {
   // oxlint-disable-next-line typescript/consistent-type-definitions
   interface Register {
     router: typeof router;
+  }
+
+  // oxlint-disable-next-line typescript/consistent-type-definitions
+  interface HistoryState {
+    /** What was typed on the sign-up page, for the sign-in page, and the other way round. */
+    readonly email?: string;
   }
 }

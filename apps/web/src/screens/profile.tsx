@@ -124,6 +124,8 @@ const ProfileForm = ({ profile }: { readonly profile: RouteProfile | null }): JS
       >
         <Field
           label="Name"
+          name="profile-name"
+          autoComplete="off"
           required
           maxLength={40}
           placeholder="After work"
