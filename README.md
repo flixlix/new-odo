@@ -69,10 +69,15 @@ separately. An address the landing page does not know leads to the same one on a
 `pnpm --filter @odo/landing dev`. Its ride and map (`src/ride.json`, `src/loops.json`, `src/images`) were made once from a real
 odo ride and OpenStreetMap data.
 
+Two more turn on sending rides to bike computers. Create an API client at
+https://ridewithgps.com/api/api_clients with the redirect address `https://app.odo.bike/computer`, then run
+`pnpm setup:garmin` for `RIDE_WITH_GPS_CLIENT_ID` and `RIDE_WITH_GPS_CLIENT_SECRET`. Without them odo hands over
+a GPX file instead.
+
 Migrations are not applied by a deployment. Run `pnpm db:migrate` first.
 
 These have defaults and can point to your own instances: `BROUTER_URL`, `OPEN_METEO_URL`, `OVERPASS_URL`,
-`PHOTON_URL`, `TERRAIN_URL`, `WIKIMEDIA_URL`. `BETTER_AUTH_URL` pins the address of the API; without it the API
+`PHOTON_URL`, `RIDE_WITH_GPS_URL`, `TERRAIN_URL`, `WIKIMEDIA_URL`. `BETTER_AUTH_URL` pins the address of the API; without it the API
 trusts the address it was asked at.
 
 ## Where the data comes from
@@ -90,5 +95,5 @@ These are free public services with fair-use limits. Host BRouter, Photon and Ov
 ## Known limits
 
 - Traffic is an estimate from the kind of road and the time of day, not a measurement.
-- Garmin only opens its Courses API to approved partners. Until then odo hands Garmin a GPX file.
+- Garmin opens its Courses API to approved businesses only. So rides reach a Garmin through Ride with GPS, or as a GPX file.
 - No mail provider is connected, so a forgotten password cannot be reset yet.

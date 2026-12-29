@@ -10,7 +10,9 @@ import { z } from 'zod';
 
 import { createApp } from './app.ts';
 import { createAuth } from './auth.ts';
+import type { Dependencies } from './context.ts';
 import { PUBLIC_SERVICES, createServices } from './services.ts';
+import type { RideWithGpsAccess } from './upstream/ride-with-gps.ts';
 
 const optional = z
   .string()
@@ -26,6 +28,9 @@ const Environment = z.object({
   OPEN_METEO_URL: z.url().default(PUBLIC_SERVICES.openMeteo),
   OVERPASS_URL: z.url().default(PUBLIC_SERVICES.overpass),
   PHOTON_URL: z.url().default(PUBLIC_SERVICES.photon),
+  RIDE_WITH_GPS_CLIENT_ID: optional,
+  RIDE_WITH_GPS_CLIENT_SECRET: optional,
+  RIDE_WITH_GPS_URL: z.url().default(PUBLIC_SERVICES.rideWithGps),
   TERRAIN_URL: z.url().default(PUBLIC_SERVICES.terrain),
   WIKIMEDIA_URL: z.url().default(PUBLIC_SERVICES.wikimedia),
 });
@@ -62,7 +67,14 @@ const storage = async (environment: Environment): Promise<{ database: Database; 
   return { database: await connectLocal(path.join(directory, 'postgres')), secret };
 };
 
-export const appFromEnvironment = async (): Promise<Hono> => {
+/** Only a pair is of any use. */
+const rideWithGpsAccess = ({
+  RIDE_WITH_GPS_CLIENT_ID: clientId,
+  RIDE_WITH_GPS_CLIENT_SECRET: clientSecret,
+}: Environment): RideWithGpsAccess | null =>
+  clientId === null || clientSecret === null ? null : { clientId, clientSecret };
+
+export const appFromEnvironment = async (later: Dependencies['later']): Promise<Hono> => {
   const environment = Environment.parse(process.env);
   const { database, secret } = await storage(environment);
   return createApp({
@@ -73,16 +85,20 @@ export const appFromEnvironment = async (): Promise<Hono> => {
       secret,
     }),
     database,
+    later,
     now,
+    secret,
     services: createServices(
       {
         brouter: environment.BROUTER_URL,
         openMeteo: environment.OPEN_METEO_URL,
         overpass: environment.OVERPASS_URL,
         photon: environment.PHOTON_URL,
+        rideWithGps: environment.RIDE_WITH_GPS_URL,
         terrain: environment.TERRAIN_URL,
         wikimedia: environment.WIKIMEDIA_URL,
       },
+      rideWithGpsAccess(environment),
       fetch,
       now,
     ),

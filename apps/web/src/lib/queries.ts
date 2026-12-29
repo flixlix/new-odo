@@ -135,8 +135,10 @@ export const useUpdateRoute = (id: string): UseMutationResult<Route, Error, Rout
     onSettled: async () => {
       await client.invalidateQueries({ queryKey: ['saved'] });
     },
-    onSuccess: (route) => {
+    onSuccess: async (route) => {
       rememberRoute(client, route);
+      // Saving can put the ride on its way to the bike computer.
+      await client.invalidateQueries({ queryKey: ['delivery', id] });
     },
   });
 };

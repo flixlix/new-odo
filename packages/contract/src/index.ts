@@ -1,4 +1,5 @@
 export * from './community.ts';
+export * from './computer.ts';
 export * from './conditions.ts';
 export * from './geo.ts';
 export * from './photon.ts';
