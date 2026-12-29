@@ -103,7 +103,7 @@ const Hours = ({
                   className={`w-full rounded-md transition-[height,background-color] duration-200 ${departure.hardship - best < 1 ? 'bg-primary' : 'bg-[#c3ccc6] group-hover:bg-muted'} group-aria-pressed:outline-2 group-aria-pressed:outline-offset-1 group-aria-pressed:outline-ink`}
                   style={{ height: `${10 + ((departure.hardship - best) / span) * 66}%` }}
                 />
-                <span className="numbers text-[0.6875rem] leading-none text-muted group-aria-pressed:font-bold group-aria-pressed:text-ink">
+                <span className="numbers text-[0.75rem] leading-none text-muted group-aria-pressed:font-bold group-aria-pressed:text-ink">
                   {new Date(departure.time).getHours()}
                 </span>
               </button>
