@@ -137,7 +137,7 @@ const windCost = (outlook: RideOutlook | null, tastes: readonly Taste[]): number
     return 0;
   }
   const homeward = Math.max(-1.5, Math.min(1.5, outlook.homeward / 8));
-  return outlook.windCost / 1200 - homeward * (tastes.includes('wind') ? 1.6 : 0.15);
+  return outlook.windCost / 1200 - homeward * (tastes.includes('wind') ? 1 : 0.15);
 };
 
 const DRAFTS = 120;
@@ -166,6 +166,9 @@ const draftsFor = (ask: LoopAsk, length: number): Shape[] => {
     ),
   );
 };
+
+/** Only some loops pass by the water or through woods, so for those who want that it comes before the wind. */
+const PLACES: ReadonlySet<Taste> = new Set(['shade', 'water']);
 
 /** Where the rider would like to be. Gravel is not on the map before there is a road, but it is mostly in the woods. */
 const landscapeOf = ({ tastes, wishes }: LoopAsk): readonly Taste[] =>
@@ -231,7 +234,9 @@ const chooseShapes = async (ask: LoopAsk, length: number, landAt: LandAt): Promi
       .map(async ({ shape }) => rate(await aim(shape, landscapeOf(ask), landAt), ask, length, landAt)),
   );
   const chosen: Shape[] = [];
-  const apart = ask.wishes.direction === 'any' ? APART : APART / 4;
+  // The lake may lie on one side only, and then all of them should go there.
+  const spread = landscapeOf(ask).some((taste) => PLACES.has(taste)) ? APART / 2 : APART;
+  const apart = ask.wishes.direction === 'any' ? spread : APART / 4;
   for (const { shape } of [...aimed, ...drafts].toSorted(byCost)) {
     const isNew = chosen.every((other) => bearingDifference(other.bearing, shape.bearing) >= apart);
     if (isNew && chosen.length < ROUTED) {
@@ -331,18 +336,22 @@ const PLENTY = {
   gravel: 0.4,
   quiet: 1,
   scenery: 0.8,
-  shade: 0.4,
+  shade: 0.3,
   water: 0.5,
 } as const;
 
 /** How much each wish counts next to the length of the ride, and next to nature and quiet roads that all want. */
-const WEIGHT = { asked: 3, unasked: { quiet: 0.7, scenery: 0.7 } } as const;
+const WEIGHT = { asked: 3, place: 4.5, unasked: { quiet: 0.7, scenery: 0.7 } } as const;
 
 const costOf = (line: Line, known: LegWays, outlook: RideOutlook | null, ask: LoopAsk): number => {
   const merits = meritsOf(line, known.lights.length);
   const wanted = ask.tastes.reduce(
     (sum, taste) =>
-      sum + (taste === 'wind' ? 0 : (1 - Math.min(1, merits[taste] / PLENTY[taste])) * WEIGHT.asked),
+      sum +
+      (taste === 'wind'
+        ? 0
+        : (1 - Math.min(1, merits[taste] / PLENTY[taste])) *
+          (PLACES.has(taste) ? WEIGHT.place : WEIGHT.asked)),
     0,
   );
   const gravel =

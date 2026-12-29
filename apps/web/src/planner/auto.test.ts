@@ -83,6 +83,9 @@ const ask: LoopAsk = {
 
 const corner = (lat: number, lon: number): LatLon & { pinned: boolean } => ({ lat, lon, pinned: false });
 
+/** A river from north to south, west of the start. */
+const isShore = (lon: number): boolean => Math.abs(lon - START.lon + 0.08) < 0.01;
+
 describe('automatic loops', () => {
   it('has the wind in the face first and in the back on the way home', async () => {
     const loops = await findLoops(ask, sources);
@@ -150,6 +153,27 @@ describe('automatic loops', () => {
 
     expect(shareOf(best)).toBeGreaterThan(0.2);
     expect(shareOf(best)).toBeGreaterThan(shareOf(any) * 1.5);
+  });
+
+  it('puts the water before the wind for those who ask for both', async () => {
+    // The wind from the east asks for the other side.
+    const river: Sources = {
+      ...sources,
+      findWays: async ({ points }) => ({
+        lights: [],
+        ways: points.slice(1).map(({ lon }) => ({
+          highway: 'tertiary',
+          surface: 'asphalt',
+          ...(isShore(lon) ? { estimated_river_class: '5' } : {}),
+        })),
+      }),
+      landAt: async ({ lon }) => ({ ...PLAIN, shore: isShore(lon) }),
+    };
+    const loops = await findLoops({ ...ask, forecast: windFrom(90), tastes: ['wind', 'water'] }, river);
+    const wet = loops.map(({ merits }) => merits.water);
+
+    expect(wet[0]).toBeGreaterThan(0.2);
+    expect(wet[0]).toBeGreaterThanOrEqual(Math.max(...wet) - 0.1);
   });
 
   it('rides through the woods for those who ask for shade', async () => {

@@ -32,8 +32,8 @@ export const landCost = async (
   const asked = (taste: Taste, much: number): number => (tastes.includes(taste) ? much : 0);
   return (
     share('town') * (0.8 + asked('quiet', 0.6) + asked('flow', 1.2)) -
-    shore * (0.5 + asked('water', 5) + asked('scenery', 1.6)) -
-    forest * (0.3 + asked('shade', 3.5) + asked('scenery', 1))
+    shore * (0.5 + asked('water', 15) + asked('scenery', 1.6)) -
+    forest * (0.3 + asked('shade', 12) + asked('scenery', 1))
   );
 };
 
