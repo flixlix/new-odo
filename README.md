@@ -107,7 +107,7 @@ is quicker, but leaves odo without stops everywhere else.
 ## Where the data comes from
 
 - **Routes, surfaces and elevation**: [BRouter](https://brouter.de) on OpenStreetMap
-- **The lie of the land**, to aim loops at hills or away from them: [Terrain Tiles](https://registry.opendata.aws/terrain-tiles) ([sources](https://github.com/tilezen/joerd/blob/master/docs/attribution.md))
+- **The lie of the land**, to aim loops at hills or away from them, and to shade the hills on the map: [Terrain Tiles](https://registry.opendata.aws/terrain-tiles) ([sources](https://github.com/tilezen/joerd/blob/master/docs/attribution.md))
 - **Weather and wind**: [Open-Meteo](https://open-meteo.com)
 - **Cafés, drinking water and other stops**: [OpenStreetMap](https://www.openstreetmap.org/copyright), loaded into odo's own database
 - **Construction sites**: Overpass, run by [dresel.systems](https://ovp.dresel.systems), Europe only

@@ -24,6 +24,19 @@ nonisolated struct MapMarker: Equatable, Identifiable {
     var offset = CGVector.zero
 }
 
+private nonisolated extension MapMarker.Kind {
+    /// How wide a space names keep clear of around it, in points. Climbs and the cursor come and go.
+    var room: Double? {
+        switch self {
+        case .home: 38
+        case .start: 18
+        case .stop: 22
+        case .rider: 26
+        case .climb, .cursor: nil
+        }
+    }
+}
+
 /// The odo map with routes and markers on it.
 struct RouteMap: UIViewRepresentable {
     var lines: [MapLine]
@@ -80,6 +93,7 @@ struct RouteMap: UIViewRepresentable {
         private var annotations: [String: MarkerAnnotation] = [:]
         private var order: [String] = []
         private var routes: MLNShapeSource?
+        private var marks: MLNShapeSource?
         private var fade: MLNBackgroundStyleLayer?
         private var glide: Glide?
         private var link: CADisplayLink?
@@ -197,7 +211,7 @@ struct RouteMap: UIViewRepresentable {
         }
 
         private func pale() {
-            fade?.backgroundOpacity = NSExpression(forConstantValue: shown?.faded == true ? 0.38 : 0)
+            fade?.backgroundOpacity = NSExpression(forConstantValue: shown?.faded == true ? 0.3 : 0)
         }
 
         private func place(_ markers: [MapMarker], on map: MLNMapView) {
@@ -217,6 +231,19 @@ struct RouteMap: UIViewRepresentable {
             }
             order = markers.map(\.id)
             declutter(map)
+            keepClear()
+        }
+
+        /// Tells the map where the marks are, so that names of places step aside for them.
+        private func keepClear() {
+            guard let markers = shown?.markers, let marks else { return }
+            marks.shape = MLNShapeCollectionFeature(shapes: markers.compactMap { marker in
+                guard let size = marker.kind.room else { return nil }
+                let feature = MLNPointFeature()
+                feature.coordinate = marker.position.coordinate
+                feature.attributes = ["size": size]
+                return feature
+            })
         }
 
         /// Leaves out the numbers of climbs that would lie on another mark. Those that come first stay.
@@ -244,11 +271,38 @@ struct RouteMap: UIViewRepresentable {
             }
             let routes = MLNShapeSource(identifier: "odo-routes", shape: nil, options: nil)
             style.addSource(routes)
-            style.addLayer(layer("odo-route", routes, flat: false))
-            style.addLayer(layer("odo-paint", routes, flat: true))
-            (self.fade, self.routes) = (fade, routes)
+            let marks = MLNShapeSource(identifier: "odo-marks", shape: nil, options: nil)
+            style.addSource(marks)
+            // Names of roads lie under the route, as they would run along it. All others lie over it.
+            for line in [layer("odo-route", routes, flat: false), layer("odo-paint", routes, flat: true)] {
+                if let names = style.layer(withIdentifier: "peak") {
+                    style.insertLayer(line, below: names)
+                } else {
+                    style.addLayer(line)
+                }
+            }
+            let along = room("odo-route-room", routes, size: NSExpression(forConstantValue: 9))
+            along.predicate = NSPredicate(format: "flat == 0")
+            along.symbolPlacement = NSExpression(forConstantValue: "line")
+            along.symbolSpacing = NSExpression(forConstantValue: 16)
+            style.addLayer(along)
+            style.addLayer(room("odo-marks-room", marks, size: NSExpression(forKeyPath: "size")))
+            (self.fade, self.routes, self.marks) = (fade, routes, marks)
             pale()
             draw()
+            keepClear()
+        }
+
+        /// Letters that nobody sees. The map places them first, so that names of places step aside for them.
+        private func room(_ id: String, _ source: MLNSource, size: NSExpression) -> MLNSymbolStyleLayer {
+            let layer = MLNSymbolStyleLayer(identifier: id, source: source)
+            layer.text = NSExpression(forConstantValue: "O")
+            layer.textFontNames = NSExpression(forConstantValue: ["Noto Sans Regular"])
+            layer.textFontSize = size
+            layer.textPadding = NSExpression(forConstantValue: 1)
+            layer.textAllowsOverlap = NSExpression(forConstantValue: true)
+            layer.textOpacity = NSExpression(forConstantValue: 0)
+            return layer
         }
 
         private func layer(_ id: String, _ source: MLNSource, flat: Bool) -> MLNLineStyleLayer {
