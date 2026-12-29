@@ -15,7 +15,7 @@ add() {
 npx -y vercel@69 whoami
 
 # What you paste is not shown.
-read -rsp 'Client ID (API key) from Ride with GPS: ' id && echo
+read -rsp 'Client ID from Ride with GPS (not the API key): ' id && echo
 read -rsp 'Client secret from Ride with GPS: ' secret && echo
 if [[ -z "$id" || -z "$secret" ]]; then
   echo 'Both are needed, so nothing was changed.' >&2

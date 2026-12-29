@@ -75,13 +75,23 @@ https://ridewithgps.com/api/api_clients with the redirect address `https://app.o
 `pnpm setup:garmin` for `RIDE_WITH_GPS_CLIENT_ID` and `RIDE_WITH_GPS_CLIENT_SECRET`. Without them odo hands over
 a GPX file instead.
 
+Titles of rides are written by a small model through [Vercel AI Gateway](https://vercel.com/docs/ai-gateway). On Vercel
+that needs no key, and the default model is covered by the free monthly credit. `TITLE_MODEL` picks another one,
+such as `anthropic/claude-haiku-5.5`, which needs bought credit. Anywhere else, set `AI_GATEWAY_API_KEY`. Without a
+key, or when the model does not answer within three seconds, rides get a title put together from fixed words.
+
 Migrations are not applied by a deployment. Run `pnpm db:migrate` first.
+
+These have defaults and can point to your own instances: `AI_GATEWAY_URL`, `BROUTER_URL`, `OPEN_METEO_URL`, `OVERPASS_URL`,
+`PHOTON_URL`, `RIDE_WITH_GPS_URL`, `TERRAIN_URL`, `WIKIMEDIA_URL`. `BETTER_AUTH_URL` pins the address of the API; without it the API
+trusts the address it was asked at.
 
 ### Stops
 
 Cafés, drinking water, swimming spots and viewpoints are in odo's own database, so a ride with a stop does not
 wait for a public service. A database without any, as on a laptop, asks Overpass instead. To load them, or to
-bring them up to date, take the [planet file](https://planet.openstreetmap.org) (97 GB) and [osmium](https://osmcode.org/osmium-tool/):
+bring them up to date, take the [planet file](https://planet.openstreetmap.org) (97 GB)
+and [osmium](https://osmcode.org/osmium-tool/):
 
 ```sh
 osmium tags-filter planet-latest.osm.pbf -o stops.osm.pbf \
@@ -93,10 +103,6 @@ osmium export stops.osm.pbf -f geojsonseq | DATABASE_URL=... pnpm stops:load
 This replaces all stops with those in the file, and writes only what changed. The whole world is 1.6 million
 stops and 135 MB, of the 1 GB that Neon's free plan has. An extract from [Geofabrik](https://download.geofabrik.de)
 is quicker, but leaves odo without stops everywhere else.
-
-These have defaults and can point to your own instances: `BROUTER_URL`, `OPEN_METEO_URL`, `OVERPASS_URL`,
-`PHOTON_URL`, `RIDE_WITH_GPS_URL`, `TERRAIN_URL`, `WIKIMEDIA_URL`. `BETTER_AUTH_URL` pins the address of the API; without it the API
-trusts the address it was asked at.
 
 ## Where the data comes from
 

@@ -91,6 +91,17 @@ export const findSuggested = async (
   return { latest: row === undefined ? null : toStored(row), made: made?.value ?? 0 };
 };
 
+/** What the latest rides of somebody are called, so that the next one gets another name. */
+export const recentNames = async (database: Database, userId: string): Promise<string[]> => {
+  const rows = await database
+    .select({ name: route.name })
+    .from(route)
+    .where(eq(route.userId, userId))
+    .orderBy(desc(route.createdAt))
+    .limit(12);
+  return [...new Set(rows.map(({ name }) => name))];
+};
+
 export type NewRoute = {
   readonly userId: string;
   readonly profileId: string | null;

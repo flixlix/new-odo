@@ -13,7 +13,6 @@ import {
   generateLoop,
   generateRejoin,
   generateReturn,
-  nameRoute,
   nearestOnTrack,
   riderModel,
   unpavedShare,
@@ -28,11 +27,13 @@ import { findRider } from './riders.ts';
 import { checkAllowance, findSuggested, storeRoute, updateRoute } from './route-store.ts';
 import type { StoredRoute } from './route-store.ts';
 import { createStopFinder } from './stops/find.ts';
+import { titleFor } from './titles.ts';
 
 const CUSTOM = { color: '#088559', name: 'Custom ride' } as const;
 
 type Look = { readonly color: string; readonly name: string };
 type Order = {
+  readonly userId: string;
   readonly start: LatLon;
   readonly startTime: string;
   readonly wishes: RideWishes;
@@ -78,6 +79,8 @@ const isFresh = ({ route }: StoredRoute, now: number): boolean => {
   return !route.ridden && now - Date.parse(route.createdAt) < lasts;
 };
 
+const anySeed = (): number => Math.floor(Math.random() * 1_000_000);
+
 /** Repeatable, so the same profile and place lead to the same ride. */
 const seedOf = (text: string): number => {
   let seed = 7;
@@ -117,7 +120,7 @@ export const createPlanner = ({ database, services, now }: Dependencies): Planne
     ).catch((error: unknown) => explain(error));
     const facts = describeRoute(loop, model, wishes, loop.stop);
     const [longest] = facts.sections.toSorted((a, b) => b.to - b.from - (a.to - a.from));
-    const name = nameRoute({
+    const name = await titleFor({ database, services }, order.userId, {
       ascent: facts.ascent,
       distance: facts.distance,
       mainKind: longest?.kind ?? 'flat',
@@ -134,7 +137,7 @@ export const createPlanner = ({ database, services, now }: Dependencies): Planne
     generate: async (session, input, look) => {
       await checkAllowance(database, session.userId, now());
       const rider = await findRider(database, session);
-      const { facts, name } = await plan(rider, { ...input, seed: Math.floor(Math.random() * 1_000_000) });
+      const { facts, name } = await plan(rider, { ...input, seed: anySeed(), userId: session.userId });
       const { color, name: profileName } = look ?? CUSTOM;
       return storeRoute(
         database,
@@ -197,6 +200,7 @@ export const createPlanner = ({ database, services, now }: Dependencies): Planne
         seed: seedOf(key) + made,
         start,
         startTime,
+        userId: session.userId,
         wishes: profile.wishes,
       });
       return storeRoute(

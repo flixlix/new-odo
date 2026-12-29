@@ -42,7 +42,7 @@ export const RoundButton = ({
 export const Spinner = (): JSX.Element => (
   <output
     aria-label="Loading"
-    className="block size-5 animate-spin rounded-full border-[2.5px] border-current border-t-transparent"
+    className="block size-4.5 shrink-0 animate-spin rounded-full border-2 border-current/25 border-t-current"
   />
 );
 
@@ -67,7 +67,7 @@ export const Button = ({
       type="button"
       disabled={busy || disabled}
       aria-busy={busy}
-      className={`press flex h-13 w-full items-center justify-center gap-2 rounded-full px-6 text-[1.0625rem] font-bold disabled:opacity-60 ${look} ${className}`}
+      className={`press flex h-13 w-full items-center justify-center gap-2 rounded-full px-6 text-[1.0625rem] font-bold ${busy ? '' : 'disabled:opacity-60'} ${look} ${className}`}
       {...rest}
     >
       {busy ? <Spinner /> : null}

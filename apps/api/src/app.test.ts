@@ -38,7 +38,7 @@ const answers: Onboarding = {
 
 const now = (): number => NOW;
 
-type Works = { readonly map: boolean; readonly routing: boolean };
+type Works = { readonly map: boolean; readonly routing: boolean; readonly titles: boolean };
 
 const buildApp = async (
   works: Works,
@@ -62,6 +62,7 @@ const buildApp = async (
     secret: 'only-for-this-test-run-0123456789',
     services: createServices(
       {
+        aiGateway: base,
         brouter: base,
         openMeteo: base,
         overpass: base,
@@ -70,9 +71,16 @@ const buildApp = async (
         terrain: base,
         wikimedia: base,
       },
-      { clientId: 'odo', clientSecret: 'secret' },
+      {
+        rideWithGps: { clientId: 'odo', clientSecret: 'secret' },
+        titles: { model: 'test/model', token: async () => 'let-me-write' },
+      },
       async (url, init) => {
-        if ((!works.routing && url.includes('/brouter')) || (!works.map && url.includes('/interpreter'))) {
+        const refused =
+          (!works.routing && url.includes('/brouter')) ||
+          (!works.map && url.includes('/interpreter')) ||
+          (!works.titles && url.includes('/chat/completions'));
+        if (refused) {
           throw new TypeError('connection refused');
         }
         return fake.request(url, init);
@@ -114,7 +122,7 @@ const signUp = async (app: Hono, email: string): Promise<Send> => {
 const Profiles = z.array(RouteProfile);
 
 describe('the API', { timeout: 30_000 }, () => {
-  const works = { map: true, routing: true };
+  const works = { map: true, routing: true, titles: true };
   let app: Hono;
   let send: Send;
   let profiles: RouteProfile[];
@@ -170,6 +178,18 @@ describe('the API', { timeout: 30_000 }, () => {
     expect(again.id).toBe(first.id);
     expect(other.id).not.toBe(first.id);
     expect(other.track).not.toStrictEqual(first.track);
+  });
+
+  it('has a model write the title, and a fixed one when it does not answer', async () => {
+    const order = { profileId: null, start: START, startTime: RIDE, wishes: firstProfile().wishes };
+    const written = await send('POST', '/routes', Route, order);
+    works.titles = false;
+    const fixed = await send('POST', '/routes', Route, order);
+    works.titles = true;
+
+    expect(written.name).toBe('Quiet Heron Ramble');
+    expect(fixed.name).not.toBe(written.name);
+    expect(fixed.name).toMatch(/^\w+(?: \w+)+$/u);
   });
 
   it('knows the weather, wind, packing list and warnings for a ride', async () => {
@@ -366,7 +386,7 @@ const Arrived = z.object({ pinned: z.array(z.number()), uploads: z.array(z.strin
 
 describe('the way to a bike computer', { timeout: 30_000 }, () => {
   const CODE = { code: 'granted', redirectUri: 'http://localhost:5173/computer' };
-  const works = { map: true, routing: true };
+  const works = { map: true, routing: true, titles: true };
   const fake = createFakeUpstreams();
   const tasks: Promise<void>[] = [];
   let app: Hono;
