@@ -56,6 +56,8 @@ private struct LoadedRouteView: View {
     @State private var tab = Tab.details
     @Namespace private var tabs
     @State private var conditions: Loadable<Conditions> = .loading
+    /// `nil` inside when odo cannot tell.
+    @State private var light: Loadable<RideLight?> = .loading
     @State private var sheet: Sheet?
     @State private var shared: SharedItem?
     @State private var riding = false
@@ -68,7 +70,7 @@ private struct LoadedRouteView: View {
         let focus = RouteFocus(route: route)
         _focus = State(initialValue: focus)
         _ride = State(initialValue: RideThrough(route: route, focus: focus))
-        _topics = State(initialValue: Topic.all(of: route, wind: []))
+        _topics = State(initialValue: Topic.all(of: route, wind: [], light: nil))
         samples = route.track.elevations(step: max(50, route.distance / 600))
     }
 
@@ -77,6 +79,7 @@ private struct LoadedRouteView: View {
             RideCard(
                 route: route,
                 wind: wind,
+                light: light.value ?? nil,
                 topics: topics,
                 samples: samples,
                 ride: ride,
@@ -84,7 +87,8 @@ private struct LoadedRouteView: View {
                 mapHeight: tab == .preview ? nil : size.height < 620 ? 170 : size.height < 700 ? 216 : 252
             )
             switch tab {
-            case .details: DetailsView(route: route, topics: topics, conditions: conditions, onRetry: loadConditions)
+            case .details:
+                DetailsView(route: route, topics: topics, conditions: conditions, light: light, onRetry: loadConditions)
             case .preview: PreviewView(route: route, conditions: conditions.value, ride: ride, width: size.width)
             }
         }
@@ -95,12 +99,14 @@ private struct LoadedRouteView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { header }
         .task(id: route.startTime) { await loadConditions() }
+        .task(id: route.startTime) { await loadLight() }
         // Details and Preview ask different questions, so neither starts with the answers of the other.
         .onChange(of: tab) {
             ride.stop()
             focus.reset()
         }
-        .onChange(of: wind) { topics = Topic.all(of: route, wind: wind) }
+        .onChange(of: wind) { topics = Topic.all(of: route, wind: wind, light: light.value ?? nil) }
+        .onChange(of: light.value ?? nil) { topics = Topic.all(of: route, wind: wind, light: light.value ?? nil) }
         .onChange(of: riding) { ride.stop() }
         .onDisappear(perform: ride.stop)
         .sheet(item: $sheet) { sheet in
@@ -258,6 +264,17 @@ private struct LoadedRouteView: View {
             return
         } catch {
             conditions = .failed(error.localizedDescription)
+        }
+    }
+
+    /// Nobody waits for the shade alone, so without an answer its part is simply left out.
+    private func loadLight() async {
+        do {
+            light = .loaded(try await odo.client.light(route: route.id, startTime: route.startTime))
+        } catch is CancellationError {
+            return
+        } catch {
+            light = .loaded(nil)
         }
     }
 

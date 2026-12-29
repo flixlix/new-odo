@@ -32,7 +32,8 @@ export type Client = {
     init: RequestInit,
     schema: Schema,
   ) => Promise<z.output<Schema>>;
-  readonly bytes: (url: URL) => Promise<Uint8Array>;
+  /** A whole file, or the part of it from one byte up to another. */
+  readonly bytes: (url: URL, from?: number, to?: number) => Promise<Uint8Array<ArrayBuffer>>;
   readonly get: <Schema extends z.ZodType>(
     url: URL,
     schema: Schema,
@@ -116,9 +117,10 @@ export const createClient = ({ service, fetch, timeout, parallel }: ClientOption
       }
     }, turn);
   return {
-    bytes: async (url) =>
+    bytes: async (url, from, to) =>
       limit(async () => {
-        const response = await send(url, {}, '*/*');
+        const headers = from === undefined || to === undefined ? {} : { range: `bytes=${from}-${to - 1}` };
+        const response = await send(url, { headers }, '*/*');
         if (!response.ok) {
           throw new UpstreamError(service, response.status, await response.text());
         }

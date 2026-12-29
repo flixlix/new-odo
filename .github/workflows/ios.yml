@@ -48,10 +48,12 @@ jobs:
         working-directory: apps/api
         env:
           BROUTER_URL: http://localhost:8788
+          HOUSES_URL: http://localhost:8788/houses
           LOCAL_DATA: ${{ runner.temp }}/odo
           OPEN_METEO_URL: http://localhost:8788
           OVERPASS_URL: http://localhost:8788
           PHOTON_URL: http://localhost:8788
+          TREES_URL: http://localhost:8788/trees
           WIKIMEDIA_URL: http://localhost:8788
         run: |
           PORT=8788 ROUTE_DELAY=2000 nohup node src/testing/main.ts > "$RUNNER_TEMP/stand-ins.log" 2>&1 &
@@ -67,6 +69,11 @@ jobs:
           xcrun simctl boot "$device"
           xcrun simctl bootstatus "$device"
           xcrun simctl location "$device" set 47.8528,9.0116
+          # A phone that has just started may not draw anything for minutes, and then the first picture of the walk fails.
+          for _ in $(seq 20); do
+            perl -e 'alarm 30; exec @ARGV' xcrun simctl io "$device" screenshot "$RUNNER_TEMP/started.png" && break
+            sleep 5
+          done
           xcodebuild test -project Odo.xcodeproj -scheme Odo -only-testing:OdoUITests \
             -destination "id=$device" -resultBundlePath "$RUNNER_TEMP/walk.xcresult" CODE_SIGNING_ALLOWED=NO -quiet
       - name: Say what failed

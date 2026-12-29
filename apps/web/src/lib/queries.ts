@@ -1,4 +1,4 @@
-import { Conditions, Photo, Rider, Route, RouteProfile, RouteSummary } from '@odo/contract';
+import { Conditions, Photo, RideLight, Rider, Route, RouteProfile, RouteSummary } from '@odo/contract';
 import type {
   DrawnInput,
   GenerateInput,
@@ -79,6 +79,19 @@ export const conditionsQuery = (source: RouteSource, startTime: string) =>
       ),
     queryKey: ['conditions', source.kind, source.id, startTime],
     staleTime: 15 * 60_000,
+  });
+
+/** `null` where the heights of trees are not known. */
+export const lightQuery = (source: RouteSource, startTime: string) =>
+  queryOptions({
+    queryFn: async () =>
+      request(
+        'GET',
+        `${pathOf(source)}/light?${new URLSearchParams({ startTime }).toString()}`,
+        RideLight.nullable(),
+      ),
+    queryKey: ['light', source.kind, source.id, startTime],
+    staleTime: 60 * 60_000,
   });
 
 export const photosQuery = (source: RouteSource) =>

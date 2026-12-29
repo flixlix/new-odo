@@ -4,6 +4,7 @@ import { encode } from 'fast-png';
 import { Hono } from 'hono';
 import { z } from 'zod';
 
+import { createFakeLand } from './fake-land.ts';
 import { fakeTiles } from './fake-tiles.ts';
 import { fakeValhalla } from './fake-valhalla.ts';
 
@@ -270,4 +271,5 @@ export const createFakeUpstreams = (): Hono =>
         ? context.json({ choices: [{ message: { content: '"Quiet Heron Ramble"\n', role: 'assistant' } }] })
         : context.json({ error: { message: 'Unauthorized' } }, 401),
     )
+    .route('/', createFakeLand())
     .route('/', createFakeRideWithGps());

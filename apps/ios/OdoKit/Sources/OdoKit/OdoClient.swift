@@ -129,6 +129,11 @@ public struct OdoClient: Sendable {
         try await get("routes/\(id)/conditions", query: ["startTime": Wire.string(from: startTime)])
     }
 
+    /// Sun and shade along the ride, or `nil` where the heights of trees are not known.
+    public func light(route id: String, startTime: Date) async throws -> RideLight? {
+        try await get("routes/\(id)/light", query: ["startTime": Wire.string(from: startTime)])
+    }
+
     public func photos(route id: String) async throws -> [Photo] { try await get("routes/\(id)/photos") }
 
     public func gpx(route id: String) async throws -> Data { try await data("GET", "routes/\(id)/gpx") }

@@ -22,7 +22,8 @@ const closestTo = (effects: readonly WindEffect[], at: number): WindEffect | und
 
 /**
  * What the weather is like where the rider will be, on the same axis as the heights below. The arrows point
- * where the wind blows on the map, and their colour says whether it helps.
+ * where the wind blows on the map, and their colour says whether it helps. The heights leave room for their numbers on
+ * the right, and so does this.
  */
 export const DayStrip = ({
   weather: { conditions, moving, stations },
@@ -42,7 +43,7 @@ export const DayStrip = ({
     return null;
   }
   return (
-    <ul className="numbers relative h-11 text-[0.8125rem]" aria-label="Weather along the ride">
+    <ul className="numbers relative mr-9 h-11 text-[0.8125rem]" aria-label="Weather along the ride">
       {columns.map(({ at, share, time, weather }) => {
         const wind = closestTo(effects, at);
         return weather === undefined ? null : (

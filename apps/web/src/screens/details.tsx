@@ -1,4 +1,4 @@
-import type { Conditions, Route } from '@odo/contract';
+import type { Conditions, RideLight, Route } from '@odo/contract';
 import type { Surroundings } from '@odo/engine';
 import { describeCalm, describeScenery } from '@odo/engine';
 import { useEffect, useEffectEvent, useMemo } from 'react';
@@ -18,6 +18,8 @@ import { WindHours } from '#web/details/wind.tsx';
 type DetailsProps = {
   readonly route: Route;
   readonly conditions: Conditions | undefined;
+  /** `undefined` while odo looks, `null` where it cannot tell. */
+  readonly light: RideLight | null | undefined;
   readonly problem: Error | null;
   readonly onRetry: () => void;
   readonly focus: Focus;
@@ -31,6 +33,7 @@ type DetailsProps = {
 export const Details = ({
   route,
   conditions,
+  light,
   problem,
   onRetry,
   focus,
@@ -44,8 +47,8 @@ export const Details = ({
   }, []);
   const forecast = conditions?.forecast ?? null;
   const topics = useMemo(
-    () => topicsOf(route, forecast?.windEffect ?? [], around),
-    [route, forecast, around],
+    () => topicsOf(route, forecast?.windEffect ?? [], around, light),
+    [route, forecast, around, light],
   );
   const chosen: Focus = {
     ...focus,
@@ -94,6 +97,14 @@ export const Details = ({
         <Composition lens="wind" text={forecast.windText} entries={topics.wind.entries} focus={chosen}>
           <WindHours hours={forecast.wind} />
         </Composition>
+      )}
+      {light === null ? null : (
+        <Composition
+          lens="shade"
+          text={light?.text ?? 'Looking for trees, houses and hills along the way.'}
+          entries={topics.shade.entries}
+          focus={chosen}
+        />
       )}
       {conditions === undefined ? (
         <div className="card mt-3 grid min-h-32 place-items-center p-5 text-primary">

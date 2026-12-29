@@ -159,7 +159,7 @@ const weatherWarnings = (stations: readonly WeatherStation[], moving: Moving, sh
     warnings.push({
       from: null,
       kind: 'sun',
-      text: `Around ${Math.round(exposed * 10) * 10}% of your ride will be in the sun. Wear sunscreen to protect yourself.`,
+      text: 'The sky will be clear for most of your ride. Wear sunscreen to protect yourself.',
       title: 'Very sunny ride',
       to: null,
     });

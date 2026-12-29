@@ -1,4 +1,4 @@
-import type { Route, WindEffect } from '@odo/contract';
+import type { RideLight, Route, WindEffect } from '@odo/contract';
 import { pointAt, sampleElevation, sliceTrack, toLatLon } from '@odo/engine';
 import { colors } from '@odo/map-style';
 import { Maximize2, Pause, Play } from 'lucide-react';
@@ -14,19 +14,14 @@ import { topicsOf } from './lens.ts';
 import type { Area } from './profile-chart.tsx';
 import { Readout } from './readout.tsx';
 import { RideGraph } from './ride-graph.tsx';
+import { NOTABLE } from './tops.ts';
 import type { Focus } from './use-focus.ts';
 import { usePicked } from './use-picked.ts';
 
-/** Metres of ascent from which a climb gets its number on the map without being asked for. */
-const NOTABLE = 40;
 /** Pixels between the route and the middle of a climb's number, which must not hide how steep it is. */
 const BESIDE = 20;
 /** Room for the map credits below a phone's little map. */
 const PHONE_PADDING = { bottom: 44, left: 36, right: 36, top: 30 };
-const QUIET = '#E6EBE5';
-const GROUND = '#DDEFE6';
-/** The green of the current section, light enough to read the line above it. */
-const HERE = `${colors.primary}47`;
 
 const useMarkers = (route: Route, focus: Focus, preview: boolean): MapMarker[] => {
   const { lens, climb: chosen } = focus;
@@ -68,7 +63,7 @@ const PlayButton = ({
   <button
     type="button"
     aria-label={playing ? 'Pause' : 'Ride through'}
-    className="press mb-4.5 grid size-11 shrink-0 place-items-center rounded-full bg-primary text-white hover:bg-deep"
+    className="press relative grid size-9 shrink-0 before:absolute before:-inset-1 place-items-center rounded-full bg-primary text-white hover:bg-deep"
     onClick={onToggle}
   >
     {playing ? (
@@ -82,6 +77,7 @@ const PlayButton = ({
 type RideCardProps = {
   readonly route: Route;
   readonly wind: readonly WindEffect[];
+  readonly light: RideLight | null;
   readonly startTime: string;
   readonly focus: Focus;
   readonly preview: boolean;
@@ -101,6 +97,7 @@ type RideCardProps = {
 export const RideCard = ({
   route,
   wind,
+  light,
   startTime,
   focus,
   preview,
@@ -116,7 +113,7 @@ export const RideCard = ({
   const { track, distance } = route;
   const { cursor, stretch, point, reset } = focus;
   const samples = useMemo(() => sampleElevation(track, Math.max(50, distance / 600)), [track, distance]);
-  const topics = useMemo(() => topicsOf(route, wind), [route, wind]);
+  const topics = useMemo(() => topicsOf(route, wind, undefined, light), [route, wind, light]);
   const paints = usePicked(route, topics, focus);
   const markers = useMarkers(route, focus, preview);
   const section = preview ? route.sections[focus.section] : undefined;
@@ -125,7 +122,7 @@ export const RideCard = ({
     [track, paints, section],
   );
   const areas = useMemo<readonly Area[]>(
-    () => (section === undefined ? paints : [{ color: HERE, from: section.from, to: section.to }]),
+    () => (section === undefined ? paints : [{ color: colors.primary, from: section.from, to: section.to }]),
     [paints, section],
   );
   const part = section ?? stretch;
@@ -171,26 +168,26 @@ export const RideCard = ({
           </button>
         )}
       </div>
-      <div className={desk ? 'shrink-0 px-6 pt-4 pb-3' : 'shrink-0 px-3.5 pt-2.5 pb-2'}>
-        <div className={`flex items-center gap-5 ${desk ? 'mb-2' : ''}`}>
+      <div className={`shrink-0 space-y-2 ${desk ? 'px-6 pt-3.5 pb-3' : 'px-3.5 pt-2.5 pb-2.5'}`}>
+        <div className={`flex items-center ${desk ? 'gap-5' : 'gap-3'}`}>
+          {preview || desk ? <PlayButton playing={playing} onToggle={playing ? onStop : onPlay} /> : null}
           {switcher}
           {readout}
         </div>
-        <div className={`flex items-center gap-3.5 ${desk ? 'mt-1' : 'mt-2'}`}>
-          {preview || desk ? <PlayButton playing={playing} onToggle={playing ? onStop : onPlay} /> : null}
-          <RideGraph
-            samples={samples}
-            shown={preview ? whole : (stretch ?? whole)}
-            ground={focus.lens === 'climbs' && !preview ? GROUND : QUIET}
-            areas={areas}
-            ticks={desk ? 8 : 4}
-            cursor={cursor}
-            playing={playing}
-            onCursor={point}
-            onTouch={onStop}
-            className={desk ? 'h-33 [@media(min-width:1800px)]:h-60' : 'h-15.5'}
-          />
-        </div>
+        <RideGraph
+          samples={samples}
+          shown={preview ? whole : (stretch ?? whole)}
+          lens={preview ? null : focus.lens}
+          areas={areas}
+          climbs={route.climbs}
+          wind={wind}
+          wide={desk}
+          cursor={cursor}
+          playing={playing}
+          onCursor={point}
+          onTouch={onStop}
+          className={desk ? 'h-28 [@media(min-width:1800px)]:h-52' : 'h-16'}
+        />
       </div>
     </section>
   );
