@@ -1,10 +1,17 @@
 import { Conditions, Photo, Rider, Route, RouteProfile, RouteSummary } from '@odo/contract';
-import type { GenerateInput, LatLon, RouteProfileInput, RouteUpdate } from '@odo/contract';
-import { QueryClient, queryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
+import type { GenerateInput, LatLon, RouteProfileInput, RouteUpdate, SearchStep } from '@odo/contract';
+import {
+  QueryClient,
+  queryOptions,
+  skipToken,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import type { UseMutationResult } from '@tanstack/react-query';
 import { z } from 'zod';
 
-import { ApiFailureError, request } from './api.ts';
+import { ApiFailureError, request, searchRide } from './api.ts';
 import { toOffsetTime } from './format.ts';
 import { rememberVisit } from './known.ts';
 import { searchPlaces } from './places.ts';
@@ -73,15 +80,45 @@ export const photosQuery = (source: RouteSource) =>
     queryKey: ['photos', source.kind, source.id],
   });
 
+/** What odo did so far to find a ride. `subject` tells one search from another. */
+const searchQuery = (subject: string) =>
+  queryOptions<SearchStep[]>({
+    queryFn: skipToken,
+    queryKey: ['search', subject],
+    staleTime: Number.POSITIVE_INFINITY,
+  });
+
+/** Finds a ride while `useSearch` shows the way there. */
+const searchFor = async (
+  subject: string,
+  path: string,
+  input: unknown,
+  signal?: AbortSignal,
+): Promise<Route> => {
+  const { queryKey } = searchQuery(subject);
+  queryClient.setQueryData<SearchStep[]>(queryKey, []);
+  return searchRide(
+    path,
+    input,
+    (step) => {
+      queryClient.setQueryData<SearchStep[]>(queryKey, (steps = []) => [...steps, step]);
+    },
+    signal,
+  );
+};
+
+const suggestionFor = async (profileId: string, start: LatLon | null, refresh: boolean): Promise<Route> =>
+  searchFor(profileId, `/profiles/${profileId}/suggestion`, {
+    refresh,
+    start,
+    startTime: toOffsetTime(new Date()),
+  });
+
 export const suggestionQuery = (profileId: string, start: LatLon | null) =>
   queryOptions({
     enabled: start !== null,
     queryFn: async () => {
-      const route = await request('POST', `/profiles/${profileId}/suggestion`, Route, {
-        refresh: false,
-        start,
-        startTime: toOffsetTime(new Date()),
-      });
+      const route = await suggestionFor(profileId, start, false);
       queryClient.setQueryData(routeQuery({ id: route.id, kind: 'own' }).queryKey, route);
       return route;
     },
@@ -98,6 +135,12 @@ export const placesQuery = (text: string, near: LatLon | null) =>
 
 /* oxlint-enable typescript/explicit-function-return-type, typescript/explicit-module-boundary-types */
 
+const NOTHING_YET: readonly SearchStep[] = [];
+
+/** The steps of the latest search for a profile, or for a custom ride. */
+export const useSearch = (subject: string): readonly SearchStep[] =>
+  useQuery(searchQuery(subject)).data ?? NOTHING_YET;
+
 export const rememberRoute = (client: QueryClient, route: Route): void => {
   client.setQueryData(routeQuery({ id: route.id, kind: 'own' }).queryKey, route);
 };
@@ -108,12 +151,8 @@ export const useRefreshSuggestion = (
 ): UseMutationResult<Route, Error, void> => {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: async () =>
-      request('POST', `/profiles/${profileId}/suggestion`, Route, {
-        refresh: true,
-        start,
-        startTime: toOffsetTime(new Date()),
-      }),
+    mutationFn: async () => suggestionFor(profileId, start, true),
+    mutationKey: ['refresh', profileId],
     onSuccess: (route) => {
       rememberRoute(client, route);
       client.setQueryData(suggestionQuery(profileId, start).queryKey, route);
@@ -148,10 +187,15 @@ export const useUpdateRoute = (id: string): UseMutationResult<Route, Error, Rout
   });
 };
 
-export const useGenerate = (): UseMutationResult<Route, Error, GenerateInput> => {
+/** The subject of a search that belongs to no profile. */
+export const CUSTOM = 'custom';
+
+type Generate = { readonly input: GenerateInput; readonly signal: AbortSignal };
+
+export const useGenerate = (): UseMutationResult<Route, Error, Generate> => {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: async (input) => request('POST', '/routes', Route, input),
+    mutationFn: async ({ input, signal }) => searchFor(CUSTOM, '/routes', input, signal),
     onSuccess: (route) => {
       rememberRoute(client, route);
     },

@@ -99,13 +99,18 @@ public struct OdoClient: Sendable {
 
     // MARK: Routes
 
-    public func suggestion(profile: String, start: LatLon, refresh: Bool) async throws -> Route {
+    /// Tells every step of a search as it happens.
+    public typealias Watcher = @Sendable (SearchStep) async -> Void
+
+    public func suggestion(
+        profile: String, start: LatLon, refresh: Bool, onStep: Watcher
+    ) async throws -> Route {
         let body = Suggest(refresh: refresh, start: start, startTime: .now)
-        return try await send("POST", "profiles/\(profile)/suggestion", body: body)
+        return try await search("profiles/\(profile)/suggestion", body: body, onStep: onStep)
     }
 
-    public func generate(_ input: GenerateInput) async throws -> Route {
-        try await send("POST", "routes", body: input)
+    public func generate(_ input: GenerateInput, onStep: Watcher) async throws -> Route {
+        try await search("routes", body: input, onStep: onStep)
     }
 
     public func savedRoutes() async throws -> [RouteSummary] { try await get("routes") }
@@ -174,10 +179,40 @@ public struct OdoClient: Sendable {
     }
 
     private func data(_ method: String, _ path: String, body: some Encodable & Sendable) async throws -> Data {
+        try await perform(request(method, path, body: body))
+    }
+
+    /// One line of JSON for every step, and the ride in the last one.
+    private func search(_ path: String, body: some Encodable & Sendable, onStep: Watcher) async throws -> Route {
+        var request = try request("POST", path, body: body)
+        request.setValue(Self.news, forHTTPHeaderField: "Accept")
+        do {
+            let (bytes, response) = try await session.bytes(for: request)
+            guard response.mimeType == Self.news else {
+                var data = Data()
+                for try await byte in bytes { data.append(byte) }
+                return try Wire.decoder.decode(Route.self, from: Self.checked(data, response))
+            }
+            for try await line in bytes.lines {
+                switch try Wire.decoder.decode(SearchNews.self, from: Data(line.utf8)) {
+                case .step(let step): await onStep(step)
+                case .done(let route): return route
+                case .failed(let error): throw error
+                }
+            }
+        } catch let error as URLError {
+            throw Self.explained(error)
+        }
+        throw OdoError(code: .internal, message: "Something went wrong on our side.")
+    }
+
+    private static let news = "application/x-ndjson"
+
+    private func request(_ method: String, _ path: String, body: some Encodable) throws -> URLRequest {
         var request = request(method, path)
         request.httpBody = try Wire.encoder.encode(body)
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        return try await perform(request)
+        return request
     }
 
     func request(_ method: String, _ path: String, query: [String: String] = [:]) -> URLRequest {
@@ -212,13 +247,21 @@ public struct OdoClient: Sendable {
         let response: URLResponse
         do {
             (data, response) = try await session.data(for: request)
-        } catch let error as URLError where error.code == .cancelled {
-            throw CancellationError()
-        } catch is URLError {
-            throw OdoError(code: .offline, message: "odo is not reachable. Check your connection.")
+        } catch let error as URLError {
+            throw Self.explained(error)
         }
+        return try Self.checked(data, response)
+    }
+
+    private static func explained(_ error: URLError) -> any Error {
+        error.code == .cancelled
+            ? CancellationError()
+            : OdoError(code: .offline, message: "odo is not reachable. Check your connection.")
+    }
+
+    private static func checked(_ data: Data, _ response: URLResponse) throws -> Data {
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-        guard (200..<300).contains(status) else { throw Self.error(from: data, status: status) }
+        guard (200..<300).contains(status) else { throw error(from: data, status: status) }
         return data
     }
 

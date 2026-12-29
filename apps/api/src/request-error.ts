@@ -1,3 +1,5 @@
+import process from 'node:process';
+
 import type { ApiErrorCode } from '@odo/contract';
 
 const STATUS = {
@@ -24,3 +26,17 @@ export class RequestError extends Error {
     return STATUS[this.code];
   }
 }
+
+/** What to tell the rider about any error. The log gets to know what was behind it. */
+export const failureOf = (error: unknown, where: string): RequestError => {
+  if (error instanceof RequestError) {
+    if (error.cause instanceof Error) {
+      process.stderr.write(`${where}: ${error.cause.message}\n`);
+    }
+    return error;
+  }
+  process.stderr.write(
+    `${where}: ${error instanceof Error ? (error.stack ?? error.message) : String(error)}\n`,
+  );
+  return new RequestError('internal', 'Something went wrong on our side.');
+};

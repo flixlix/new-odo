@@ -1,5 +1,5 @@
-import { ApiError } from '@odo/contract';
-import type { ApiErrorCode } from '@odo/contract';
+import { ApiError, Route, SEARCH_NEWS, SearchNews } from '@odo/contract';
+import type { ApiErrorCode, SearchStep } from '@odo/contract';
 import { z } from 'zod';
 
 export class ApiFailureError extends Error {
@@ -14,29 +14,40 @@ export class ApiFailureError extends Error {
 
 type Method = 'DELETE' | 'GET' | 'PATCH' | 'POST' | 'PUT';
 
-const send = async (method: Method, path: string, body?: unknown): Promise<unknown> => {
-  let response: Response;
+const offline = (): ApiFailureError =>
+  new ApiFailureError('offline', 'odo is not reachable. Check your connection.');
+const trouble = (): ApiFailureError =>
+  new ApiFailureError('internal', 'odo is having trouble right now. Try again in a moment.');
+
+const ask = async (path: string, init: RequestInit): Promise<Response> => {
   try {
-    response = await fetch(`/api${path}`, {
-      credentials: 'same-origin',
-      method,
-      ...(body === undefined
-        ? {}
-        : { body: JSON.stringify(body), headers: { 'content-type': 'application/json' } }),
-    });
+    return await fetch(`/api${path}`, { credentials: 'same-origin', ...init });
   } catch {
-    throw new ApiFailureError('offline', 'odo is not reachable. Check your connection.');
+    throw offline();
   }
+};
+
+const answerOf = async (response: Response): Promise<unknown> => {
   // A server that is down answers with a page or plain text, which is no news a rider can use.
   const answer: unknown = response.status === 204 ? null : await response.json().catch(() => null);
   if (!response.ok) {
     const failure = ApiError.safeParse(answer);
     throw failure.success
       ? new ApiFailureError(failure.data.error.code, failure.data.error.message)
-      : new ApiFailureError('internal', 'odo is having trouble right now. Try again in a moment.');
+      : trouble();
   }
   return answer;
 };
+
+const send = async (method: Method, path: string, body?: unknown): Promise<unknown> =>
+  answerOf(
+    await ask(path, {
+      method,
+      ...(body === undefined
+        ? {}
+        : { body: JSON.stringify(body), headers: { 'content-type': 'application/json' } }),
+    }),
+  );
 
 /** Calls the API and checks the answer against the contract. */
 export const request = async <Schema extends z.ZodType>(
@@ -45,6 +56,55 @@ export const request = async <Schema extends z.ZodType>(
   schema: Schema,
   body?: unknown,
 ): Promise<z.output<Schema>> => schema.parse(await send(method, path, body));
+
+/** The lines of an answer, each as soon as it is complete. */
+const linesOf = async function* linesOf(body: ReadableStream<Uint8Array>): AsyncGenerator<string> {
+  const reader = body.getReader();
+  const decoder = new TextDecoder();
+  let rest = '';
+  for (;;) {
+    // Every piece follows the one before.
+    // oxlint-disable-next-line no-await-in-loop
+    const { done, value } = await reader.read().catch(() => {
+      throw offline();
+    });
+    if (done) {
+      return;
+    }
+    const lines = `${rest}${decoder.decode(value, { stream: true })}`.split('\n');
+    rest = lines.pop() ?? '';
+    yield* lines;
+  }
+};
+
+/** Asks for a ride, and tells what odo does until it has one. */
+export const searchRide = async (
+  path: string,
+  input: unknown,
+  onStep: (step: SearchStep) => void,
+  signal: AbortSignal | null = null,
+): Promise<Route> => {
+  const response = await ask(path, {
+    body: JSON.stringify(input),
+    headers: { accept: SEARCH_NEWS, 'content-type': 'application/json' },
+    method: 'POST',
+    signal,
+  });
+  if (response.body === null || response.headers.get('content-type') !== SEARCH_NEWS) {
+    return Route.parse(await answerOf(response));
+  }
+  for await (const line of linesOf(response.body)) {
+    const news = SearchNews.parse(JSON.parse(line));
+    if (news.step === 'done') {
+      return news.route;
+    }
+    if (news.step === 'failed') {
+      throw new ApiFailureError(news.error.code, news.error.message);
+    }
+    onStep(news);
+  }
+  throw trouble();
+};
 
 const AuthProblem = z.object({ code: z.string().optional(), message: z.string().optional() });
 

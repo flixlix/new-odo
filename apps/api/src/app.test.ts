@@ -8,6 +8,8 @@ import {
   Route,
   RouteProfile,
   RouteSummary,
+  SEARCH_NEWS,
+  SearchNews,
 } from '@odo/contract';
 import type { Onboarding } from '@odo/contract';
 import { connectLocal } from '@odo/db/local';
@@ -109,14 +111,30 @@ const sender =
     return schema.parse(text === '' ? null : JSON.parse(text));
   };
 
-const signUp = async (app: Hono, email: string): Promise<Send> => {
+const tokenFor = async (app: Hono, email: string): Promise<string> => {
   const response = await app.request(`${HOST}/api/auth/sign-up/email`, {
     body: JSON.stringify({ email, name: 'Test rider', password: 'a-long-test-password' }),
     headers: { 'content-type': 'application/json' },
     method: 'POST',
   });
   const { token } = z.object({ token: z.string() }).parse(await response.json());
-  return sender(app, token);
+  return token;
+};
+
+const signUp = async (app: Hono, email: string): Promise<Send> => sender(app, await tokenFor(app, email));
+
+/** Follows a search to its end, and returns every line of the answer. */
+const watchSearch = async (app: Hono, token: string, path: string, body: object): Promise<SearchNews[]> => {
+  const response = await app.request(`${HOST}/api${path}`, {
+    body: JSON.stringify(body),
+    headers: { accept: SEARCH_NEWS, authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+    method: 'POST',
+  });
+  const text = await response.text();
+  return text
+    .trim()
+    .split('\n')
+    .map((line) => SearchNews.parse(JSON.parse(line)));
 };
 
 const Profiles = z.array(RouteProfile);
@@ -125,6 +143,7 @@ describe('the API', { timeout: 30_000 }, () => {
   const works = { map: true, routing: true, titles: true };
   let app: Hono;
   let send: Send;
+  let token: string;
   let profiles: RouteProfile[];
 
   const firstProfile = (): RouteProfile => {
@@ -143,7 +162,8 @@ describe('the API', { timeout: 30_000 }, () => {
 
   beforeAll(async () => {
     app = await buildApp(works);
-    send = await signUp(app, 'rider@example.com');
+    token = await tokenFor(app, 'rider@example.com');
+    send = sender(app, token);
     await send('POST', '/rider/onboarding', Rider, answers);
     profiles = await send('GET', '/profiles', Profiles);
   });
@@ -178,6 +198,23 @@ describe('the API', { timeout: 30_000 }, () => {
     expect(again.id).toBe(first.id);
     expect(other.id).not.toBe(first.id);
     expect(other.track).not.toStrictEqual(first.track);
+  });
+
+  it('tells every step of a search to whoever wants to watch', async () => {
+    const path = `/profiles/${firstProfile().id}/suggestion`;
+    const order = { start: START, startTime: RIDE };
+    const news = await watchSearch(app, token, path, { ...order, refresh: true });
+    const steps = news.map(({ step }) => step);
+    const known = await watchSearch(app, token, path, { ...order, refresh: false });
+    works.routing = false;
+    const failure = await watchSearch(app, token, path, { ...order, refresh: true });
+    works.routing = true;
+
+    expect(steps[0]).toBe('try');
+    expect(steps).toContain('loop');
+    expect(steps.slice(-2)).toStrictEqual(['found', 'done']);
+    expect(known.map(({ step }) => step)).toStrictEqual(['done']);
+    expect(failure.at(-1)).toMatchObject({ error: { code: 'upstream' }, step: 'failed' });
   });
 
   it('has a model write the title, and a fixed one when it does not answer', async () => {

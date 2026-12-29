@@ -1,12 +1,10 @@
-import process from 'node:process';
-
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { secureHeaders } from 'hono/secure-headers';
 
 import { errorBody, requireSession } from './context.ts';
 import type { Dependencies, SignedIn } from './context.ts';
-import { RequestError } from './request-error.ts';
+import { RequestError, failureOf } from './request-error.ts';
 import { communityRoutes, photoRoutes } from './routes/community.ts';
 import { computerRoutes } from './routes/computers.ts';
 import { riderRoutes } from './routes/riders.ts';
@@ -43,14 +41,8 @@ export const createApp = (dependencies: Dependencies): Hono => {
       // Hono's own signature.
       // oxlint-disable-next-line promise/prefer-await-to-callbacks
       .onError((error, context) => {
-        if (error instanceof RequestError) {
-          if (error.cause instanceof Error) {
-            process.stderr.write(`${context.req.method} ${context.req.path}: ${error.cause.message}\n`);
-          }
-          return context.json(errorBody(error.code, error.message), error.status);
-        }
-        process.stderr.write(`${context.req.method} ${context.req.path}: ${error.stack ?? String(error)}\n`);
-        return context.json(errorBody('internal', 'Something went wrong on our side.'), 500);
+        const { code, message, status } = failureOf(error, `${context.req.method} ${context.req.path}`);
+        return context.json(errorBody(code, message), status);
       })
   );
 };

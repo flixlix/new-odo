@@ -12,6 +12,9 @@ import type { JSX } from 'react';
 import { enlarged } from '#web/lib/enlarged.ts';
 import { abrupt, calm } from '#web/lib/motion.ts';
 
+import { useSketch } from './sketch.ts';
+import type { Sketch } from './sketch.ts';
+
 setWorkerUrl(workerUrl);
 
 export type MapLine = {
@@ -42,6 +45,8 @@ type RouteMapProps = {
   readonly label: string;
   readonly lines: readonly MapLine[];
   readonly markers: readonly MapMarker[];
+  /** A loop that is only being tried. The map draws it as if with a pen. */
+  readonly sketch?: Sketch | null;
   /** The part of the world to show. The camera moves there whenever this changes. */
   readonly frame: readonly TrackPoint[] | null;
   readonly center: LatLon;
@@ -394,6 +399,7 @@ export const RouteMap = ({
   label,
   lines,
   markers,
+  sketch = null,
   frame,
   center,
   padding = NO_PADDING,
@@ -412,6 +418,7 @@ export const RouteMap = ({
   const { top, bottom, left, right } = padding;
   useCursor(map, cursor, chase ? (track ?? null) : null);
   usePointing(map, track, onPoint);
+  useSketch(map, sketch);
 
   useEffect(() => {
     map?.setPaintProperty('odo-fade', 'background-opacity', faded ? FADE : 0);

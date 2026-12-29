@@ -1,4 +1,4 @@
-import type { LatLon, Place, RideWishes, Stop, TrackPoint } from '@odo/contract';
+import type { LatLon, Place, RideWishes, SearchStep, Stop, TrackPoint, TryReason } from '@odo/contract';
 
 import { bearingBetween, bearingDifference, pointAt, toLatLon, trackLength } from './geo.ts';
 import type { Line, RawRoute, WayTags } from './raw-route.ts';
@@ -27,6 +27,14 @@ export type StopFinder = (
   around: LatLon,
   radius: number,
 ) => Promise<readonly Place[]>;
+
+/** Hears about every step of a search while it goes on. */
+export type SearchWatcher = (step: SearchStep) => void;
+
+/** For a search that nobody watches. */
+export const unwatched: SearchWatcher = () => {
+  // Nobody wants to know.
+};
 
 export type Loop = Line & { readonly stop: Place | null; readonly score: number };
 
@@ -75,6 +83,43 @@ const PATIENCE = 9000;
 const WAY_OFF = 0.2;
 
 const patienceFor = (best: Found): number => (Math.abs(best.fit - 1) > WAY_OFF ? PATIENCE * 2 : PATIENCE);
+
+/** Enough points for a line on a map that shows the whole ride. */
+const SKETCH = 300;
+
+const sketchOf = ({ track }: Line): TrackPoint[] => {
+  const stride = Math.max(1, Math.ceil(track.length / SKETCH));
+  return track
+    .filter((_, index) => index % stride === 0 || index === track.length - 1)
+    .map(([lon, lat, height, at]) => [
+      Math.round(lon * 1e5) / 1e5,
+      Math.round(lat * 1e5) / 1e5,
+      Math.round(height),
+      Math.round(at),
+    ]);
+};
+
+const reasonFor = (candidate: Candidate, best: Found | undefined, tried: number): TryReason => {
+  if (tried === 1) {
+    return 'first';
+  }
+  if (best === undefined || !isSameShape(candidate, best.candidate)) {
+    return 'other';
+  }
+  return candidate.distance > best.candidate.distance ? 'longer' : 'shorter';
+};
+
+/** What to say about a candidate before it is routed. */
+const announce = (candidate: Candidate, best: Found | undefined, tried: number): SearchStep => {
+  const reason = reasonFor(candidate, best, tried);
+  const resized = reason === 'longer' || reason === 'shorter';
+  return {
+    last: best !== undefined && resized ? trackLength(best.loop.track) : null,
+    reason,
+    step: 'try',
+    stop: candidate.stop?.label ?? null,
+  };
+};
 
 type Surroundings = {
   /** Coasts and mountains: closer to the start there may be roads after all. */
@@ -128,6 +173,7 @@ export const generateLoop = async (
   engine: RouteEngine,
   findStops: StopFinder,
   findTerrain: TerrainFinder = async () => null,
+  watch: SearchWatcher = unwatched,
 ): Promise<Loop> => {
   const { wishes, start } = request;
   const { closer, places, heightAt, least, target } = await survey(request, findStops, findTerrain);
@@ -185,9 +231,11 @@ export const generateLoop = async (
     if (candidate === undefined || Date.now() - began > PATIENCE * 2) {
       break;
     }
+    watch(announce(candidate, best, tried));
     // oxlint-disable-next-line no-await-in-loop
     const result = await attempt(candidate);
     if (result !== null) {
+      watch({ distance: trackLength(result.loop.track), step: 'loop', track: sketchOf(result.loop) });
       found.push(result);
       size = sizeAfter(result);
     }

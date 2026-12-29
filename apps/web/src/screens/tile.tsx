@@ -9,7 +9,7 @@ import { Button } from '#web/components/controls.tsx';
 import { Hills } from '#web/components/hills.tsx';
 import { Searching } from '#web/components/searching.tsx';
 import { DIFFICULTY_LABEL, formatDistance, formatDuration, formatMetres } from '#web/lib/format.ts';
-import { useRefreshSuggestion } from '#web/lib/queries.ts';
+import { useRefreshSuggestion, useSearch } from '#web/lib/queries.ts';
 
 export const Frame = ({
   profile,
@@ -34,6 +34,10 @@ export const Frame = ({
   </div>
 );
 
+const Search = ({ profile }: { readonly profile: RouteProfile }): JSX.Element => (
+  <Searching wishes={profile.wishes} color={profile.color} steps={useSearch(profile.id)} />
+);
+
 const Ride = ({
   route,
   profile,
@@ -48,7 +52,7 @@ const Ride = ({
 }): JSX.Element => {
   const refresh = useRefreshSuggestion(profile.id, start);
   if (refresh.isPending) {
-    return <Searching wishes={profile.wishes} color={profile.color} />;
+    return <Search profile={profile} />;
   }
   return (
     <div className={`contents ${found || refresh.isSuccess ? 'arrive' : ''}`}>
@@ -136,6 +140,6 @@ export const TileBody = ({
   return start === null ? (
     <p className="px-5 pt-2 text-lg leading-snug">Choose where you start, and odo finds a ride for you.</p>
   ) : (
-    <Searching wishes={profile.wishes} color={profile.color} />
+    <Search profile={profile} />
   );
 };

@@ -17,7 +17,7 @@ import {
   riderModel,
   unpavedShare,
 } from '@odo/engine';
-import type { RouteEngine, RouteFacts, StopFinder } from '@odo/engine';
+import type { RouteEngine, RouteFacts, SearchWatcher, StopFinder } from '@odo/engine';
 
 import type { Session } from './auth.ts';
 import type { Dependencies } from './context.ts';
@@ -38,6 +38,7 @@ type Order = {
   readonly startTime: string;
   readonly wishes: RideWishes;
   readonly seed: number;
+  readonly watch: SearchWatcher;
 };
 
 /** The hour on the rider's clock, which the client sends as part of the offset time. */
@@ -91,8 +92,18 @@ const seedOf = (text: string): number => {
 };
 
 export type Planner = {
-  readonly generate: (session: Session, input: GenerateInput, look: Look | null) => Promise<StoredRoute>;
-  readonly suggest: (session: Session, profile: RouteProfile, input: SuggestInput) => Promise<StoredRoute>;
+  readonly generate: (
+    session: Session,
+    input: GenerateInput,
+    look: Look | null,
+    watch: SearchWatcher,
+  ) => Promise<StoredRoute>;
+  readonly suggest: (
+    session: Session,
+    profile: RouteProfile,
+    input: SuggestInput,
+    watch: SearchWatcher,
+  ) => Promise<StoredRoute>;
   readonly reroute: (session: Session, planned: StoredRoute, input: RerouteInput) => Promise<StoredRoute>;
 };
 
@@ -102,7 +113,7 @@ export const createPlanner = ({ database, services, now }: Dependencies): Planne
     services.engineFor(wishes.bike ?? rider.bike);
 
   const plan = async (rider: Rider, order: Order): Promise<{ facts: RouteFacts; name: string }> => {
-    const { wishes, start, seed } = order;
+    const { wishes, start, seed, watch } = order;
     const model = riderModel(rider, wishes.bike);
     const map = { silent: false };
     /** A ride without its stop beats no ride, so a silent map service is not fatal. */
@@ -117,7 +128,9 @@ export const createPlanner = ({ database, services, now }: Dependencies): Planne
       findStops,
       // Without the lie of the land, loops are tried in every direction.
       async (around, reach) => orElse(services.terrain(around, reach), null),
+      watch,
     ).catch((error: unknown) => explain(error));
+    watch({ step: 'found' });
     const facts = describeRoute(loop, model, wishes, loop.stop);
     const [longest] = facts.sections.toSorted((a, b) => b.to - b.from - (a.to - a.from));
     const name = await titleFor({ database, services }, order.userId, {
@@ -134,10 +147,10 @@ export const createPlanner = ({ database, services, now }: Dependencies): Planne
   };
 
   return {
-    generate: async (session, input, look) => {
+    generate: async (session, input, look, watch) => {
       await checkAllowance(database, session.userId, now());
       const rider = await findRider(database, session);
-      const { facts, name } = await plan(rider, { ...input, seed: anySeed(), userId: session.userId });
+      const { facts, name } = await plan(rider, { ...input, seed: anySeed(), userId: session.userId, watch });
       const { color, name: profileName } = look ?? CUSTOM;
       return storeRoute(
         database,
@@ -180,7 +193,7 @@ export const createPlanner = ({ database, services, now }: Dependencies): Planne
         now(),
       );
     },
-    suggest: async (session, profile, { start, startTime, refresh }) => {
+    suggest: async (session, profile, { start, startTime, refresh }, watch) => {
       const rider = await findRider(database, session);
       const key = [
         profile.id,
@@ -196,13 +209,8 @@ export const createPlanner = ({ database, services, now }: Dependencies): Planne
           : updateRoute(database, session.userId, latest.route.id, { startTime });
       }
       await checkAllowance(database, session.userId, now());
-      const { facts, name } = await plan(rider, {
-        seed: seedOf(key) + made,
-        start,
-        startTime,
-        userId: session.userId,
-        wishes: profile.wishes,
-      });
+      const order = { seed: seedOf(key) + made, start, startTime, userId: session.userId, watch };
+      const { facts, name } = await plan(rider, { ...order, wishes: profile.wishes });
       return storeRoute(
         database,
         {

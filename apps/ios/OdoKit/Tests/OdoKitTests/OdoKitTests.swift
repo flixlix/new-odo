@@ -315,13 +315,26 @@ struct PaceTests {
         #expect(RideLength.distance(km: 50).otherWayRound(speed: 19) == .duration(minutes: 165))
         #expect(RideLength.distance(km: 200).otherWayRound(speed: 10) == .duration(minutes: 480))
     }
+}
 
-    @Test func saysWhatItLooksFor() {
-        let wishes = RideWishes(elevation: .max, length: .distance(km: 60), quiet: false, stop: .swim)
+@Suite("Searching for a ride")
+struct SearchTests {
+    @Test func readsAndDescribesEveryStep() throws {
+        let news: [SearchNews] = try fixture("search")
+        let steps: [SearchStep] = news.compactMap { if case .step(let step) = $0 { step } else { nil } }
+        #expect(steps.count == 4)
+        #expect(steps.loops.map(\.count) == [3])
+        let words = (0...4).map { Array(steps.prefix($0)).words(stop: .swim) }
         #expect(
-            wishes.searchPhrases == [
-                "Trying a few loops", "Looking for a place to swim", "Picking the big climbs", "Making it 60 km",
+            words == [
+                "Looking for a place to swim", "Trying a loop to Strandbad Ost", "Trying a loop to Strandbad Ost",
+                "9.4 km is too short, trying a longer loop", "Found one, giving it a name",
             ]
         )
+        guard case .failed(let error) = news.last else {
+            Issue.record("The last line is a failure")
+            return
+        }
+        #expect(error == OdoError(code: .noRoute, message: "odo found no ride here."))
     }
 }

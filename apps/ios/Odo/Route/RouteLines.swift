@@ -16,6 +16,12 @@ extension [MapLine] {
         [MapLine(track: track, color: Palette.text, width: edge), MapLine(track: track, color: color, width: core)]
     }
 
+    /// Every loop that odo tries. They have no edge yet, because nothing is decided, and the earlier ones step back.
+    static func sketched(_ loops: [[TrackPoint]], color: Color) -> [MapLine] {
+        loops.dropLast().map { MapLine(track: $0, color: color, width: 4, opacity: 0.35) }
+            + loops.suffix(1).map { MapLine(track: $0, color: color, width: core) }
+    }
+
     /// The same route, white where there is nothing to say and coloured where there is. Every colour lies there twice:
     /// its round ends close the gaps where two colours meet in a bend, and its flat ends show exactly where it stops.
     static func painted(_ track: [TrackPoint], _ paints: [Paint]) -> [MapLine] {

@@ -81,7 +81,8 @@ struct CustomRideView: View {
     @State private var start: Place?
     @State private var time: Date
     @State private var problem: String?
-    @State private var searching = false
+    @State private var search: Task<Void, Never>?
+    @State private var steps: [SearchStep] = []
     @State private var placesShowing: Int?
 
     init(rider: Rider, start: Place?, route: Route?, onFound: @escaping (Route) -> Void) {
@@ -119,11 +120,24 @@ struct CustomRideView: View {
 
     private var footer: some View {
         VStack(spacing: 12) {
-            if searching {
-                Searching(wishes: wishes, color: Palette.primary).padding(.vertical, 14).card()
-            }
             Problem(message: problem)
-            WideButton("Find my ride", action: find)
+            if search == nil {
+                WideButton("Find my ride") { find() }
+            } else {
+                Searching(wishes: wishes, color: Palette.primary, steps: steps)
+                    .padding(.vertical, 14)
+                    .card()
+                    // Far from the button that was here, which a rider may tap twice.
+                    .overlay(alignment: .topTrailing) {
+                        Button("Stop looking", systemImage: "xmark", action: stop)
+                            .labelStyle(.iconOnly)
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(Palette.textMuted)
+                            .frame(width: 48, height: 48)
+                            .contentShape(.rect)
+                    }
+                    .transition(.opacity.combined(with: .scale(scale: 0.97, anchor: .bottom)))
+            }
         }
         .padding(.horizontal, 24)
         .padding(.top, 14)
@@ -141,25 +155,34 @@ struct CustomRideView: View {
                 }
                 .ignoresSafeArea(edges: .bottom)
         }
-        .animation(.smooth(duration: 0.25), value: searching)
+        .animation(.smooth(duration: 0.25), value: search == nil)
     }
 
-    private func find() async {
+    private func find() {
+        guard search == nil else { return }
         guard let start else {
             problem = "Choose where you start first."
             return
         }
         problem = nil
-        searching = true
-        defer { searching = false }
-        do {
-            onFound(
-                try await odo.generate(
-                    GenerateInput(profileId: route?.profileId, start: start.position, startTime: time, wishes: wishes)
-                )
-            )
-        } catch {
-            problem = error.localizedDescription
+        steps = []
+        let input = GenerateInput(profileId: route?.profileId, start: start.position, startTime: time, wishes: wishes)
+        search = Task {
+            do {
+                let found = try await odo.generate(input) { @MainActor step in steps.append(step) }
+                guard !Task.isCancelled else { return }
+                onFound(found)
+            } catch {
+                // Whoever stopped the search knows why there is no ride.
+                guard !Task.isCancelled else { return }
+                problem = error.localizedDescription
+            }
+            search = nil
         }
+    }
+
+    private func stop() {
+        search?.cancel()
+        search = nil
     }
 }

@@ -258,15 +258,35 @@
 }
 
 /* A rider on a loop, while odo searches. The trail is 30 % of the way around, and the rider leads it. */
+.loop {
+  transition: opacity 320ms ease;
+}
+
 .loop-trail {
   stroke-dasharray: 30 70;
-  animation: loop 2.8s linear infinite;
+  animation: loop 2.4s linear infinite;
 }
 
 .loop-rider {
   stroke-dasharray: 0.01 99.99;
   stroke-dashoffset: -30;
-  animation: loop-lead 2.8s linear infinite;
+  animation: loop-lead 2.4s linear infinite;
+}
+
+/* The next loop that odo tries: first the way, then the rider on it. */
+.loop-drawn .loop-way {
+  stroke-dasharray: 100;
+  animation: draw 700ms cubic-bezier(0.65, 0, 0.35, 1) backwards;
+}
+
+.loop-drawn .loop-ride {
+  animation: appear 200ms ease 500ms backwards;
+}
+
+/* Takes the place of the button that started the search. */
+.searching {
+  transform-origin: bottom;
+  animation: settle 240ms var(--ease-swift);
 }
 
 .phrase {
@@ -298,6 +318,19 @@
 @media (prefers-reduced-motion: reduce) {
   .arrive > * {
     animation: appear 200ms ease;
+  }
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 100;
+  }
+}
+
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
   }
 }
 
@@ -333,7 +366,9 @@
     animation-duration: 12s;
   }
 
-  .phrase {
+  .phrase,
+  .searching,
+  .loop-drawn .loop-way {
     animation-name: appear;
   }
 
