@@ -298,6 +298,18 @@ const showCobblestones = async (page: Page): Promise<void> => {
   }
 };
 
+/** Finds out what a button does, and what the roads should be like. */
+const pickRoads = async (page: Page): Promise<void> => {
+  await page.getByRole('button', { name: 'Undo' }).hover();
+  await page.getByRole('tooltip', { name: 'Undo' }).waitFor();
+  await shoot(page, 'draw');
+  const roads = page.getByRole('region', { name: 'Surface and roads' });
+  await roads.getByRole('button', { name: 'Surface and roads' }).click();
+  await roads.getByText('Unpaved', { exact: true }).click();
+  await shoot(page, 'draw-roads');
+  await roads.getByRole('button', { name: 'Surface and roads' }).click();
+};
+
 /** Draws a ride by hand, lets odo turn it into a loop, and keeps it. */
 const drawRide = async (page: Page): Promise<void> => {
   await page.getByRole('link', { name: 'Draw it yourself' }).click();
@@ -313,7 +325,7 @@ const drawRide = async (page: Page): Promise<void> => {
   await page.keyboard.press('Control+z');
   await page.keyboard.press('Control+Shift+z');
   await page.getByText('steepest bit').waitFor();
-  await shoot(page, 'draw');
+  await pickRoads(page);
   await page.getByRole('button', { name: 'Let odo find a loop' }).click();
   await page.getByRole('button', { name: /^Find a loop through your 2 points/u }).click();
   await page.getByRole('button', { name: /^Best match/u }).waitFor({ timeout: 60_000 });

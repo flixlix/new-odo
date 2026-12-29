@@ -4,6 +4,7 @@ import { ArrowLeftRight, Clock, CloudRain, Moon, Wind } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { JSX } from 'react';
 
+import { Hint } from '#web/components/hint.tsx';
 import type { Lens } from '#web/details/lens.ts';
 import { gradeAt } from '#web/lib/along.ts';
 import { formatClock, formatPercent, toOffsetTime } from '#web/lib/format.ts';
@@ -36,7 +37,7 @@ const turnLine = (now: RideOutlook, turned: RideOutlook): string => {
 /** Minutes of hardship from which another way or hour is worth proposing. */
 const WORTH = 2.5;
 
-const Hint = ({
+const Advice = ({
   icon: Icon,
   text,
   action,
@@ -84,28 +85,29 @@ const Hours = ({
         {departures.map((departure) => {
           const chosen = Math.abs(departure.time - moving.start) < 1_800_000;
           const { rainChance, temperature, windCost } = departure.outlook;
-          const label = `Leave at ${hourName(departure.time)}: ${Math.round(temperature)}°, ${Math.round(rainChance)}% rain, wind ${windCost > 0 ? '+' : '−'}${minutes(windCost)} min`;
+          const label = `Leave at ${hourName(departure.time)}`;
+          const sky = `${Math.round(temperature)}°, ${Math.round(rainChance)}% rain, wind ${windCost > 0 ? '+' : '−'}${minutes(windCost)} min`;
           return (
-            <button
-              key={departure.time}
-              type="button"
-              aria-label={label}
-              title={label}
-              aria-pressed={chosen}
-              className="group flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1"
-              onClick={() => {
-                // This hour has already begun.
-                onStart(toOffsetTime(new Date(Math.max(Date.now(), departure.time))));
-              }}
-            >
-              <span
-                className={`w-full rounded-md transition-[height,background-color] duration-200 ${departure.hardship - best < 1 ? 'bg-primary' : 'bg-[#c3ccc6] group-hover:bg-muted'} group-aria-pressed:outline-2 group-aria-pressed:outline-offset-1 group-aria-pressed:outline-ink`}
-                style={{ height: `${10 + ((departure.hardship - best) / span) * 66}%` }}
-              />
-              <span className="numbers text-[0.6875rem] leading-none text-muted group-aria-pressed:font-bold group-aria-pressed:text-ink">
-                {new Date(departure.time).getHours()}
-              </span>
-            </button>
+            <Hint key={departure.time} text={label} more={sky}>
+              <button
+                type="button"
+                aria-label={`${label}: ${sky}`}
+                aria-pressed={chosen}
+                className="group flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1"
+                onClick={() => {
+                  // This hour has already begun.
+                  onStart(toOffsetTime(new Date(Math.max(Date.now(), departure.time))));
+                }}
+              >
+                <span
+                  className={`w-full rounded-md transition-[height,background-color] duration-200 ${departure.hardship - best < 1 ? 'bg-primary' : 'bg-[#c3ccc6] group-hover:bg-muted'} group-aria-pressed:outline-2 group-aria-pressed:outline-offset-1 group-aria-pressed:outline-ink`}
+                  style={{ height: `${10 + ((departure.hardship - best) / span) * 66}%` }}
+                />
+                <span className="numbers text-[0.6875rem] leading-none text-muted group-aria-pressed:font-bold group-aria-pressed:text-ink">
+                  {new Date(departure.time).getHours()}
+                </span>
+              </button>
+            </Hint>
           );
         })}
       </div>
@@ -141,21 +143,21 @@ export const Insights = ({
   return (
     <section aria-label="Your day" className="card px-5 pt-2.5 pb-4">
       <ul>
-        <Hint icon={Wind} text={windLine(outlook)} />
+        <Advice icon={Wind} text={windLine(outlook)} />
         {outlook.dark >= 0.1 ? (
-          <Hint
+          <Advice
             icon={Moon}
             text={`${formatPercent(outlook.dark)} of the ride is in the dark. Take lights.`}
           />
         ) : null}
         {outlook.rainChance >= 40 ? (
-          <Hint
+          <Advice
             icon={CloudRain}
             text={`Rain is likely on the way, up to ${Math.round(outlook.rainChance)}%.`}
           />
         ) : null}
         {turning >= WORTH && reversed !== null && !spoilsHome(outlook, reversed) ? (
-          <Hint
+          <Advice
             icon={ArrowLeftRight}
             text={turnLine(outlook, reversed)}
             action="Turn around"
@@ -163,7 +165,7 @@ export const Insights = ({
           />
         ) : null}
         {best !== undefined && now - best.hardship >= WORTH ? (
-          <Hint
+          <Advice
             icon={Clock}
             text={`Better weather if you leave at ${hourName(best.time)}.`}
             action={`Set ${hourName(best.time)}`}

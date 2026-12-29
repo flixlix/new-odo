@@ -1,4 +1,4 @@
-import type { LatLon, Rider, RideWishes, Route, TrackPoint } from '@odo/contract';
+import type { Bike, LatLon, Rider, RideWishes, Route, TrackPoint } from '@odo/contract';
 import { pointAt, riderModel, sliceTrack, toLatLon, toLine } from '@odo/engine';
 import type { Taste } from '@odo/engine';
 import { useMutation, useQuery } from '@tanstack/react-query';
@@ -34,7 +34,7 @@ import { costingFor, findHeights, followLine } from './valhalla.ts';
 import type { LegLine } from './valhalla.ts';
 
 /** What riders in our survey wanted most: something to see, and no cars. The wind is why anyone draws a loop. */
-const USUAL: readonly Taste[] = ['wind', 'scenery', 'quiet'];
+const USUAL: readonly Taste[] = ['wind', 'scenery'];
 
 const usualPreferences = (rider: Rider, route: Route | undefined): Preferences => {
   const wishes: RideWishes = route?.wishes ?? {
@@ -48,7 +48,7 @@ const usualPreferences = (rider: Rider, route: Route | undefined): Preferences =
   };
   const km = Math.max(10, Math.min(200, Math.round((route?.distance ?? 40_000) / 5000) * 5));
   return {
-    tastes: USUAL.filter((taste) => taste !== 'quiet' || wishes.quiet),
+    tastes: USUAL,
     wishes: { ...wishes, length: { by: 'distance', km }, stop: 'none' },
   };
 };
@@ -158,6 +158,8 @@ export type PlannerState = {
   readonly weather: RideWeather | null;
   readonly focus: Focus;
   readonly shown: Shown;
+  /** What the ride is ridden on. */
+  readonly bike: Bike;
   readonly preferences: Preferences;
   readonly setPreferences: (preferences: Preferences) => void;
   readonly startTime: string;
@@ -255,6 +257,7 @@ export const usePlanner = (rider: Rider, route: Route | undefined): PlannerState
   );
   return {
     ...useSpots(drawing),
+    bike: model.bike,
     choose: setChosen,
     chosen,
     drawing,
@@ -272,7 +275,15 @@ export const usePlanner = (rider: Rider, route: Route | undefined): PlannerState
       find: (again) => {
         const seed = again ? picked.seed + 1 : picked.seed;
         loops.mutate(
-          { costing, plan: editor.plan, rider: model, seed, startTime, ...preferences },
+          {
+            costing,
+            plan: editor.plan,
+            rider: model,
+            seed,
+            startTime,
+            ...preferences,
+            tastes: quiet ? [...preferences.tastes, 'quiet'] : preferences.tastes,
+          },
           {
             onSuccess: ({ before, loops: [best] }) => {
               setPicked({ index: 0, seed });

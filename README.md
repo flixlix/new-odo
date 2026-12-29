@@ -92,7 +92,7 @@ trusts the address it was asked at.
 - **Routes in the editor**: [Valhalla](https://valhalla.github.io/valhalla/), hosted by [FOSSGIS](https://www.fossgis.de/), asked by the browser at about one request a second. It is meant for light use, not for a service with many users
 - **Weather and wind**: [Open-Meteo](https://open-meteo.com)
 - **Drinking water and other stops**: Overpass, run by [dresel.systems](https://ovp.dresel.systems), Europe only
-- **Places**: [Photon](https://photon.komoot.io), asked by the apps themselves because it does not always answer cloud servers
+- **Places**: [Photon](https://photon.komoot.io), asked by the apps themselves because it does not always answer cloud servers. While it is away, the web app finds towns and villages with [Open-Meteo](https://open-meteo.com/en/docs/geocoding-api), on [GeoNames](https://www.geonames.org) data
 - **Photos**: riders, and [Wikimedia Commons](https://commons.wikimedia.org) where there are none
 - **Map**: [OpenFreeMap](https://openfreemap.org)
 

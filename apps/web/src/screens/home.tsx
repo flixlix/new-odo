@@ -8,6 +8,7 @@ import { useMemo, useRef, useState } from 'react';
 import type { JSX } from 'react';
 
 import { RoundButton } from '#web/components/controls.tsx';
+import { Hint } from '#web/components/hint.tsx';
 import { RouteMap } from '#web/components/map.tsx';
 import type { MapMarker } from '#web/components/map.tsx';
 import { Sheet } from '#web/components/sheet.tsx';
@@ -105,19 +106,20 @@ const Controls = ({
 }): JSX.Element => (
   <>
     <div className="flex shrink-0 items-center gap-3 px-4 pt-[calc(0.75rem+env(safe-area-inset-top,0px))] lg:px-6 lg:pt-6 lg:pb-5">
-      <button
-        type="button"
-        className="press pointer-events-auto flex h-12 min-w-0 items-center gap-2 rounded-full bg-white hover:bg-canvas pr-3.5 pl-4 shadow-float"
-        title={start?.label}
-        onClick={onStart}
-      >
-        <MapPin className="size-5 shrink-0 text-primary" aria-hidden />
-        <span className="sr-only">Start: </span>
-        <span className="truncate font-bold">
-          {start === null ? 'Choose where you start' : placeParts(start.label).name}
-        </span>
-        <ChevronDown className="size-4.5 shrink-0 text-muted" aria-hidden />
-      </button>
+      <Hint text={start?.label ?? 'Choose where you start'}>
+        <button
+          type="button"
+          className="press pointer-events-auto flex h-12 min-w-0 items-center gap-2 rounded-full bg-white hover:bg-canvas pr-3.5 pl-4 shadow-float"
+          onClick={onStart}
+        >
+          <MapPin className="size-5 shrink-0 text-primary" aria-hidden />
+          <span className="sr-only">Start: </span>
+          <span className="truncate font-bold">
+            {start === null ? 'Choose where you start' : placeParts(start.label).name}
+          </span>
+          <ChevronDown className="size-4.5 shrink-0 text-muted" aria-hidden />
+        </button>
+      </Hint>
       {desk ? (
         <button
           type="button"

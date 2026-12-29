@@ -1,22 +1,20 @@
 import type { Direction, RideWishes } from '@odo/contract';
 import { ascentAndDescent, sampleElevation, trackLength } from '@odo/engine';
 import type { Taste } from '@odo/engine';
-import { Bike, ChevronDown, Gauge, Leaf, RefreshCw, TreePine, VolumeX, Waves, Wind } from 'lucide-react';
+import { Bike, ChevronDown, Gauge, Leaf, RefreshCw, TreePine, Waves, Wind } from 'lucide-react';
 import { useState } from 'react';
 import type { JSX } from 'react';
 
 import { Compass } from '#web/components/compass.tsx';
-import { Button, Chips, Problem, Segmented, Slider, TextButton } from '#web/components/controls.tsx';
+import { Button, Chips, Problem, Slider, TextButton } from '#web/components/controls.tsx';
 import type { Option } from '#web/components/controls.tsx';
 import { formatDistance, formatMetres, formatPercent } from '#web/lib/format.ts';
-import { ELEVATIONS, SURFACES } from '#web/lib/options.ts';
 
 import type { FoundLoop } from './auto.ts';
 
 const TASTES: readonly Option<Taste>[] = [
   { icon: Wind, label: 'Headwind first', value: 'wind' },
   { icon: Leaf, label: 'Scenery', value: 'scenery' },
-  { icon: VolumeX, label: 'Quiet roads', value: 'quiet' },
   { icon: Bike, label: 'Cycle paths', value: 'cycleways' },
   { icon: Waves, label: 'By the water', value: 'water' },
   { icon: TreePine, label: 'Shade', value: 'shade' },
@@ -45,12 +43,9 @@ type PreferencesProps = {
   readonly onChange: (preferences: Preferences) => void;
 };
 
-/** What roads should be like, for loops and for every leg between two points. */
-const RoadWishes = ({ preferences: { tastes, wishes }, onChange }: PreferencesProps): JSX.Element => {
+/** Where a loop should lead, and what it should be good for. */
+const LoopWishes = ({ preferences: { tastes, wishes }, onChange }: PreferencesProps): JSX.Element => {
   const [open, setOpen] = useState(false);
-  const change = (more: Partial<RideWishes>): void => {
-    onChange({ tastes, wishes: { ...wishes, ...more } });
-  };
   return (
     <div className="space-y-5">
       <Chips
@@ -60,25 +55,7 @@ const RoadWishes = ({ preferences: { tastes, wishes }, onChange }: PreferencesPr
         values={tastes}
         multiple
         onChange={(next) => {
-          onChange({ tastes: next, wishes: { ...wishes, quiet: next.includes('quiet') } });
-        }}
-      />
-      <Segmented
-        name="elevation"
-        label="Elevation"
-        options={ELEVATIONS}
-        value={wishes.elevation}
-        onChange={(elevation) => {
-          change({ elevation });
-        }}
-      />
-      <Segmented
-        name="surface"
-        label="Surface"
-        options={SURFACES}
-        value={wishes.surface}
-        onChange={(surface) => {
-          change({ surface });
+          onChange({ tastes: next, wishes });
         }}
       />
       <div>
@@ -98,7 +75,7 @@ const RoadWishes = ({ preferences: { tastes, wishes }, onChange }: PreferencesPr
           <Compass
             value={wishes.direction}
             onChange={(direction) => {
-              change({ direction });
+              onChange({ tastes, wishes: { ...wishes, direction } });
             }}
           />
         ) : null}
@@ -197,7 +174,7 @@ export const LoopCard = ({
           onChange({ tastes, wishes: { ...wishes, length: { by: 'distance', km: next } } });
         }}
       />
-      <RoadWishes preferences={preferences} onChange={onChange} />
+      <LoopWishes preferences={preferences} onChange={onChange} />
       {problem === null ? null : <Problem>{problem.message}</Problem>}
       <Button
         busy={busy}

@@ -1,5 +1,5 @@
 import type { LatLon, Place, TrackPoint } from '@odo/contract';
-import { ChevronDown, Sparkles } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import type { JSX } from 'react';
 
@@ -9,10 +9,12 @@ import { useReading } from '#web/details/use-reading.ts';
 import { Details } from '#web/screens/details.tsx';
 import { PlaceSearch } from '#web/screens/place-search.tsx';
 
+import { Fold } from './fold.tsx';
 import { Facts, Insights } from './insights.tsx';
 import { LoopCard } from './loop-card.tsx';
 import { addPoint, removePoint, reversePlan, switchLeg } from './plan.ts';
 import { PointsCard } from './points-card.tsx';
+import { RoadsCard } from './roads-card.tsx';
 import { pinsOf } from './use-loops.ts';
 import type { PlannerState } from './use-planner.ts';
 
@@ -67,52 +69,27 @@ const Failure = ({ planner }: { readonly planner: PlannerState }): JSX.Element |
   );
 };
 
-/** Open as long as there is nothing else to look at, and out of the way afterwards. */
 const LoopFold = ({
-  planner,
+  planner: { editor, loops, preferences, setPreferences },
   drawn,
 }: {
   readonly planner: PlannerState;
   readonly drawn: boolean;
-}): JSX.Element => {
-  const { editor, loops, preferences, setPreferences } = planner;
-  const [wanted, setWanted] = useState<boolean | null>(null);
-  const open = wanted ?? (!drawn || loops.found.length > 0);
-  return (
-    <section className="card px-5 py-2">
-      <button
-        type="button"
-        aria-expanded={open}
-        className="press flex min-h-12 w-full items-center gap-3 text-left"
-        onClick={() => {
-          setWanted(!open);
-        }}
-      >
-        <Sparkles className="size-5 text-primary" aria-hidden />
-        <span className="flex-1 font-bold">Let odo find a loop</span>
-        <ChevronDown
-          className={`size-5 text-muted transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
-          aria-hidden
-        />
-      </button>
-      {open ? (
-        <div className="pt-2 pb-3">
-          <LoopCard
-            preferences={preferences}
-            onChange={setPreferences}
-            places={Math.max(0, pinsOf(editor.plan).length - 1)}
-            loops={loops.found}
-            chosen={loops.chosen}
-            busy={loops.busy}
-            problem={loops.problem}
-            onChoose={loops.choose}
-            onFind={loops.find}
-          />
-        </div>
-      ) : null}
-    </section>
-  );
-};
+}): JSX.Element => (
+  <Fold icon={Sparkles} title="Let odo find a loop" open={!drawn || loops.found.length > 0}>
+    <LoopCard
+      preferences={preferences}
+      onChange={setPreferences}
+      places={Math.max(0, pinsOf(editor.plan).length - 1)}
+      loops={loops.found}
+      chosen={loops.chosen}
+      busy={loops.busy}
+      problem={loops.problem}
+      onChoose={loops.choose}
+      onFind={loops.find}
+    />
+  </Fold>
+);
 
 /** Metres around a place that is shown for the first time, in degrees. */
 const AROUND = 0.02;
@@ -128,7 +105,7 @@ const PlanTab = ({
   readonly planner: PlannerState;
   readonly near: LatLon;
 }): JSX.Element => {
-  const { drawing, editor, focus, mode, setStartTime, show, weather } = planner;
+  const { drawing, editor, focus, mode, preferences, setPreferences, setStartTime, show, weather } = planner;
   const { current, detailed, drawn } = drawing;
   const { points } = editor.plan;
   const place = ({ label, lat, lon }: Place): void => {
@@ -138,6 +115,14 @@ const PlanTab = ({
   return (
     <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-5 pt-3 pb-6 fade-ends">
       <PlaceSearch near={near} label="Add a place by name" onPick={place} />
+      <RoadsCard
+        wishes={preferences.wishes}
+        bike={planner.bike}
+        open={drawn === null}
+        onChange={(wishes) => {
+          setPreferences({ ...preferences, wishes });
+        }}
+      />
       <Failure planner={planner} />
       {drawn === null ? (
         <p className="px-1 pt-1 text-pretty text-muted">

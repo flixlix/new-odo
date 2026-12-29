@@ -4,6 +4,7 @@ import { colors } from '@odo/map-style';
 import { ArrowUp } from 'lucide-react';
 import type { JSX } from 'react';
 
+import { Hint } from '#web/components/hint.tsx';
 import { effectOf } from '#web/details/lens.ts';
 import { SkyIcon } from '#web/details/sky-icon.tsx';
 import type { Stretch } from '#web/lib/along.ts';
@@ -54,20 +55,24 @@ export const DayStrip = ({
               <SkyIcon sky={skyOf(weather.code)} night={weather.night} className="size-4.5" />
               <span className="font-bold">{Math.round(weather.temperature)}°</span>
               {wind === undefined ? null : (
-                <span
-                  className="ml-1 flex items-center gap-0.5 font-bold"
-                  style={{ color: COLOR[effectOf(wind.effect)] }}
-                  title={`${NAME[effectOf(wind.effect)]}, ${Math.round(weather.windSpeed)} km/h, gusts up to ${Math.round(weather.gusts)}`}
+                <Hint
+                  text={NAME[effectOf(wind.effect)]}
+                  more={`${Math.round(weather.windSpeed)} km/h, gusts up to ${Math.round(weather.gusts)}`}
                 >
-                  <ArrowUp
-                    className="size-4"
-                    strokeWidth={2.8}
-                    style={{ rotate: `${weather.windFrom + 180}deg` }}
-                    aria-hidden
-                  />
-                  {Math.round(weather.windSpeed)}
-                  <span className="sr-only"> km/h of wind</span>
-                </span>
+                  <span
+                    className="ml-1 flex items-center gap-0.5 font-bold"
+                    style={{ color: COLOR[effectOf(wind.effect)] }}
+                  >
+                    <ArrowUp
+                      className="size-4"
+                      strokeWidth={2.8}
+                      style={{ rotate: `${weather.windFrom + 180}deg` }}
+                      aria-hidden
+                    />
+                    {Math.round(weather.windSpeed)}
+                    <span className="sr-only"> km/h of wind</span>
+                  </span>
+                </Hint>
               )}
             </span>
             <span className="text-muted">

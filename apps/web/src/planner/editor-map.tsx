@@ -9,12 +9,13 @@ import type { Map as MapLibre } from 'maplibre-gl';
 import { useCallback, useEffect, useMemo } from 'react';
 import type { JSX, ReactNode } from 'react';
 
+import { Hint } from '#web/components/hint.tsx';
 import { useCursor, useFaded, useFrame, useLines, useMap } from '#web/components/map-canvas.ts';
 import type { MapLine } from '#web/components/map-canvas.ts';
+import { Pin } from '#web/components/pin.tsx';
 import { effectOf } from '#web/details/lens.ts';
 
 import type { Spot } from './on-the-way.ts';
-import { Pin } from './pin.tsx';
 import { isLoop, numberOf } from './plan.ts';
 import type { Plan, PlanPoint } from './plan.ts';
 import { SERVICES, STOP_ICON } from './services.ts';
@@ -89,6 +90,12 @@ const lookOf = (index: number, { points }: Plan): keyof typeof LOOK => {
   return points[index]?.loose === true ? 'loose' : 'via';
 };
 
+const nameOfMark = (point: PlanPoint, index: number, plan: Plan): string =>
+  point.label ??
+  { end: 'End', loose: 'Added by odo', start: 'Start', via: `Point ${numberOf(plan, index)}` }[
+    lookOf(index, plan)
+  ];
+
 const PointMark = ({
   point,
   index,
@@ -102,12 +109,8 @@ const PointMark = ({
 }): JSX.Element => {
   const look = lookOf(index, plan);
   const Icon = point.stop === undefined ? null : STOP_ICON[point.stop];
-  const name =
-    point.label ??
-    { end: 'End', loose: 'Added by odo', start: 'Start', via: `Point ${numberOf(plan, index)}` }[look];
   return (
     <span
-      title={`${name}: drag to move it, click for more`}
       className={`numbers relative grid cursor-grab place-items-center rounded-full font-bold shadow-float transition-[scale] duration-150 before:absolute before:-inset-2 before:rounded-full hover:scale-115 active:cursor-grabbing ${LOOK[look]} ${chosen ? 'scale-125 outline-3 outline-primary/50' : ''}`}
     >
       {Icon === null ? null : <Icon className="size-3.5" aria-hidden />}
@@ -119,21 +122,20 @@ const PointMark = ({
 const SpotMark = ({ spot, onAdd }: { readonly spot: Spot; readonly onAdd: () => void }): JSX.Element => {
   const { color, icon: Icon } = SERVICES[spot.service];
   return (
-    <button
-      type="button"
-      className="press group relative grid size-7 place-items-center rounded-full border-2 border-white text-white shadow-float"
-      style={{ background: color }}
-      aria-label={`Add ${spot.name} to the ride`}
-      onClick={onAdd}
+    <Hint
+      text={spot.name}
+      more={`${spot.offset < 30 ? 'On the way' : `${Math.round(spot.offset / 10) * 10} m away`}, click to add`}
     >
-      <Icon className="size-4" aria-hidden />
-      <span className="pointer-events-none absolute bottom-full mb-1.5 hidden rounded-xl bg-ink px-3 py-1.5 text-[0.8125rem] leading-tight whitespace-nowrap text-white group-hover:block group-focus-visible:block">
-        <span className="block font-bold">{spot.name}</span>
-        <span className="block text-white/75">
-          {spot.offset < 30 ? 'on the way' : `${Math.round(spot.offset / 10) * 10} m away`} · click to add
-        </span>
-      </span>
-    </button>
+      <button
+        type="button"
+        className="press grid size-7 place-items-center rounded-full border-2 border-white text-white shadow-float"
+        style={{ background: color }}
+        aria-label={`Add ${spot.name} to the ride`}
+        onClick={onAdd}
+      >
+        <Icon className="size-4" aria-hidden />
+      </button>
+    </Hint>
   );
 };
 
@@ -281,15 +283,22 @@ export const EditorMap = (props: EditorMapProps): JSX.Element => {
                   onMove(index, place);
                 }}
               >
-                <button
-                  type="button"
-                  className="block rounded-full"
-                  onClick={() => {
-                    onChoose(chosen === index ? null : index);
-                  }}
+                <Hint
+                  text={nameOfMark(point, index, plan)}
+                  more="Drag to move it, click for more"
+                  side="bottom"
                 >
-                  <PointMark point={point} index={index} plan={plan} chosen={chosen === index} />
-                </button>
+                  <button
+                    type="button"
+                    aria-label={nameOfMark(point, index, plan)}
+                    className="block rounded-full"
+                    onClick={() => {
+                      onChoose(chosen === index ? null : index);
+                    }}
+                  >
+                    <PointMark point={point} index={index} plan={plan} chosen={chosen === index} />
+                  </button>
+                </Hint>
               </Pin>
             ),
           )}

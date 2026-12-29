@@ -3,6 +3,8 @@ import type { LucideIcon } from 'lucide-react';
 import { useRef } from 'react';
 import type { JSX } from 'react';
 
+import { Hint } from '#web/components/hint.tsx';
+
 import type { Service } from './on-the-way.ts';
 import type { LegMode } from './plan.ts';
 import { SERVICES, SERVICE_ORDER } from './services.ts';
@@ -12,27 +14,33 @@ const BAR = 'pointer-events-auto flex rounded-full bg-white p-1 shadow-float';
 const Tool = ({
   icon: Icon,
   label,
+  side = 'bottom',
   onClick,
   disabled = false,
   pressed,
 }: {
   readonly icon: LucideIcon;
   readonly label: string;
+  readonly side?: 'bottom' | 'left';
   readonly onClick: () => void;
   readonly disabled?: boolean;
   readonly pressed?: boolean;
 }): JSX.Element => (
-  <button
-    type="button"
-    aria-label={label}
-    title={label}
-    aria-pressed={pressed}
-    disabled={disabled}
-    className="press grid size-10 place-items-center rounded-full hover:bg-canvas disabled:opacity-30 disabled:hover:bg-transparent aria-pressed:bg-tint aria-pressed:text-deep"
-    onClick={onClick}
-  >
-    <Icon className="size-5" aria-hidden />
-  </button>
+  <Hint text={label} side={side}>
+    {/* A disabled button hears nothing of the mouse, so the element around it does. */}
+    <span className="grid">
+      <button
+        type="button"
+        aria-label={label}
+        aria-pressed={pressed}
+        disabled={disabled}
+        className="press grid size-10 place-items-center rounded-full hover:bg-canvas disabled:pointer-events-none disabled:opacity-30 aria-pressed:bg-tint aria-pressed:text-deep"
+        onClick={onClick}
+      >
+        <Icon className="size-5" aria-hidden />
+      </button>
+    </span>
+  </Hint>
 );
 
 export type ToolbarProps = {
@@ -141,6 +149,7 @@ export const ServiceBar = ({
           key={service}
           icon={SERVICES[service].icon}
           label={`${SERVICES[service].label} on the way`}
+          side="left"
           pressed={shown.includes(service)}
           disabled={disabled}
           onClick={() => {
