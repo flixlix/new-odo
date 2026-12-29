@@ -46,12 +46,12 @@ export const colors = {
   profileChill: '#2B9671',
   profileElevation: '#5F5B6D',
 
-  mapLand: '#E4EED3',
-  mapFarmland: '#ECF2DE',
-  mapGrass: '#D9E8C3',
-  mapForest: '#C3DBAC',
-  mapTown: '#F4F0E4',
-  mapWater: '#A5CFEB',
+  mapLand: '#E2EED0',
+  mapFarmland: '#EBF3DB',
+  mapGrass: '#D6E8BD',
+  mapForest: '#BEDAA5',
+  mapTown: '#F6EFDD',
+  mapWater: '#9CCBEC',
   mapWaterText: '#3B76A0',
   mapRoad: '#FFFFFF',
   mapRoadCasing: '#CFCDBB',
@@ -63,7 +63,7 @@ export const colors = {
   mapBuilding: '#E8E2D1',
   mapText: '#36423B',
   mapTextMuted: '#66705F',
-  mapShade: '#3F5B46',
+  mapShade: '#2F5E48',
 } as const;
 
 export type ColorName = keyof typeof colors;

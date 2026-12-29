@@ -24,7 +24,7 @@
       "id": "land",
       "type": "background",
       "paint": {
-        "background-color": "#E4EED3"
+        "background-color": "#E2EED0"
       }
     },
     {
@@ -34,7 +34,7 @@
       "source-layer": "landcover",
       "paint": {
         "fill-antialias": true,
-        "fill-color": "#ECF2DE"
+        "fill-color": "#EBF3DB"
       },
       "filter": [
         "match",
@@ -56,7 +56,7 @@
       "source-layer": "landcover",
       "paint": {
         "fill-antialias": true,
-        "fill-color": "#D9E8C3"
+        "fill-color": "#D6E8BD"
       },
       "filter": [
         "match",
@@ -145,7 +145,7 @@
       "source-layer": "landuse",
       "paint": {
         "fill-antialias": true,
-        "fill-color": "#F4F0E4"
+        "fill-color": "#F6EFDD"
       },
       "filter": [
         "match",
@@ -171,7 +171,7 @@
       "source-layer": "landcover",
       "paint": {
         "fill-antialias": true,
-        "fill-color": "#C3DBAC"
+        "fill-color": "#BEDAA5"
       },
       "filter": [
         "match",
@@ -192,7 +192,7 @@
       "source": "terrain",
       "minzoom": 6,
       "paint": {
-        "hillshade-accent-color": "#3F5B46",
+        "hillshade-accent-color": "#2F5E48",
         "hillshade-exaggeration": [
           "interpolate",
           [
@@ -204,14 +204,14 @@
           6,
           0.2,
           10,
-          0.4,
+          0.34,
           13,
-          0.3,
+          0.28,
           16,
           0.12
         ],
-        "hillshade-highlight-color": "#FFFFFF",
-        "hillshade-shadow-color": "#3F5B46"
+        "hillshade-highlight-color": "#FFFFFF73",
+        "hillshade-shadow-color": "#2F5E48"
       }
     },
     {
@@ -221,7 +221,7 @@
       "source-layer": "water",
       "paint": {
         "fill-antialias": true,
-        "fill-color": "#A5CFEB"
+        "fill-color": "#9CCBEC"
       }
     },
     {
@@ -230,7 +230,7 @@
       "source": "openmaptiles",
       "source-layer": "waterway",
       "paint": {
-        "line-color": "#A5CFEB",
+        "line-color": "#9CCBEC",
         "line-width": [
           "interpolate",
           [
@@ -1185,7 +1185,7 @@
       },
       "paint": {
         "text-color": "#3B76A0",
-        "text-halo-color": "#A5CFEB",
+        "text-halo-color": "#9CCBEC",
         "text-halo-width": 1
       }
     },

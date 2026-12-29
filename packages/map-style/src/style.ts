@@ -8,6 +8,8 @@ import type {
 import { colors } from './tokens.ts';
 
 const SOURCE = 'openmaptiles';
+/** The first layer of names that lies over a route. Names of roads lie under it, as they would run along it. */
+export const FIRST_ABOVE_ROUTE = 'peak';
 const TERRAIN = 'terrain';
 const REGULAR = ['Noto Sans Regular'];
 const BOLD = ['Noto Sans Bold'];
@@ -286,7 +288,7 @@ const labelLayers = (): LayerSpecification[] => [
     paint: { 'text-color': colors.mapTextMuted, 'text-halo-color': colors.mapRoad, 'text-halo-width': 1.4 },
   },
   {
-    id: 'peak',
+    id: FIRST_ABOVE_ROUTE,
     type: 'symbol',
     source: SOURCE,
     'source-layer': 'mountain_peak',
@@ -388,8 +390,8 @@ export const mapStyle = (): StyleSpecification => ({
       minzoom: 6,
       paint: {
         'hillshade-accent-color': colors.mapShade,
-        'hillshade-exaggeration': ['interpolate', ['linear'], ['zoom'], 6, 0.2, 10, 0.4, 13, 0.3, 16, 0.12],
-        'hillshade-highlight-color': '#FFFFFF',
+        'hillshade-exaggeration': ['interpolate', ['linear'], ['zoom'], 6, 0.2, 10, 0.34, 13, 0.28, 16, 0.12],
+        'hillshade-highlight-color': '#FFFFFF73',
         'hillshade-shadow-color': colors.mapShade,
       },
     },
