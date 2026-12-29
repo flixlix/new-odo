@@ -159,9 +159,13 @@ nonisolated final class RideFlowTests: XCTestCase {
         if wheels.count > 3 { wheels.element(boundBy: 3).adjust(toPickerWheelValue: "PM") }
         press("Set start time")
         let shade = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'In the shade'")).firstMatch
-        XCTAssert(shade.waitForExistence(timeout: 20))
-        for _ in 0..<6 where !shade.isHittable { scroll(details) }
-        wait(2)
+        wait(3)
+        // Its entries only exist once they have come up.
+        for _ in 0..<8 where !shade.isHittable {
+            scroll(details)
+            wait(1)
+        }
+        XCTAssert(shade.isHittable, "The ride does not say where there is shade")
         shoot("10-shade")
         shade.tap()
         wait(2)
