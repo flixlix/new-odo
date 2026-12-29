@@ -26,6 +26,8 @@ export type Costing = {
   readonly use_roads: number;
   readonly use_hills: number;
   readonly avoid_bad_surfaces: number;
+  /** From 0 to 1, how gladly the ride goes on a boat. */
+  readonly use_ferry?: number;
 };
 
 export type RoadTaste = Pick<RideWishes, 'elevation' | 'quiet' | 'surface'>;

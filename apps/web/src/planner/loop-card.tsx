@@ -17,7 +17,7 @@ const TASTES: readonly Option<Taste>[] = [
   { icon: Leaf, label: 'Scenery', value: 'scenery' },
   { icon: Bike, label: 'Cycle paths', value: 'cycleways' },
   { icon: Waves, label: 'By the water', value: 'water' },
-  { icon: TreePine, label: 'Shade', value: 'shade' },
+  { icon: TreePine, label: 'Woods', value: 'shade' },
   { icon: Gauge, label: 'No stop and go', value: 'flow' },
 ];
 

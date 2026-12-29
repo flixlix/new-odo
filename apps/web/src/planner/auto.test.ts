@@ -83,6 +83,12 @@ const ask: LoopAsk = {
 
 const corner = (lat: number, lon: number): LatLon & { pinned: boolean } => ({ lat, lon, pinned: false });
 
+/** A river from north to south, west of the start. */
+const isShore = (lon: number): boolean => Math.abs(lon - START.lon + 0.08) < 0.01;
+
+/** A lake east of the start, too wide to see the other side. */
+const isLake = (lon: number): boolean => lon > START.lon + 0.04;
+
 describe('automatic loops', () => {
   it('has the wind in the face first and in the back on the way home', async () => {
     const loops = await findLoops(ask, sources);
@@ -150,6 +156,48 @@ describe('automatic loops', () => {
 
     expect(shareOf(best)).toBeGreaterThan(0.2);
     expect(shareOf(best)).toBeGreaterThan(shareOf(any) * 1.5);
+  });
+
+  it('puts the water before the wind for those who ask for both', async () => {
+    // The wind from the east asks for the other side.
+    const river: Sources = {
+      ...sources,
+      findWays: async ({ points }) => ({
+        lights: [],
+        ways: points.slice(1).map(({ lon }) => ({
+          highway: 'tertiary',
+          surface: 'asphalt',
+          ...(isShore(lon) ? { estimated_river_class: '5' } : {}),
+        })),
+      }),
+      landAt: async ({ lon }) => ({ ...PLAIN, shore: isShore(lon) }),
+    };
+    const loops = await findLoops({ ...ask, forecast: windFrom(90), tastes: ['wind', 'water'] }, river);
+    const wet = loops.map(({ merits }) => merits.water);
+
+    expect(wet[0]).toBeGreaterThan(0.2);
+    expect(wet[0]).toBeGreaterThanOrEqual(Math.max(...wet) - 0.1);
+  });
+
+  it('stays on this side of a lake', async () => {
+    // The only way over it is a ferry.
+    const lake: Sources = {
+      ...sources,
+      findWays: async ({ points }) => ({
+        lights: [],
+        ways: points
+          .slice(1)
+          .map(({ lon }) => (isLake(lon) ? { route: 'ferry' } : { highway: 'tertiary', surface: 'asphalt' })),
+      }),
+      landAt: async ({ lon }) => ({
+        ...PLAIN,
+        lake: isLake(lon),
+        shore: Math.abs(lon - START.lon - 0.04) < 0.01,
+      }),
+    };
+    const loops = await findLoops({ ...ask, forecast: windFrom(90), tastes: ['wind', 'water'] }, lake);
+
+    expect(loops.filter(({ track }) => track.some(([lon]) => isLake(lon)))).toHaveLength(0);
   });
 
   it('rides through the woods for those who ask for shade', async () => {
