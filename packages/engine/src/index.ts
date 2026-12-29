@@ -15,6 +15,7 @@ export * from './score.ts';
 export * from './sections.ts';
 export * from './shapes.ts';
 export * from './sizing.ts';
+export * from './tcx.ts';
 export * from './turns.ts';
 export * from './ways.ts';
 export * from './weather.ts';

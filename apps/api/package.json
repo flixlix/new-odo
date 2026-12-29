@@ -20,6 +20,7 @@
     "@odo/contract": "workspace:*",
     "@odo/db": "workspace:*",
     "@odo/engine": "workspace:*",
+    "@vercel/functions": "^4.0.8",
     "better-auth": "^1.7.32",
     "drizzle-orm": "^0.45.4",
     "fast-png": "^8.0.0",

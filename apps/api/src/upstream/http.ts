@@ -26,6 +26,12 @@ const reasonOf = (error: unknown): string => {
 };
 
 export type Client = {
+  /** Any other kind of request. An empty answer counts as `null`. */
+  readonly call: <Schema extends z.ZodType>(
+    url: URL,
+    init: RequestInit,
+    schema: Schema,
+  ) => Promise<z.output<Schema>>;
   readonly bytes: (url: URL) => Promise<Uint8Array>;
   readonly get: <Schema extends z.ZodType>(
     url: URL,
@@ -78,10 +84,13 @@ const limiter = (
 export const createClient = ({ service, fetch, timeout, parallel }: ClientOptions): Client => {
   const limit = limiter(parallel);
   const send = async (url: URL, init: RequestInit, accept: string): Promise<Response> => {
+    const headers = new Headers(init.headers);
+    headers.set('accept', accept);
+    headers.set('user-agent', 'odo-route-planner/0.1');
     try {
       return await fetch(url.href, {
         ...init,
-        headers: { accept, 'user-agent': 'odo-route-planner/0.1' },
+        headers,
         signal: AbortSignal.timeout(timeout),
       });
     } catch (error) {
@@ -101,7 +110,7 @@ export const createClient = ({ service, fetch, timeout, parallel }: ClientOption
         throw new UpstreamError(service, response.status, text);
       }
       try {
-        return schema.parse(JSON.parse(text));
+        return schema.parse(text === '' ? null : JSON.parse(text));
       } catch (error) {
         throw new UpstreamError(service, response.status, `unexpected answer: ${String(error)}`);
       }
@@ -115,6 +124,7 @@ export const createClient = ({ service, fetch, timeout, parallel }: ClientOption
         }
         return new Uint8Array(await response.arrayBuffer());
       }, 0),
+    call: async (url, init, schema) => request(url, init, schema),
     get: async (url, schema, turn) => request(url, {}, schema, turn),
     post: async (url, body, schema) => request(url, { body, method: 'POST' }, schema),
   };

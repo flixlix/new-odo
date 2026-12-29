@@ -46,6 +46,7 @@ import {
   terrainOf,
   terrainSpans,
   toGpx,
+  toTcx,
   toLine,
   trackLength,
   warningsFor,
@@ -697,6 +698,29 @@ describe('output', () => {
 
     expect(gpx).toContain('<name>Gravel &amp; &quot;Lake&quot;</name>');
     expect(gpx.match(/<trkpt/gu)).toHaveLength(2);
+  });
+
+  it('writes a course with its turns for bike computers', () => {
+    const tcx = toTcx({
+      averageSpeed: 20,
+      distance: 2000,
+      name: 'Gravel & a very long name',
+      startTime: '2026-06-24T08:00:00Z',
+      track: profile([
+        [0, 300],
+        [1000, 301],
+        [2000, 300],
+      ]),
+      turns: [
+        { at: 1000, exit: null, kind: 'sharp_left' },
+        { at: 1500, exit: 2, kind: 'roundabout' },
+      ],
+    });
+
+    expect(tcx).toContain('<Name>Gravel &amp; a very</Name>');
+    expect(tcx.match(/<Trackpoint>/gu)).toHaveLength(3);
+    expect(tcx).toMatch(/<Name>Left<\/Name><Time>2026-06-24T08:03:00.000Z.*Turn sharp left/u);
+    expect(tcx).toContain('Roundabout, exit 2');
   });
 
   it('names rides after their stop', () => {

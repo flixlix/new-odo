@@ -199,6 +199,23 @@ const customRide = async (page: Page): Promise<void> => {
   await shoot(page, 'you');
 };
 
+/** Connects a bike computer, saves a ride and waits until it got there. */
+const sendToComputer = async (page: Page): Promise<void> => {
+  await page.goto(`${WEB}/you`);
+  await page.getByRole('button', { name: 'Connect with Ride with GPS' }).click();
+  await page.waitForURL(`${WEB}/you`);
+  await page.getByRole('switch', { name: 'Send saved rides' }).scrollIntoViewIfNeeded();
+  await shoot(page, 'computer');
+  await page.goto(WEB);
+  await page.getByRole('article').first().getByRole('link').click();
+  await page.waitForURL('**/route/**');
+  // This ride was saved before, and only saving sends it.
+  await page.getByRole('button', { exact: true, name: 'Saved' }).click();
+  await page.getByRole('button', { name: 'Save ride' }).click();
+  await page.getByRole('button', { name: 'Sent to bike computer' }).waitFor({ timeout: 30_000 });
+  await shoot(page, 'computer-sent');
+};
+
 const newProfile = async (page: Page): Promise<void> => {
   await page.getByRole('link', { name: 'Add a profile' }).click();
   await page.getByLabel('Name').fill('After work');
@@ -298,6 +315,9 @@ const onDesk = async (page: Page): Promise<void> => {
   await page.goto(`${WEB}/you`);
   await page.getByRole('listitem').filter({ hasText: 'km' }).first().waitFor();
   await shoot(page, 'you');
+  if (!LIVE) {
+    await sendToComputer(page);
+  }
 };
 
 const data = await mkdtemp(path.join(tmpdir(), 'odo-e2e-'));
@@ -309,6 +329,9 @@ const fakes = {
   OVERPASS_URL: FAKE,
   PHOTON_URL: FAKE,
   WIKIMEDIA_URL: FAKE,
+  RIDE_WITH_GPS_URL: FAKE,
+  RIDE_WITH_GPS_CLIENT_ID: 'odo',
+  RIDE_WITH_GPS_CLIENT_SECRET: 'only-for-tests',
 };
 const servers = [
   start('node', ['src/testing/main.ts'], 'apps/api', { PORT: '8788' }),

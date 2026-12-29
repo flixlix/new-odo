@@ -15,6 +15,7 @@ import { formatDistance, formatDuration, formatMetres } from '#web/lib/format.ts
 import { AVOIDANCES, BIKES, ELEVATION_LABEL, LEVELS, PRIORITIES, STOP_LABEL } from '#web/lib/options.ts';
 import { profilesQuery, riderQuery, savedQuery } from '#web/lib/queries.ts';
 
+import { ComputerSettings } from './computer.tsx';
 import { Page } from './page.tsx';
 import { PlacePicker } from './place-picker.tsx';
 import { SpeedSlider } from './speed.tsx';
@@ -344,6 +345,7 @@ export const You = (): JSX.Element => {
               <h2 className="mb-5!">How you ride</h2>
               <RiderSettings rider={rider} />
             </section>
+            <ComputerSettings />
             <section>
               <h2>Account</h2>
               <Account email={rider.email} />
