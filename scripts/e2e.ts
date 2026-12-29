@@ -323,6 +323,7 @@ const onDesk = async (page: Page): Promise<void> => {
 const data = await mkdtemp(path.join(tmpdir(), 'odo-e2e-'));
 await mkdir(SHOTS, { recursive: true });
 const fakes = {
+  AI_GATEWAY_URL: FAKE,
   BROUTER_URL: FAKE,
   OPEN_METEO_URL: FAKE,
   TERRAIN_URL: FAKE,
