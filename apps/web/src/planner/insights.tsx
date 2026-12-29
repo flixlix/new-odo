@@ -201,7 +201,7 @@ const factsOf = ({ around, joined, merits, route, shade }: Drawn): Fact[] => {
     { label: 'away from cars', lens: 'traffic', value: onRoads(share('free')) },
     { label: 'on busy roads', lens: 'traffic', value: onRoads(share('busy')) },
     { label: 'cycle paths', lens: 'roads', value: onRoads(merits.cycleways) },
-    { label: 'in the shade', lens: 'scenery', value: formatPercent(shade) },
+    { label: 'in the woods', lens: 'scenery', value: formatPercent(shade) },
     { label: 'by the water', lens: 'scenery', value: formatPercent(water) },
     {
       label: 'traffic lights',
