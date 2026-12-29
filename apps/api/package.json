@@ -17,6 +17,7 @@
   "dependencies": {
     "@hono/node-server": "^2.2.0",
     "@hono/zod-validator": "^0.9.2",
+    "@mapbox/vector-tile": "^3.0.0",
     "@odo/contract": "workspace:*",
     "@odo/db": "workspace:*",
     "@odo/engine": "workspace:*",
@@ -26,12 +27,12 @@
     "drizzle-orm": "^0.45.4",
     "fast-png": "^8.0.0",
     "hono": "^5.0.6",
+    "pbf": "^5.2.1",
     "zod": "catalog:"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.4",
     "@types/node": "catalog:",
-    "pbf": "^5.2.1",
     "vite-plus": "catalog:"
   }
 }

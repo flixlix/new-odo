@@ -90,6 +90,7 @@ const AtCursor = ({
     climbs: `${SIGN[Math.sign(grade)] ?? ''}${Math.abs(grade)}%`,
     roads: road,
     scenery: kindOf('scenery'),
+    shade: kindOf('shade'),
     surface,
     traffic: kindOf('traffic'),
     wind: windText(windAt(wind, at)),
@@ -102,7 +103,14 @@ const AtCursor = ({
       <span className="font-bold">{value[preview ? 'climbs' : focus.lens]}</span>
       {full ? (
         <span className="text-muted">
-          {(['surface', 'roads', ...(wind.length > 0 ? ['wind' as const] : [])] as const)
+          {(
+            [
+              'surface',
+              'roads',
+              ...(wind.length > 0 ? ['wind' as const] : []),
+              ...(topics.shade.exact.length === 0 ? [] : ['shade' as const]),
+            ] as const
+          )
             .filter((lens) => preview || lens !== focus.lens)
             .map((lens) => value[lens])
             .join(' · ')}

@@ -11,12 +11,14 @@ import { SkyIcon } from './sky-icon.tsx';
 const WORTH_KNOWING = 30;
 
 const Tile = ({ tile, rainy }: { readonly tile: WeatherTile; readonly rainy: boolean }): JSX.Element => {
-  const frame = 'flex w-15 shrink-0 grow snap-start flex-col items-center justify-between gap-2';
+  const frame = 'flex w-17 shrink-0 grow snap-start flex-col items-center gap-0.5';
   if (tile.type === 'hour') {
     return (
       <li className={frame}>
-        <SkyIcon sky={tile.sky} night={tile.night} />
-        <span className="numbers text-[1.0625rem] font-bold">{Math.round(tile.temperature)}°</span>
+        <span className="numbers flex h-7 items-center gap-1 text-[1.0625rem] font-bold">
+          <SkyIcon sky={tile.sky} night={tile.night} />
+          {Math.round(tile.temperature)}°
+        </span>
         {rainy ? (
           <span className="numbers text-[0.8125rem] font-bold text-[#2f6ea5]">
             {Math.round(tile.rainChance)}%<span className="sr-only"> chance of rain</span>
@@ -29,8 +31,10 @@ const Tile = ({ tile, rainy }: { readonly tile: WeatherTile; readonly rainy: boo
   const Icon = tile.type === 'sunset' ? Sunset : Sunrise;
   return (
     <li className={frame}>
-      <Icon className="size-7 text-[#e98427]" aria-hidden />
-      <span className="text-[0.8125rem]">{tile.type === 'sunset' ? 'Sunset' : 'Sunrise'}</span>
+      <span className="flex h-7 items-center">
+        <Icon className="size-6 text-[#e98427]" aria-hidden />
+        <span className="sr-only">{tile.type === 'sunset' ? 'Sunset' : 'Sunrise'}</span>
+      </span>
       <span className="numbers text-[0.8125rem] text-muted">{formatClock(tile.time)}</span>
     </li>
   );

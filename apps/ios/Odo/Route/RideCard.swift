@@ -3,14 +3,13 @@ import SwiftUI
 
 /// The map and the heights as one picture: one topic, the same colours, one dot on both.
 struct RideCard: View {
-    /// Metres of ascent from which a climb gets its number on the map without being asked for.
-    private static let notable = 40.0
     /// Points between the route and the middle of a climb's number, which must not hide how steep it is.
     private static let beside = 20.0
 
     @Environment(RouteFocus.self) private var focus
     let route: Route
     let wind: [WindEffect]
+    let light: RideLight?
     let topics: [Lens: Topic]
     let samples: [ElevationSample]
     let ride: RideThrough
@@ -35,18 +34,20 @@ struct RideCard: View {
             .frame(minHeight: mapHeight ?? 0, maxHeight: mapHeight ?? .infinity)
             .overlay(alignment: .topTrailing) { wholeRide }
             VStack(spacing: 8) {
-                Readout(route: route, wind: wind, topics: topics, samples: samples, preview: preview)
-                HStack(alignment: .top, spacing: 14) {
+                HStack(spacing: 12) {
                     if preview { playButton }
-                    RideGraph(
-                        samples: samples,
-                        shown: preview ? whole : focus.stretch ?? whole,
-                        ground: Color(hex: focus.lens == .climbs && !preview ? "#DDEFE6" : "#E6EBE5"),
-                        paints: section.map { [Paint(stretch: $0, color: Palette.primary.opacity(0.28))] } ?? paints,
-                        onTouch: ride.stop
-                    )
-                    .frame(height: 80)
+                    Readout(route: route, wind: wind, light: light, topics: topics, samples: samples, preview: preview)
                 }
+                RideGraph(
+                    samples: samples,
+                    shown: preview ? whole : focus.stretch ?? whole,
+                    lens: preview ? nil : focus.lens,
+                    paints: section.map { [Paint(stretch: $0, color: Palette.primary)] } ?? paints,
+                    climbs: route.climbs,
+                    wind: wind,
+                    onTouch: ride.stop
+                )
+                .frame(height: 82)
             }
             .padding(.horizontal, 14)
             .padding(.top, 10)
@@ -78,7 +79,7 @@ struct RideCard: View {
         guard focus.lens == .climbs, !preview else { return markers }
         // The longest way up first, because where two numbers collide on the map, the first one stays.
         for (index, climb) in route.climbs.enumerated().sorted(by: { $0.element.ascent > $1.element.ascent })
-        where focus.climb.map({ $0 == index }) ?? (climb.ascent >= Self.notable) {
+        where focus.climb.map({ $0 == index }) ?? (climb.ascent >= RideGraph.notable) {
             let side = route.track.outside(of: climb.stretch)
             markers.append(
                 MapMarker(
@@ -115,14 +116,17 @@ struct RideCard: View {
             if ride.playing { ride.stop() } else { ride.play() }
         } label: {
             Image(systemName: ride.playing ? "pause.fill" : "play.fill")
-                .font(.system(size: 18, weight: .bold))
+                .font(.system(size: 16, weight: .bold))
                 .contentTransition(.symbolEffect(.replace))
                 .foregroundStyle(.white)
-                .frame(width: 44, height: 44)
+                .frame(width: 36, height: 36)
                 .background(Palette.primary, in: .circle)
+                // A finger needs more room than the eye.
+                .frame(width: 44, height: 44)
+                .contentShape(.rect)
         }
         .buttonStyle(.press)
-        .padding(.top, 10)
+        .padding(-4)
         .accessibilityLabel(ride.playing ? "Pause" : "Ride through")
     }
 }
@@ -161,6 +165,7 @@ private struct Readout: View {
     @Environment(RouteFocus.self) private var focus
     let route: Route
     let wind: [WindEffect]
+    let light: RideLight?
     let topics: [Lens: Topic]
     let samples: [ElevationSample]
     let preview: Bool
@@ -208,6 +213,7 @@ private struct Readout: View {
             return "\(grade > 0 ? "+" : grade < 0 ? "−" : "")\(abs(grade))%"
         case .surface: return kind(in: route.terrain, at: at)?.label ?? ""
         case .roads: return kind(in: route.roads, at: at)?.label ?? ""
+        case .shade: return kind(in: light?.spans ?? [], at: at)?.label ?? ""
         case .wind:
             let effect = wind.effect(at: at)
             return abs(effect) < 1 ? "No wind" : "\(effect > 0 ? "Tailwind" : "Headwind") \(Format.speed(abs(effect)))"

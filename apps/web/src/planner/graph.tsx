@@ -11,12 +11,12 @@ import { DayStrip } from './day-strip.tsx';
 import type { PlannerState } from './use-planner.ts';
 
 const NO_WIND = [] as const;
+/** The numbers on this map belong to the points of the drawing, so the climbs go without. */
+const UNNUMBERED = [] as const;
 /** As tall while it is empty, so that the map keeps its place when the first line is drawn. */
 const BOX =
   'h-64 shrink-0 overflow-hidden border-t border-line px-6 pt-3.5 pb-3 [@media(min-width:1800px)]:h-84';
 const LENSES: readonly Lens[] = ['climbs', 'surface', 'roads', 'traffic', 'scenery', 'wind'];
-const QUIET = '#E6EBE5';
-const GROUND = '#DDEFE6';
 
 const still = (): void => {
   // Nothing moves by itself in the editor.
@@ -69,9 +69,11 @@ export const Graph = ({ planner }: { readonly planner: PlannerState }): JSX.Elem
       <RideGraph
         samples={samples}
         shown={part}
-        ground={lens === 'climbs' ? GROUND : QUIET}
+        lens={lens}
         areas={areas}
-        ticks={8}
+        climbs={UNNUMBERED}
+        wind={wind}
+        wide
         cursor={focus.cursor}
         playing={false}
         onCursor={focus.point}
