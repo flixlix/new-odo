@@ -105,7 +105,8 @@ nonisolated final class RideFlowTests: XCTestCase {
         wait(3)
         shoot("05-details")
         let details = app.scrollViews["details"]
-        let climb = app.buttons["climb-1"]
+        // Only the greatest climbs show at first.
+        let climb = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'climb-'")).firstMatch
         for _ in 0..<3 where !climb.isHittable { scroll(details) }
         if climb.exists {
             climb.tap()

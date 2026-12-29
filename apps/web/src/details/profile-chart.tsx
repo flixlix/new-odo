@@ -27,6 +27,7 @@ export const ProfileChart = ({
   shown,
   ground,
   areas,
+  wash,
 }: {
   readonly samples: readonly ElevationSample[];
   readonly scale: Scale;
@@ -34,6 +35,8 @@ export const ProfileChart = ({
   /** The colour under the line where there is nothing to say. */
   readonly ground: string;
   readonly areas: readonly Area[];
+  /** Pale colours, where a band below the heights carries the full ones. */
+  readonly wash: boolean;
 }): JSX.Element => {
   const { from, to } = shown;
   const [line, shapes] = useMemo(() => {
@@ -60,7 +63,7 @@ export const ProfileChart = ({
       aria-label={`Elevation between ${formatMetres(Math.min(...heights))} and ${formatMetres(Math.max(...heights))}`}
     >
       <polygon points={`0,100 ${line} 100,100`} fill={ground} />
-      <g>
+      <g fillOpacity={wash ? 0.22 : 1}>
         {shapes.map((shape) => (
           <polygon key={shape.from} points={shape.points} fill={shape.color} />
         ))}
