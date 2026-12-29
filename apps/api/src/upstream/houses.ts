@@ -19,28 +19,26 @@ const UNSAID = 5;
 
 type Corner = { readonly x: number; readonly y: number };
 
-/** Where a line of squares crosses the outline of a house, from left to right. */
-const crossings = (rings: readonly (readonly Corner[])[], y: number): number[] =>
-  rings
-    .flatMap((ring) =>
-      ring.flatMap((to, index) => {
-        const from = ring[index - 1];
-        return from === undefined || from.y > y === to.y > y
-          ? []
-          : [from.x + ((y - from.y) / (to.y - from.y)) * (to.x - from.x)];
-      }),
-    )
-    .toSorted((a, b) => a - b);
-
-/** Colours in a house on a grid of heights. Its yards stay empty. */
+/**
+ * Colours in houses on a grid of heights. Their yards stay empty. The map puts hundreds of houses of the same height
+ * into one shape, so this goes along the walls once, instead of through all of them for every row.
+ */
 const fill = (grid: Uint8Array, rings: readonly (readonly Corner[])[], height: number): void => {
-  const rows = rings.flatMap((ring) => ring.map(({ y }) => y));
-  const last = Math.min(SIZE - 1, Math.floor(Math.max(...rows)));
-  for (let row = Math.max(0, Math.floor(Math.min(...rows))); row <= last; row += 1) {
-    const edges = crossings(rings, row + 0.5);
-    for (let index = 0; index + 1 < edges.length; index += 2) {
-      const from = Math.max(0, Math.round(edges[index] ?? 0));
-      const to = Math.min(SIZE, Math.round(edges[index + 1] ?? 0));
+  const rows = Array.from({ length: SIZE }, (): number[] => []);
+  for (const ring of rings) {
+    for (const [index, to] of ring.entries()) {
+      const from = ring[index - 1] ?? to;
+      const last = Math.min(SIZE - 1, Math.ceil(Math.max(from.y, to.y) - 0.5) - 1);
+      for (let row = Math.max(0, Math.ceil(Math.min(from.y, to.y) - 0.5)); row <= last; row += 1) {
+        rows[row]?.push(from.x + ((row + 0.5 - from.y) / (to.y - from.y)) * (to.x - from.x));
+      }
+    }
+  }
+  for (const [row, walls] of rows.entries()) {
+    walls.sort((left, right) => left - right);
+    for (let index = 0; index + 1 < walls.length; index += 2) {
+      const from = Math.max(0, Math.round(walls[index] ?? 0));
+      const to = Math.min(SIZE, Math.round(walls[index + 1] ?? 0));
       if (to > from) {
         grid.fill(height, row * SIZE + from, row * SIZE + to);
       }
