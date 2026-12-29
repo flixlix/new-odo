@@ -11,30 +11,17 @@ import { outsideOf } from '#web/lib/along.ts';
 import { highlighted, painted } from '#web/lib/route-lines.ts';
 
 import { topicsOf } from './lens.ts';
-import type { Paint, Topics } from './lens.ts';
 import type { Area } from './profile-chart.tsx';
 import { Readout } from './readout.tsx';
 import { RideGraph } from './ride-graph.tsx';
 import { NOTABLE } from './tops.ts';
 import type { Focus } from './use-focus.ts';
+import { usePicked } from './use-picked.ts';
 
 /** Pixels between the route and the middle of a climb's number, which must not hide how steep it is. */
 const BESIDE = 20;
 /** Room for the map credits below a phone's little map. */
 const PHONE_PADDING = { bottom: 44, left: 36, right: 36, top: 30 };
-const usePicked = (route: Route, topics: Topics, focus: Focus): readonly Paint[] => {
-  const { lens, kind, climb, stretch } = focus;
-  // What is a speck on the whole ride can be what someone is looking for.
-  const close = kind !== null || stretch !== null;
-  return useMemo(() => {
-    const only = climb === null ? undefined : route.climbs[climb];
-    return topics[lens][close ? 'exact' : 'paints'].filter(
-      (paint) =>
-        (kind === null || paint.kind === kind) &&
-        (only === undefined || (paint.from >= only.from - 1 && paint.to <= only.to + 1)),
-    );
-  }, [route, topics, lens, kind, climb, close]);
-};
 
 const useMarkers = (route: Route, focus: Focus, preview: boolean): MapMarker[] => {
   const { lens, climb: chosen } = focus;

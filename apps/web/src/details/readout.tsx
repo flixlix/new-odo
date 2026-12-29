@@ -69,22 +69,29 @@ const AtCursor = ({
   route,
   samples,
   wind,
+  topics,
   startTime,
   focus,
   preview,
   full,
   at,
-}: Omit<ReadoutProps, 'topics'> & { readonly at: number }): JSX.Element => {
+}: ReadoutProps & { readonly at: number }): JSX.Element => {
   const { distance, duration } = route;
   const time = timeAt({ distance, duration, start: Date.parse(startTime) }, at);
   const surface = KIND_LABEL[spanAt(route.terrain, at) ?? 'unknown'];
   const kind = spanAt(route.roads, at);
   const road = kind === undefined ? '' : KIND_LABEL[kind];
   const grade = Math.round(gradeAt(samples, at));
+  const kindOf = (lens: Lens): string => {
+    const here = spanAt(topics[lens].exact, at);
+    return topics[lens].entries.find((entry) => entry.kind === here)?.label ?? '';
+  };
   const value: Readonly<Record<Lens, string>> = {
     climbs: `${SIGN[Math.sign(grade)] ?? ''}${Math.abs(grade)}%`,
     roads: road,
+    scenery: kindOf('scenery'),
     surface,
+    traffic: kindOf('traffic'),
     wind: windText(windAt(wind, at)),
   };
   return (

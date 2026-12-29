@@ -23,6 +23,13 @@ const SHOTS = path.join(ROOT, 'e2e-screenshots');
 const WEB = 'http://localhost:5173';
 const API = 'http://localhost:8787';
 const FAKE = 'http://localhost:8788';
+/** What the browser asks by itself, without the API in between. */
+const BROWSER_SERVICES = [
+  'https://photon.komoot.io',
+  'https://valhalla1.openstreetmap.de',
+  'https://api.open-meteo.com',
+  'https://tiles.openfreemap.org',
+];
 const PASSWORD = 'a-long-test-password';
 const STOCKACH = { latitude: 47.8528, longitude: 9.0116 };
 
@@ -278,10 +285,13 @@ const openContext = async (
     // CI has no graphics card, and drawing the map there can hold up a click for many seconds.
     context.setDefaultTimeout(LIVE ? 60_000 : 30_000);
     if (!LIVE) {
-      await context.route('https://photon.komoot.io/**', async (route) => {
-        const { pathname, search } = new URL(route.request().url());
-        await route.fulfill({ response: await context.request.get(`${FAKE}${pathname}${search}`) });
-      });
+      for (const service of BROWSER_SERVICES) {
+        // oxlint-disable-next-line no-await-in-loop
+        await context.route(`${service}/**`, async (route) => {
+          const { pathname, search } = new URL(route.request().url());
+          await route.fulfill({ response: await route.fetch({ url: `${FAKE}${pathname}${search}` }) });
+        });
+      }
     }
     const page = await context.newPage();
     const problems: string[] = [];
@@ -328,6 +338,57 @@ const showCobblestones = async (page: Page): Promise<void> => {
   }
 };
 
+/** Finds out what a button does, and what the roads should be like. */
+const pickRoads = async (page: Page): Promise<void> => {
+  await page.getByRole('button', { name: 'Undo' }).hover();
+  await page.getByRole('tooltip', { name: 'Undo' }).waitFor();
+  await shoot(page, 'draw');
+  const roads = page.getByRole('region', { name: 'Surface and roads' });
+  await roads.getByRole('button', { name: 'Surface and roads' }).click();
+  await roads.getByText('Unpaved', { exact: true }).click();
+  await shoot(page, 'draw-roads');
+  await roads.getByRole('button', { name: 'Surface and roads' }).click();
+};
+
+const lookAtMarks = async (page: Page): Promise<void> => {
+  const mark = await page.locator('.maplibregl-marker', { hasText: 'Start' }).first().boundingBox();
+  assert.ok(mark !== null && Math.abs(mark.width - mark.height) < 1, 'The mark of the start is round');
+  assert.equal(await page.locator('[title]').count(), 0, 'Tooltips are those of odo');
+};
+
+/** Draws a ride by hand, lets odo turn it into a loop, and keeps it. */
+const drawRide = async (page: Page): Promise<void> => {
+  await page.getByRole('link', { name: 'Draw it yourself' }).click();
+  await page.waitForURL('**/draw');
+  const points = page.getByRole('region', { name: 'Points' }).getByRole('listitem');
+  await points.first().waitFor();
+  const map = page.locator('.maplibregl-canvas');
+  await map.click({ position: { x: 640, y: 260 } });
+  await page.getByRole('button', { exact: true, name: 'Wind' }).waitFor();
+  await map.click({ position: { x: 700, y: 420 } });
+  await page.getByRole('button', { name: 'Back to the start' }).click();
+  assert.equal(await points.count(), 3, 'Every click is a point');
+  await page.keyboard.press('Control+z');
+  await page.keyboard.press('Control+Shift+z');
+  await page.getByText('steepest bit').waitFor();
+  await pickRoads(page);
+  await page.getByRole('button', { name: 'Let odo find a loop' }).click();
+  await page.getByRole('button', { name: /^Find a loop through your 2 points/u }).click();
+  await page.getByRole('button', { name: /^Best match/u }).waitFor({ timeout: 60_000 });
+  await page.getByRole('button', { exact: true, name: 'Wind' }).click();
+  await page.getByRole('button', { name: 'Cafés and bakeries on the way' }).click();
+  await shoot(page, 'draw-loop');
+  await page.getByLabel('Name of the ride').fill('My own way');
+  await page.getByRole('button', { name: 'Save ride' }).click();
+  await page.waitForURL('**/route/**');
+  await page.getByRole('heading', { level: 1, name: 'My own way' }).waitFor();
+  await lookAtMarks(page);
+  await page.getByRole('button', { name: 'More' }).click();
+  await page.getByRole('link', { name: 'Edit on map' }).click();
+  await points.nth(2).waitFor();
+  await page.getByText('steepest bit').waitFor();
+};
+
 const onDesk = async (page: Page): Promise<void> => {
   await signUp(page, `desk-${Date.now()}@example.com`);
   await onboard(page);
@@ -352,6 +413,7 @@ const onDesk = async (page: Page): Promise<void> => {
   await page.getByRole('button', { name: 'Plan a custom ride' }).click();
   await shoot(page, 'custom-ride');
   await pickTime(page);
+  await drawRide(page);
   await page.goto(`${WEB}/you`);
   await page.getByRole('listitem').filter({ hasText: 'km' }).first().waitFor();
   await shoot(page, 'you');
