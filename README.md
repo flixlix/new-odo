@@ -74,9 +74,14 @@ https://ridewithgps.com/api/api_clients with the redirect address `https://app.o
 `pnpm setup:garmin` for `RIDE_WITH_GPS_CLIENT_ID` and `RIDE_WITH_GPS_CLIENT_SECRET`. Without them odo hands over
 a GPX file instead.
 
+Titles of rides are written by a small model through [Vercel AI Gateway](https://vercel.com/docs/ai-gateway). On Vercel
+that needs no key, and the default model is covered by the free monthly credit. `TITLE_MODEL` picks another one,
+such as `anthropic/claude-haiku-5.5`, which needs bought credit. Anywhere else, set `AI_GATEWAY_API_KEY`. Without a
+key, or when the model does not answer within three seconds, rides get a title put together from fixed words.
+
 Migrations are not applied by a deployment. Run `pnpm db:migrate` first.
 
-These have defaults and can point to your own instances: `BROUTER_URL`, `OPEN_METEO_URL`, `OVERPASS_URL`,
+These have defaults and can point to your own instances: `AI_GATEWAY_URL`, `BROUTER_URL`, `OPEN_METEO_URL`, `OVERPASS_URL`,
 `PHOTON_URL`, `RIDE_WITH_GPS_URL`, `TERRAIN_URL`, `WIKIMEDIA_URL`. `BETTER_AUTH_URL` pins the address of the API; without it the API
 trusts the address it was asked at.
 

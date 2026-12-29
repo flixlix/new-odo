@@ -265,4 +265,9 @@ export const createFakeUpstreams = (): Hono =>
     .route('/planet', fakeTiles())
     .route('/', fakeValhalla({ elevationAt, winding }))
     .get('/w/api.php', (context) => context.json({}))
+    .post('/v1/chat/completions', (context) =>
+      context.req.header('authorization') === 'Bearer let-me-write'
+        ? context.json({ choices: [{ message: { content: '"Quiet Heron Ramble"\n', role: 'assistant' } }] })
+        : context.json({ error: { message: 'Unauthorized' } }, 401),
+    )
     .route('/', createFakeRideWithGps());

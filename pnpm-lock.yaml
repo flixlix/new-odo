@@ -74,6 +74,9 @@ importers:
       '@vercel/functions':
         specifier: ^4.0.8
         version: 4.0.8(ws@8.23.4)
+      '@vercel/oidc':
+        specifier: ^6.0.8
+        version: 6.0.8
       better-auth:
         specifier: ^1.7.32
         version: 1.7.32(@types/react@19.3.4)(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(@electric-sql/pglite@0.6.4)(@types/pg@8.23.1)(kysely@0.29.10)(pg@8.23.1))(pg@8.23.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.2)
