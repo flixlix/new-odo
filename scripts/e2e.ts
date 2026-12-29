@@ -23,6 +23,7 @@ const SHOTS = path.join(ROOT, 'e2e-screenshots');
 const WEB = 'http://localhost:5173';
 const API = 'http://localhost:8787';
 const FAKE = 'http://localhost:8788';
+const PASSWORD = 'a-long-test-password';
 const STOCKACH = { latitude: 47.8528, longitude: 9.0116 };
 
 const start = (
@@ -77,9 +78,42 @@ const signUp = async (page: Page, email: string): Promise<void> => {
   await shoot(page, 'welcome');
   await page.getByLabel('Name').fill('Test Rider');
   await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill('a-long-test-password');
+  await page.getByLabel('Password').fill(PASSWORD);
   await page.getByRole('button', { name: 'Create account' }).click();
   await page.waitForURL('**/onboarding');
+};
+
+/** Fills a field without any of the events that typing causes, as some password managers do. */
+const fillSilently = async (page: Page, label: string, value: string): Promise<void> => {
+  await page.getByLabel(label).evaluate((element, text) => {
+    if (element instanceof HTMLInputElement) {
+      element.value = text;
+    }
+  }, value);
+};
+
+/** Signs out and in again with a password manager that goes by what the fields say they are. */
+const signInAgain = async (page: Page, email: string): Promise<void> => {
+  await page.goto(`${WEB}/you`);
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await page.waitForURL('**/sign-in');
+  await page.getByRole('button', { name: 'I am new here' }).click();
+  await page.waitForURL('**/welcome');
+  await page.locator('input[autocomplete="new-password"]').waitFor();
+  await page.getByLabel('Email').fill(email);
+  await page.getByRole('button', { name: 'I already have an account' }).click();
+  await page.waitForURL('**/sign-in');
+  await page.locator('input[autocomplete="current-password"]').waitFor();
+  assert.equal(await page.getByLabel('Email').inputValue(), email, 'The email comes along');
+  // Whoever was here before is asked to sign in, not to sign up.
+  await page.goto(WEB);
+  await page.waitForURL('**/sign-in');
+  await page.locator('form input[autocomplete="username"]').waitFor();
+  await shoot(page, 'sign-in');
+  await fillSilently(page, 'Email', email);
+  await fillSilently(page, 'Password', PASSWORD);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.waitForURL(`${WEB}/`);
 };
 
 const onboard = async (page: Page): Promise<void> => {
@@ -266,13 +300,15 @@ const openContext = async (
 };
 
 const onPhone = async (page: Page): Promise<void> => {
-  await signUp(page, `phone-${Date.now()}@example.com`);
+  const email = `phone-${Date.now()}@example.com`;
+  await signUp(page, email);
   await onboard(page);
   await planRide(page);
   await preview(page);
   await ride(page);
   await customRide(page);
   await newProfile(page);
+  await signInAgain(page, email);
 };
 
 /** The map has to show what a warning is about. */
