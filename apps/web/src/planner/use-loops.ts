@@ -7,16 +7,17 @@ import { findLoops } from './auto.ts';
 import type { FoundLoop } from './auto.ts';
 import { cellsQuery, weatherSpots } from './forecast.ts';
 import { landAt, withLand } from './land.ts';
+import { linesBetween } from './legs.ts';
+import type { Routing } from './legs.ts';
 import type { Plan, PlanPoint } from './plan.ts';
-import { findLines, findWays } from './valhalla.ts';
-import type { Costing } from './valhalla.ts';
+import { findWays } from './valhalla.ts';
 
 export type LoopWish = {
   readonly plan: Plan;
   readonly wishes: RideWishes;
   readonly tastes: readonly Taste[];
   readonly rider: RiderModel;
-  readonly costing: Costing;
+  readonly costing: Routing;
   readonly startTime: string;
   readonly seed: number;
 };
@@ -58,7 +59,7 @@ export const useLoops = (): UseMutationResult<LoopAnswer, Error, LoopWish> => {
           wishes,
         },
         {
-          findLines: async (places) => findLines(places, costing),
+          findLines: async (places) => linesBetween(places, costing),
           findWays: async ({ points }) => {
             const { lights, ways } = await findWays(points, true);
             return { lights, ways: await withLand(points, ways) };

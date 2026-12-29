@@ -46,7 +46,8 @@ const localHour = (time: string): number => Number(time.slice(11, 13));
 const NO_RIDE = 'odo found no ride here. Try another start or a shorter distance.';
 const NO_WAY = 'odo found no way from here. Ride on for a moment and try again.';
 
-const explain = (error: unknown, nothing = NO_RIDE): never => {
+/** Says to the rider why there is no route. */
+export const explain = (error: unknown, nothing = NO_RIDE): never => {
   if (error instanceof NoRouteError) {
     throw error.message.includes('UpstreamError')
       ? new RequestError('upstream', 'The routing service is not answering. Try again in a moment.', {

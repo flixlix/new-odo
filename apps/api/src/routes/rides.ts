@@ -1,4 +1,4 @@
-import { DrawnInput, GenerateInput, RerouteInput, RouteUpdate, SuggestInput } from '@odo/contract';
+import { DrawnInput, GenerateInput, RerouteInput, RoadInput, RouteUpdate, SuggestInput } from '@odo/contract';
 import { toGpx } from '@odo/engine';
 import { Hono } from 'hono';
 import type { Context } from 'hono';
@@ -11,6 +11,7 @@ import { body, query } from '#api/context.ts';
 import type { Dependencies, SignedIn } from '#api/context.ts';
 import { storeDrawn } from '#api/drawn.ts';
 import { lightFor } from '#api/light.ts';
+import { findRoadLines } from '#api/lines.ts';
 import { createPlanner } from '#api/planner.ts';
 import { findProfile, findRider } from '#api/riders.ts';
 import { deleteRoute, findRoute, findShared, listRoutes, shareRoute, updateRoute } from '#api/route-store.ts';
@@ -50,6 +51,9 @@ export const rideRoutes = (dependencies: Dependencies): Hono<SignedIn> => {
       const { route } = await storeDrawn(dependencies, context.var.session, context.req.valid('json'));
       return context.json(route, 201);
     })
+    .post('/lines', body(RoadInput), async (context) =>
+      context.json(await findRoadLines(dependencies.services, context.req.valid('json'))),
+    )
     .get('/routes/:id', async (context) => {
       const { route } = await findRoute(database, context.var.session.userId, context.req.param('id'));
       return context.json(route);

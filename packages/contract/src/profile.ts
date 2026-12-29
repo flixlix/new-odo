@@ -28,6 +28,8 @@ export const RideWishes = z.object({
   direction: Direction,
   elevation: Elevation,
   length: RideLength,
+  /** For road bikes: the road rather than the cycle path beside it, unless that one is compulsory. */
+  preferRoad: z.boolean().optional(),
   quiet: z.boolean(),
   stop: Stop,
   surface: SurfacePreference,

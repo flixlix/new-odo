@@ -1,4 +1,4 @@
-import type { LatLon, RideWishes } from '@odo/contract';
+import type { LatLon, RideWishes, RoadType } from '@odo/contract';
 
 import type { RiderModel } from './effort.ts';
 import { distanceForDuration, estimateDuration } from './effort.ts';
@@ -6,7 +6,7 @@ import { ascentAndDescent, sampleElevation } from './elevation.ts';
 import { trackLength } from './geo.ts';
 import type { Line } from './raw-route.ts';
 import { overlapShare } from './raw-route.ts';
-import { roadSpans, sharesOf, terrainSpans } from './ways.ts';
+import { roadSpans, sharesOf, staysOnRoad, terrainSpans } from './ways.ts';
 
 /** Metres of ascent per kilometre that each preference aims for. */
 const ASCENT_PER_KM: Readonly<Record<RideWishes['elevation'], number>> = {
@@ -72,17 +72,23 @@ export const scoreLine = (line: Line, request: GenerateRequest): number => {
   const terrain = sharesOf(terrainSpans(line));
   const paved = terrain.find((share) => share.kind === 'asphalt')?.share ?? 0;
   const cobbles = terrain.find((share) => share.kind === 'cobblestones')?.share ?? 0;
-  const cars = sharesOf(roadSpans(line)).find((share) => share.kind === 'country_road')?.share ?? 0;
+  const roads = sharesOf(roadSpans(line));
+  const shareOn = (kind: RoadType): number => roads.find((share) => share.kind === kind)?.share ?? 0;
+  const onRoad = staysOnRoad(rider.bike, wishes);
   const pavedTarget =
     { mixed: 0.55, paved: 1, unpaved: 0.2 }[wishes.surface] - rider.calibration.unpavedTaste * 0.15;
   const surfacePenalty =
     wishes.surface === 'mixed' ? Math.abs(paved - pavedTarget) * 0.6 : Math.abs(paved - pavedTarget);
-  const carPenalty = cars * ((wishes.quiet ? 2 : 0.8) - rider.calibration.trafficTolerance);
+  // Who asks for the road does not mind cars as such, but may still want few of them.
+  const cars = { calm: onRoad ? 1 : 2, usual: onRoad ? 0 : 0.8 }[wishes.quiet ? 'calm' : 'usual'];
+  const carPenalty = shareOn('country_road') * (cars - rider.calibration.trafficTolerance);
+  const cyclewayPenalty = onRoad ? shareOn('cycleway') * 1.5 : 0;
   return (
     lengthPenalty(fitOf(line, request)) +
     climbPenalty(climbing, wishes) +
     surfacePenalty +
     carPenalty +
+    cyclewayPenalty +
     cobbles * 2 +
     overlapShare(line.track) * 3
   );

@@ -120,3 +120,63 @@ describe('the public routing server', () => {
     expect(second - first).toBeGreaterThan(400);
   });
 });
+
+describe('a road bike that stays on the road', () => {
+  const onRoad = { ...from(9), wishes: { ...wishes, preferRoad: true } };
+
+  it('has ways found by a profile of its own, which is sent when the server does not know it', async () => {
+    const known = new Set<string>();
+    const asked: string[] = [];
+    const engineFor = createBrouter('http://test', async (address, init) => {
+      const url = new URL(address);
+      if (init?.method === 'POST') {
+        const name = url.pathname.split('/').at(-1) ?? '';
+        known.add(name);
+        asked.push(`send ${name}`);
+        return Response.json({ profileid: name });
+      }
+      const profile = url.searchParams.get('profile') ?? '';
+      asked.push(profile);
+      const coordinates = [
+        [9, 47],
+        [9, 47.1],
+      ];
+      return known.has(profile)
+        ? Response.json({ features: [{ geometry: { coordinates }, properties: {} }] })
+        : new Response(`profile ${profile}.brf does not exist`, { status: 400 });
+    });
+    const engine = engineFor('road');
+    await engine(onRoad);
+    await engine(onRoad);
+    const [name = ''] = asked;
+
+    expect(name).toMatch(/^custom_odo/u);
+    expect(asked).toStrictEqual([name, `send ${name}`, name, name]);
+  });
+
+  it('says so when the server does not take the profile, and does not use the cycle paths instead', async () => {
+    const engineFor = createBrouter('http://test', async (_, init) =>
+      init?.method === 'POST'
+        ? Response.json({ error: 'Profile error: line 7' })
+        : new Response('profile x.brf does not exist', { status: 400 }),
+    );
+
+    await expect(engineFor('road')(onRoad)).rejects.toThrow('Profile error');
+  });
+
+  it('is nothing for other bikes', async () => {
+    const profiles: (string | null)[] = [];
+    const engineFor = createBrouter('http://test', async (url) => {
+      profiles.push(new URL(url).searchParams.get('profile'));
+      const coordinates = [
+        [9, 47],
+        [9, 47.1],
+      ];
+      return Response.json({ features: [{ geometry: { coordinates }, properties: {} }] });
+    });
+
+    await engineFor('gravel')(onRoad);
+
+    expect(profiles).toStrictEqual(['gravel']);
+  });
+});

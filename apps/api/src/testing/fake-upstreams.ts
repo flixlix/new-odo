@@ -239,14 +239,25 @@ const createFakeRideWithGps = (): Hono => {
   );
 };
 
-export const createFakeUpstreams = (): Hono =>
-  new Hono()
+export const createFakeUpstreams = (): Hono => {
+  /** What was sent to BRouter, which keeps it for a while. */
+  const profiles = new Set<string>();
+  return new Hono()
     .get('/brouter', (context) => {
       const lonlats = context.req.query('lonlats') ?? '';
+      const profile = context.req.query('profile') ?? '';
+      if (profile.startsWith('custom_') && !profiles.has(profile)) {
+        return context.text(`profile ${profile}.brf does not exist`, 400);
+      }
       // The Atlantic has no roads.
       return parsePlace(lonlats).lon < -20
         ? context.text('from-position not mapped in existing datafile', 400)
         : context.json(brouter(lonlats));
+    })
+    .post('/brouter/profile/:name', (context) => {
+      const { name } = context.req.param();
+      profiles.add(name);
+      return context.json({ profileid: name });
     })
     .get('/v1/forecast', (context) => {
       const { latitude = '', start_date: from = '', end_date: to = '' } = context.req.query();
@@ -273,3 +284,4 @@ export const createFakeUpstreams = (): Hono =>
     )
     .route('/', createFakeLand())
     .route('/', createFakeRideWithGps());
+};

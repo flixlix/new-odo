@@ -6,11 +6,11 @@ import type { UseQueryResult } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 
 import { lineQuery, waysQuery } from './legs.ts';
-import type { LegAsk } from './legs.ts';
+import type { LegAsk, Routing } from './legs.ts';
 import { joinLegs } from './lines.ts';
 import type { Joined, LegData } from './lines.ts';
 import type { Plan, PlanPoint } from './plan.ts';
-import type { Costing, LegLine } from './valhalla.ts';
+import type { LegLine } from './valhalla.ts';
 
 type Answers<Answer> = {
   readonly data: readonly (Answer | undefined)[];
@@ -86,7 +86,7 @@ const draw = (
 /** Turns the points of a plan into a route, asking only for what is new. */
 export const useDrawing = (
   plan: Plan,
-  costing: Costing,
+  costing: Routing,
   { rider, startTime }: { readonly rider: RiderModel; readonly startTime: string },
 ): Drawing => {
   const asks = useMemo(

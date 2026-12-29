@@ -364,7 +364,14 @@ const pickRoads = async (page: Page): Promise<void> => {
   await shoot(page, 'draw');
   const roads = page.getByRole('region', { name: 'Surface and roads' });
   await roads.getByRole('button', { name: 'Surface and roads' }).click();
+  await roads.getByText('Road', { exact: true }).click();
+  const found = page.waitForResponse((response) => response.url().endsWith('/api/lines'));
+  await roads.getByText('Road over cycle path').click();
+  const { status } = await found.then((response) => ({ status: response.status() }));
+  assert.equal(status, 200, 'A road bike finds its way on the road');
+  await shoot(page, 'draw-road-bike');
   await roads.getByText('Unpaved', { exact: true }).click();
+  assert.equal(await roads.getByText('Road over cycle path').count(), 0, 'Gravel is not found on the road');
   await shoot(page, 'draw-roads');
   await roads.getByRole('button', { name: 'Surface and roads' }).click();
 };

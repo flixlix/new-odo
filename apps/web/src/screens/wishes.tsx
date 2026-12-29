@@ -6,6 +6,7 @@ import type { JSX } from 'react';
 import { Compass } from '#web/components/compass.tsx';
 import { Chips, Segmented, Slider, Switch } from '#web/components/controls.tsx';
 import type { Option } from '#web/components/controls.tsx';
+import { RoadSwitch } from '#web/components/road-switch.tsx';
 import { formatDuration } from '#web/lib/format.ts';
 import { BIKES, ELEVATIONS, SURFACES } from '#web/lib/options.ts';
 import { riderQuery } from '#web/lib/queries.ts';
@@ -84,58 +85,63 @@ const LengthPicker = ({ wishes, onChange }: WishesProps): JSX.Element => {
 };
 
 /** Everything a rider can ask of a route, shared by profiles and custom rides. */
-export const WishesForm = ({ wishes, onChange }: WishesProps): JSX.Element => (
-  <div className="space-y-7">
-    <LengthPicker wishes={wishes} onChange={onChange} />
-    <Segmented
-      name="elevation"
-      label="Elevation"
-      options={ELEVATIONS}
-      value={wishes.elevation}
-      onChange={(elevation) => {
-        onChange({ ...wishes, elevation });
-      }}
-    />
-    <Segmented
-      name="surface"
-      label="Surface"
-      options={SURFACES}
-      value={wishes.surface}
-      onChange={(surface) => {
-        onChange({ ...wishes, surface });
-      }}
-    />
-    <Chips
-      name="stop"
-      label="On the way"
-      options={STOPS}
-      values={[wishes.stop]}
-      onChange={([stop = 'none']) => {
-        onChange({ ...wishes, stop });
-      }}
-    />
-    <Switch
-      label="Quiet roads"
-      hint="Even if the ride gets a bit longer"
-      on={wishes.quiet}
-      onChange={(quiet) => {
-        onChange({ ...wishes, quiet });
-      }}
-    />
-    <Compass
-      value={wishes.direction}
-      onChange={(direction) => {
-        onChange({ ...wishes, direction });
-      }}
-    />
-    <Chips
-      name="bike"
-      label="Bike"
-      options={[{ label: 'My usual', value: 'usual' }, ...BIKES]}
-      values={[wishes.bike ?? 'usual']}
-      onChange={([bike = 'usual']) => {
-        onChange({ ...wishes, bike: bike === 'usual' ? null : bike });
-      }}
-    />
-  </div>
-);
+export const WishesForm = ({ wishes, onChange }: WishesProps): JSX.Element => {
+  const { data: rider } = useQuery(riderQuery);
+  const isRoadBike = (wishes.bike ?? rider?.bike) === 'road';
+  return (
+    <div className="space-y-7">
+      <LengthPicker wishes={wishes} onChange={onChange} />
+      <Segmented
+        name="elevation"
+        label="Elevation"
+        options={ELEVATIONS}
+        value={wishes.elevation}
+        onChange={(elevation) => {
+          onChange({ ...wishes, elevation });
+        }}
+      />
+      <Segmented
+        name="surface"
+        label="Surface"
+        options={SURFACES}
+        value={wishes.surface}
+        onChange={(surface) => {
+          onChange({ ...wishes, surface });
+        }}
+      />
+      <Chips
+        name="stop"
+        label="On the way"
+        options={STOPS}
+        values={[wishes.stop]}
+        onChange={([stop = 'none']) => {
+          onChange({ ...wishes, stop });
+        }}
+      />
+      <Switch
+        label="Quiet roads"
+        hint="Even if the ride gets a bit longer"
+        on={wishes.quiet}
+        onChange={(quiet) => {
+          onChange({ ...wishes, quiet });
+        }}
+      />
+      <Compass
+        value={wishes.direction}
+        onChange={(direction) => {
+          onChange({ ...wishes, direction });
+        }}
+      />
+      <Chips
+        name="bike"
+        label="Bike"
+        options={[{ label: 'My usual', value: 'usual' }, ...BIKES]}
+        values={[wishes.bike ?? 'usual']}
+        onChange={([bike = 'usual']) => {
+          onChange({ ...wishes, bike: bike === 'usual' ? null : bike });
+        }}
+      />
+      {isRoadBike && wishes.surface !== 'unpaved' ? <RoadSwitch wishes={wishes} onChange={onChange} /> : null}
+    </div>
+  );
+};
