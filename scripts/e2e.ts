@@ -353,6 +353,12 @@ const pickRoads = async (page: Page): Promise<void> => {
   await roads.getByRole('button', { name: 'Surface and roads' }).click();
 };
 
+const lookAtMarks = async (page: Page): Promise<void> => {
+  const mark = await page.locator('.maplibregl-marker', { hasText: 'Start' }).first().boundingBox();
+  assert.ok(mark !== null && Math.abs(mark.width - mark.height) < 1, 'The mark of the start is round');
+  assert.equal(await page.locator('[title]').count(), 0, 'Tooltips are those of odo');
+};
+
 /** Draws a ride by hand, lets odo turn it into a loop, and keeps it. */
 const drawRide = async (page: Page): Promise<void> => {
   await page.getByRole('link', { name: 'Draw it yourself' }).click();
@@ -379,6 +385,7 @@ const drawRide = async (page: Page): Promise<void> => {
   await page.getByRole('button', { name: 'Save ride' }).click();
   await page.waitForURL('**/route/**');
   await page.getByRole('heading', { level: 1, name: 'My own way' }).waitFor();
+  await lookAtMarks(page);
   await page.getByRole('button', { name: 'More' }).click();
   await page.getByRole('link', { name: 'Edit on map' }).click();
   await points.nth(2).waitFor();

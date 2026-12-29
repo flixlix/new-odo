@@ -63,8 +63,8 @@ const CLEAR = 19;
 
 const MARK: Readonly<Record<Exclude<MapMarker['kind'], 'climb'>, string>> = {
   home: 'grid size-9 place-items-center rounded-full bg-ink text-white shadow-float',
-  start: 'size-4 rounded-full border-[3px] border-white bg-ink shadow-float',
-  stop: 'size-5 rounded-full border-4 border-white bg-primary shadow-float',
+  start: 'block size-4 rounded-full border-[3px] border-white bg-ink shadow-float',
+  stop: 'block size-5 rounded-full border-4 border-white bg-primary shadow-float',
 };
 const CLIMB =
   'numbers font-bold grid size-[1.125rem] place-items-center rounded-full bg-ink text-[0.6875rem] leading-none text-white';

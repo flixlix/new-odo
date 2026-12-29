@@ -1,4 +1,5 @@
-import { distanceBetween, terrainOf } from '@odo/engine';
+import { distanceBetween, shareOf, sharesOf, terrainSpans, toLine } from '@odo/engine';
+import type { Line } from '@odo/engine';
 
 import { withLand } from './land.ts';
 import { findAlternates, findWays } from './valhalla.ts';
@@ -13,17 +14,9 @@ const lengthOf = ({ points }: LegLine): number =>
   points.slice(1).reduce((sum, point, index) => sum + distanceBetween(points[index] ?? point, point), 0);
 
 /** The share of a line that is gravel or earth. */
-export const gravelShare = ({ points }: LegLine, { ways }: LegWays): number => {
-  let loose = 0;
-  let whole = 0;
-  for (const [index, tags] of ways.entries()) {
-    const [from, to] = [points[index], points[index + 1]];
-    const length = from === undefined || to === undefined ? 0 : distanceBetween(from, to);
-    const terrain = terrainOf(tags);
-    whole += length;
-    loose += terrain === 'gravel' || terrain === 'dirt' ? length : 0;
-  }
-  return whole === 0 ? 0 : loose / whole;
+export const looseShare = (line: Line): number => {
+  const shares = sharesOf(terrainSpans(line));
+  return shareOf(shares, 'gravel') + shareOf(shares, 'dirt');
 };
 
 /** Whether the routing server should offer several lines, to keep the one with the most gravel. */
@@ -46,7 +39,7 @@ export const findGravel = async (from: Via, to: Via, costing: Costing): Promise<
     [first, ...near].map(async (line) => {
       // A line that nobody knows anything about cannot win, but is no reason to have none.
       const ways = await findWays(line.points).catch(() => null);
-      return { line, share: ways === null ? -1 : gravelShare(line, ways), ways };
+      return { line, share: ways === null ? -1 : looseShare(toLine({ ...line, ways: ways.ways })), ways };
     }),
   );
   const [best = { line: first, ways: null }] = compared.toSorted((a, b) => b.share - a.share);
