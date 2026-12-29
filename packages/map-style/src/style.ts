@@ -336,7 +336,17 @@ const labelLayers = (): LayerSpecification[] => [
       // Steps aside for the route and the marks on it.
       'text-radial-offset': 0.9,
       'text-size': width(...sizes),
-      'text-variable-anchor': ['center', 'top', 'bottom', 'left', 'right'],
+      'text-variable-anchor': [
+        'center',
+        'top',
+        'bottom',
+        'left',
+        'right',
+        'bottom-right',
+        'bottom-left',
+        'top-right',
+        'top-left',
+      ],
     },
     paint: {
       'text-color': id === 'hamlet' ? colors.mapTextMuted : colors.mapText,
