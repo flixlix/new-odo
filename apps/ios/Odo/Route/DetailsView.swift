@@ -7,6 +7,7 @@ struct DetailsView: View {
     let route: Route
     let topics: [Lens: Topic]
     let conditions: Loadable<Conditions>
+    let light: Loadable<RideLight?>
     let onRetry: () async -> Void
     @State private var reached: Set<Lens> = []
     @State private var allClimbs = false
@@ -37,8 +38,9 @@ struct DetailsView: View {
                 case .loaded(let conditions):
                     if let forecast = conditions.forecast {
                         composition(.wind, forecast.windText, hours: forecast.wind).reading(.wind, $reached)
-                        WeatherPart(forecast: forecast)
                     }
+                    shade
+                    if let forecast = conditions.forecast { WeatherPart(forecast: forecast) }
                     PreparePart(items: conditions.prepare)
                 }
             }
@@ -134,7 +136,16 @@ struct DetailsView: View {
         }
     }
 
-    // MARK: Surface, roads and wind
+    // MARK: Surface, roads, wind and shade
+
+    /// Left out where odo cannot tell.
+    @ViewBuilder private var shade: some View {
+        switch light {
+        case .loaded(let light?): composition(.shade, light.text).reading(.shade, $reached)
+        case .loading: composition(.shade, "Looking for trees, houses and hills along the way.")
+        default: EmptyView()
+        }
+    }
 
     /// How much there is of each kind. Tapping one shows where it is, on the graph and on the map.
     private func composition(_ lens: Lens, _ text: String, hours: [WindHour] = []) -> some View {

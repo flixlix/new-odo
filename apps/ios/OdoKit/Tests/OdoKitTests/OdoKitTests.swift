@@ -38,6 +38,15 @@ struct FixtureTests {
         #expect(!forecast.windEffect.isEmpty)
     }
 
+    @Test func readsSunAndShade() throws {
+        let light: RideLight = try fixture("light")
+        let route: Route = try fixture("route")
+        #expect(light.spans.last?.to == route.distance)
+        #expect(light.overview.map(\.kind) == [.sun, .shade])
+        // Where the heights of trees are not known, the API says `null`.
+        #expect(try Wire.decoder.decode(RideLight?.self, from: Data("null".utf8)) == nil)
+    }
+
     @Test func readsEverythingElse() throws {
         let rider: Rider = try fixture("rider")
         let profiles: [RouteProfile] = try fixture("profiles")

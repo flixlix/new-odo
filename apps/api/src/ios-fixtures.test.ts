@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
-import { Conditions, Photo, PlaceResults, Rider, Route, RouteProfile } from '@odo/contract';
+import { Conditions, Photo, PlaceResults, RideLight, Rider, Route, RouteProfile } from '@odo/contract';
 import { describe, expect, it } from 'vite-plus/test';
 import { z } from 'zod';
 
@@ -11,6 +11,7 @@ const FIXTURES = path.resolve(import.meta.dirname, '../../../apps/ios/OdoKit/Tes
 describe('the answers the iOS app is tested with', () => {
   it.each([
     ['conditions', Conditions],
+    ['light', RideLight],
     ['photos', z.array(Photo)],
     ['places', PlaceResults],
     ['profiles', z.array(RouteProfile)],

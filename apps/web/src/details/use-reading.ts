@@ -10,7 +10,7 @@ const READING_LINE = 130;
 /** How long the page may scroll by itself after a tap before it counts as reading on. */
 const HUSH = 900;
 
-const LENSES: readonly Lens[] = ['climbs', 'surface', 'roads', 'traffic', 'scenery', 'wind'];
+const LENSES: readonly Lens[] = ['climbs', 'surface', 'roads', 'traffic', 'scenery', 'wind', 'shade'];
 
 export type Reading = {
   readonly page: RefObject<HTMLDivElement | null>;

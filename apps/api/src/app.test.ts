@@ -4,6 +4,7 @@ import {
   Conditions,
   Delivery,
   Photo,
+  RideLight,
   Rider,
   Route,
   RouteProfile,
@@ -64,11 +65,13 @@ const buildApp = async (
       {
         aiGateway: base,
         brouter: base,
+        houses: `${base}/houses`,
         openMeteo: base,
         overpass: base,
         photon: base,
         rideWithGps: base,
         terrain: base,
+        trees: `${base}/trees`,
         wikimedia: base,
       },
       {
@@ -201,6 +204,18 @@ describe('the API', { timeout: 30_000 }, () => {
     expect(conditions.sections).toHaveLength(route.sections.length);
     expect(conditions.prepare.map((item) => item.kind)).toContain('water');
     expect(conditions.warnings.map((warning) => warning.kind)).toContain('construction');
+  });
+
+  it('knows where a ride is in the sun and in the shade, and that the sun is down at night', async () => {
+    const route = await suggest(false);
+    const day = await send('GET', `/routes/${route.id}/light`, RideLight);
+    const night = await send('GET', `/routes/${route.id}/light?startTime=2026-06-24T22:00:00Z`, RideLight);
+
+    expect(day.spans.at(-1)?.to).toBeCloseTo(route.distance);
+    expect(new Set(day.spans.map(({ kind }) => kind))).toStrictEqual(new Set(['shade', 'sun']));
+    expect(day.overview.length).toBeLessThan(day.spans.length);
+    expect(day.text).toMatch(/^About \d+% of this ride is in the shade/u);
+    expect(night.spans).toStrictEqual([{ from: 0, kind: 'dark', to: route.distance }]);
   });
 
   it('has no forecast for a ride next spring, but still an answer', async () => {

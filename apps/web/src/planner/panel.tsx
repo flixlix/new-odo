@@ -186,6 +186,7 @@ const DetailsTab = ({ planner }: { readonly planner: PlannerState }): JSX.Elemen
       focus={focus}
       reading={reading}
       around={drawn.around}
+      light={null}
       className="min-h-0 flex-1 fade-ends px-5 pt-3 pb-6"
     />
   );

@@ -10,6 +10,7 @@ import { conditionsFor } from '#api/conditions.ts';
 import { body, query } from '#api/context.ts';
 import type { Dependencies, SignedIn } from '#api/context.ts';
 import { storeDrawn } from '#api/drawn.ts';
+import { lightFor } from '#api/light.ts';
 import { createPlanner } from '#api/planner.ts';
 import { findProfile, findRider } from '#api/riders.ts';
 import { deleteRoute, findRoute, findShared, listRoutes, shareRoute, updateRoute } from '#api/route-store.ts';
@@ -79,6 +80,11 @@ export const rideRoutes = (dependencies: Dependencies): Hono<SignedIn> => {
       const rider = await findRider(database, session);
       return context.json(await conditionsFor(dependencies, stored, rider, startTime));
     })
+    .get('/routes/:id/light', query(StartTime), async (context) => {
+      const { route } = await findRoute(database, context.var.session.userId, context.req.param('id'));
+      const { startTime = route.startTime } = context.req.valid('query');
+      return context.json(await lightFor(dependencies, route, startTime));
+    })
     .get('/routes/:id/photos', async (context) => {
       const { route } = await findRoute(database, context.var.session.userId, context.req.param('id'));
       return context.json(await photosAlong(dependencies, route));
@@ -112,6 +118,11 @@ export const sharedRoutes = (dependencies: Dependencies): Hono => {
       const stored = await findShared(database, context.req.param('shareId'));
       const startTime = context.req.valid('query').startTime ?? stored.route.startTime;
       return context.json(await conditionsFor(dependencies, stored, VISITOR, startTime));
+    })
+    .get('/shared/:shareId/light', query(StartTime), async (context) => {
+      const { route } = await findShared(database, context.req.param('shareId'));
+      const { startTime = route.startTime } = context.req.valid('query');
+      return context.json(await lightFor(dependencies, route, startTime));
     })
     .get('/shared/:shareId/photos', async (context) => {
       const { route } = await findShared(database, context.req.param('shareId'));

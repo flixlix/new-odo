@@ -1,4 +1,4 @@
-import type { Route, Steepness, WindEffect } from '@odo/contract';
+import type { Light, RideLight, Route, Steepness, WindEffect } from '@odo/contract';
 import { sharesOf } from '@odo/engine';
 import type { Calm, Scenery, Surroundings } from '@odo/engine';
 import { colors } from '@odo/map-style';
@@ -9,12 +9,12 @@ import { KIND_COLOR, KIND_LABEL, STEEPNESS_COLOR } from './look.ts';
 import type { Kind } from './look.ts';
 
 /** The one topic that the map and the graph talk about at a time. */
-export type Lens = 'climbs' | 'roads' | 'scenery' | 'surface' | 'traffic' | 'wind';
+export type Lens = 'climbs' | 'roads' | 'scenery' | 'shade' | 'surface' | 'traffic' | 'wind';
 
 export type Effect = 'head' | 'side' | 'tail';
 
 /** What a stretch can be, whichever topic it belongs to. */
-export type PaintKind = Calm | Effect | Kind | Scenery | Steepness;
+export type PaintKind = Calm | Effect | Kind | Light | Scenery | Steepness;
 
 type Span = Stretch & { readonly kind: PaintKind };
 
@@ -41,6 +41,7 @@ export const LENS_LABEL: Readonly<Record<Lens, string>> = {
   climbs: 'Climbs',
   roads: 'Roads',
   scenery: 'Scenery',
+  shade: 'Shade',
   surface: 'Surface',
   traffic: 'Traffic',
   wind: 'Wind',
@@ -58,11 +59,14 @@ const COLOR: Readonly<Record<PaintKind, string>> = {
   ...STEEPNESS_COLOR,
   busy: colors.roadCountry,
   calm: colors.roadBackroad,
+  dark: colors.lightDark,
   forest: colors.sceneryForest,
   free: colors.roadCycleway,
   head: colors.headwind,
   open: colors.sceneryOpen,
+  shade: colors.lightShade,
   side: colors.windNeutral,
+  sun: colors.lightSun,
   tail: colors.tailwind,
   town: colors.sceneryTown,
   water: colors.sceneryWater,
@@ -72,11 +76,14 @@ const LABEL: Readonly<Record<Exclude<PaintKind, Steepness>, string>> = {
   ...KIND_LABEL,
   busy: 'Busy road',
   calm: 'Quiet road',
+  dark: 'Sun is down',
   forest: 'Woods',
   free: 'No cars',
   head: 'Headwind',
   open: 'Open country',
+  shade: 'In the shade',
   side: 'Little effect',
+  sun: 'In the sun',
   tail: 'Tailwind',
   town: 'Built-up',
   water: 'By the water',
@@ -123,13 +130,23 @@ export const windSpans = (effects: readonly WindEffect[]): (Stretch & { readonly
 const coloured = (spans: readonly Span[]): Paint[] =>
   spans.map(({ from, kind, to }) => ({ color: COLOR[kind], from, kind, to }));
 
+const entriesOf = (spans: readonly (Stretch & { readonly kind: Exclude<PaintKind, Steepness> })[]): Entry[] =>
+  sharesOf(spans).map((share) => ({ ...share, color: COLOR[share.kind], label: LABEL[share.kind] }));
+
 const composed = (
   spans: readonly (Stretch & { readonly kind: Exclude<PaintKind, Steepness> })[],
   distance: number,
 ): Topic => ({
-  entries: sharesOf(spans).map((share) => ({ ...share, color: COLOR[share.kind], label: LABEL[share.kind] })),
+  entries: entriesOf(spans),
   exact: coloured(withoutSpecks(spans, 0)),
   paints: coloured(withoutSpecks(spans, distance)),
+});
+
+/** Shadows are so short that joining specks to their neighbours would lie, so the API has a calm version. */
+const lightOf = (light: RideLight | null): Topic => ({
+  entries: entriesOf(light?.spans ?? []),
+  exact: coloured(light?.spans ?? []),
+  paints: coloured(light?.overview ?? []),
 });
 
 const steepnessOf = ({ climbs }: Pick<Route, 'climbs'>): Topic => {
@@ -146,10 +163,12 @@ export const topicsOf = (
   wind: readonly WindEffect[],
   /** Only known in the editor, which has the way under every piece of the line. */
   around?: Pick<Surroundings, 'calm' | 'scenery'>,
+  light: RideLight | null = null,
 ): Topics => ({
   climbs: steepnessOf(route),
   roads: composed(route.roads, route.distance),
   scenery: composed(around?.scenery ?? [], route.distance),
+  shade: lightOf(light),
   surface: composed(route.terrain, route.distance),
   traffic: composed(around?.calm ?? [], route.distance),
   wind: composed(windSpans(wind), route.distance),

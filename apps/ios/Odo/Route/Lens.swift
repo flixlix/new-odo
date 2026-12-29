@@ -3,7 +3,7 @@ import SwiftUI
 
 /// The one topic that the map and the graph talk about at a time, in the order of the page.
 enum Lens: CaseIterable, Hashable {
-    case climbs, surface, roads, wind
+    case climbs, surface, roads, wind, shade
 
     var label: String {
         switch self {
@@ -11,6 +11,7 @@ enum Lens: CaseIterable, Hashable {
         case .surface: "Surface"
         case .roads: "Roads"
         case .wind: "Wind"
+        case .shade: "Shade"
         }
     }
 }
@@ -21,6 +22,7 @@ nonisolated enum PaintKind: Hashable {
     case surface(Terrain)
     case road(RoadType)
     case wind(WindFeel)
+    case light(Light)
 
     var label: String {
         switch self {
@@ -31,6 +33,7 @@ nonisolated enum PaintKind: Hashable {
         case .surface(let terrain): terrain.label
         case .road(let road): road.label
         case .wind(let feel): feel.label
+        case .light(let light): light.label
         }
     }
 
@@ -53,6 +56,9 @@ nonisolated enum PaintKind: Hashable {
         case .wind(.tail): Palette.tailwind
         case .wind(.side): Palette.windNeutral
         case .wind(.head): Palette.headwind
+        case .light(.sun): Palette.lightSun
+        case .light(.shade): Palette.lightShade
+        case .light(.dark): Palette.lightDark
         }
     }
 }
@@ -100,12 +106,26 @@ struct Topic {
         )
     }
 
-    static func all(of route: Route, wind: [WindEffect]) -> [Lens: Topic] {
+    /// Shadows are so short that joining specks to their neighbours would lie, so the API has a calm version.
+    static func shade(_ light: RideLight?) -> Topic {
+        func pieces(_ spans: [WaySpan<Light>]) -> [Piece] {
+            spans.map { Piece(stretch: Stretch(from: $0.from, to: $0.to), kind: .light($0.kind)) }
+        }
+        let spans = light?.spans ?? []
+        return Topic(
+            pieces: pieces(light?.overview ?? []),
+            exact: pieces(spans),
+            entries: shares(of: spans).map { Entry(kind: .light($0.kind), distance: $0.distance, share: $0.share) }
+        )
+    }
+
+    static func all(of route: Route, wind: [WindEffect], light: RideLight?) -> [Lens: Topic] {
         [
             .climbs: climbs(of: route),
             .surface: composed(route.terrain, distance: route.distance, as: PaintKind.surface),
             .roads: composed(route.roads, distance: route.distance, as: PaintKind.road),
             .wind: composed(wind.spans, distance: route.distance, as: PaintKind.wind),
+            .shade: shade(light),
         ]
     }
 }

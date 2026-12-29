@@ -99,3 +99,20 @@ export const Conditions = z.object({
   warnings: z.array(Warning),
 });
 export type Conditions = z.infer<typeof Conditions>;
+
+/** Above a ride with a clear sky: the sun itself, the shadow of a tree, house or hill, or no sun at all. */
+export const Light = z.enum(['sun', 'shade', 'dark']);
+export type Light = z.infer<typeof Light>;
+
+export const LightSpan = z.object({ from: z.number(), kind: Light, to: z.number() });
+export type LightSpan = z.infer<typeof LightSpan>;
+
+export const RideLight = z.object({
+  /** What there is more of in each part of the ride, for a map of all of it. */
+  overview: z.array(LightSpan),
+  /** Every shadow, for a closer look and to add up. */
+  spans: z.array(LightSpan),
+  startTime: z.iso.datetime({ offset: true }),
+  text: z.string(),
+});
+export type RideLight = z.infer<typeof RideLight>;

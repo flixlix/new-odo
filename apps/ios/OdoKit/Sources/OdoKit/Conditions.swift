@@ -144,3 +144,25 @@ public struct Conditions: Codable, Hashable, Sendable {
     public var sections: [SectionConditions]
     public var warnings: [Warning]
 }
+
+/// Above a ride with a clear sky: the sun itself, the shadow of a tree, house or hill, or no sun at all.
+public enum Light: String, Codable, Sendable {
+    case sun, shade, dark
+
+    public var label: String {
+        switch self {
+        case .sun: "In the sun"
+        case .shade: "In the shade"
+        case .dark: "Sun is down"
+        }
+    }
+}
+
+public struct RideLight: Codable, Hashable, Sendable {
+    /// What there is more of in each part of the ride, for a map of all of it.
+    public var overview: [WaySpan<Light>]
+    /// Every shadow, for a closer look and to add up.
+    public var spans: [WaySpan<Light>]
+    public var startTime: Date
+    public var text: String
+}

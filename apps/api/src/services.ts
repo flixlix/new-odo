@@ -5,6 +5,8 @@ import type { TitleAccess, TitleWriter } from './upstream/ai-gateway.ts';
 import { createBrouter } from './upstream/brouter.ts';
 import type { RouteEngineFor } from './upstream/brouter.ts';
 import type { Fetch } from './upstream/http.ts';
+import { createLand } from './upstream/land.ts';
+import type { LandFinder } from './upstream/land.ts';
 import { createOpenMeteo } from './upstream/open-meteo.ts';
 import type { WeatherSource } from './upstream/open-meteo.ts';
 import { createOverpass } from './upstream/overpass.ts';
@@ -21,17 +23,21 @@ import type { PhotoSource } from './upstream/wikimedia.ts';
 export type ServiceUrls = {
   readonly aiGateway: string;
   readonly brouter: string;
+  readonly houses: string;
   readonly openMeteo: string;
   readonly overpass: string;
   readonly photon: string;
   readonly rideWithGps: string;
   readonly terrain: string;
+  readonly trees: string;
   readonly wikimedia: string;
 };
 
 export const PUBLIC_SERVICES: ServiceUrls = {
   aiGateway: 'https://ai-gateway.vercel.sh',
   brouter: 'https://brouter.de',
+  // The map that the apps draw also knows where houses are, and how high some of them.
+  houses: 'https://tiles.openfreemap.org/planet',
   openMeteo: 'https://api.open-meteo.com',
   // Knows Europe only, but is open to apps, unlike overpass-api.de, which also turns away cloud servers.
   overpass: 'https://ovp.dresel.systems',
@@ -39,12 +45,16 @@ export const PUBLIC_SERVICES: ServiceUrls = {
   rideWithGps: 'https://ridewithgps.com',
   // https://registry.opendata.aws/terrain-tiles. Its copy in Frankfurt turns everyone away.
   terrain: 'https://s3.amazonaws.com/elevation-tiles-prod',
+  // The height of every tree, by Meta and WRI: https://registry.opendata.aws/dataforgood-fb-forestsv2
+  trees: 'https://dataforgood-fb-data.s3.amazonaws.com/forests/v2/global/dinov3_global_chm_v2_ml3/chm',
   wikimedia: 'https://commons.wikimedia.org',
 };
 
 export type Services = {
   readonly engineFor: RouteEngineFor;
   readonly weather: WeatherSource;
+  /** What can stand between a rider and the sun. */
+  readonly land: LandFinder;
   readonly map: Overpass;
   readonly places: Places;
   readonly photos: PhotoSource;
@@ -65,6 +75,7 @@ export const createServices = (
   now: () => number,
 ): Services => ({
   engineFor: createBrouter(urls.brouter, fetch),
+  land: createLand(urls, fetch, now),
   map: createOverpass(urls.overpass, fetch, now),
   photos: createWikimedia(urls.wikimedia, fetch, now),
   places: createPhoton(urls.photon, fetch),
