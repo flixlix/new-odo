@@ -1,25 +1,25 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useNavigate } from '@tanstack/react-router';
-import { useState } from 'react';
+import { useNavigate, useRouterState } from '@tanstack/react-router';
 import type { JSX } from 'react';
 
 import { Button, Field, Problem, TextButton } from '#web/components/controls.tsx';
 import { Landscape } from '#web/components/landscape.tsx';
 import { signIn, signUp } from '#web/lib/api.ts';
+import { textIn } from '#web/lib/form.ts';
 import { riderQuery } from '#web/lib/queries.ts';
 import { useTitle } from '#web/lib/use-title.ts';
 
-export const Welcome = (): JSX.Element => {
-  const [mode, setMode] = useState<'in' | 'up'>('up');
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+type Mode = 'in' | 'up';
+
+const Entrance = ({ mode }: { readonly mode: Mode }): JSX.Element => {
   useTitle(mode === 'up' ? 'Create your account' : 'Sign in');
   const client = useQueryClient();
   const navigate = useNavigate();
+  const typed = useRouterState({ select: ({ location }) => location.state.email });
   const enter = useMutation({
-    mutationFn: async () => {
-      await (mode === 'up' ? signUp({ email, name, password }) : signIn({ email, password }));
+    mutationFn: async (form: HTMLFormElement) => {
+      const credentials = { email: textIn(form, 'email'), password: textIn(form, 'password') };
+      await (mode === 'up' ? signUp({ ...credentials, name: textIn(form, 'name') }) : signIn(credentials));
       client.clear();
       return client.query(riderQuery);
     },
@@ -41,46 +41,32 @@ export const Welcome = (): JSX.Element => {
         className="mt-8 space-y-4 [@media(max-height:740px)]:mt-5 [@media(max-height:740px)]:space-y-3"
         onSubmit={(event) => {
           event.preventDefault();
-          enter.mutate();
+          enter.mutate(event.currentTarget);
         }}
       >
         {mode === 'up' ? (
-          <Field
-            label="Name"
-            name="name"
-            autoComplete="name"
-            required
-            maxLength={80}
-            value={name}
-            onChange={(event) => {
-              setName(event.currentTarget.value);
-            }}
-          />
+          <Field label="Name" id="name" name="name" autoComplete="name" required maxLength={80} />
         ) : null}
         <Field
           label="Email"
+          id="email"
           name="email"
           type="email"
-          autoComplete="email"
+          autoComplete={mode === 'up' ? 'email' : 'username'}
           autoCapitalize="none"
+          spellCheck={false}
+          defaultValue={typed}
           required
-          value={email}
-          onChange={(event) => {
-            setEmail(event.currentTarget.value);
-          }}
         />
         <Field
           label="Password"
+          id={mode === 'up' ? 'new-password' : 'current-password'}
           name="password"
           type="password"
           autoComplete={mode === 'up' ? 'new-password' : 'current-password'}
           minLength={8}
           placeholder={mode === 'up' ? 'At least 8 characters' : undefined}
           required
-          value={password}
-          onChange={(event) => {
-            setPassword(event.currentTarget.value);
-          }}
         />
         {enter.error === null ? null : <Problem>{enter.error.message}</Problem>}
         <Button type="submit" busy={enter.isPending}>
@@ -88,9 +74,11 @@ export const Welcome = (): JSX.Element => {
         </Button>
         <TextButton
           tone="primary"
-          onClick={() => {
-            setMode(mode === 'up' ? 'in' : 'up');
-            enter.reset();
+          onClick={({ currentTarget: { form } }) => {
+            void navigate({
+              state: form === null ? {} : { email: textIn(form, 'email') },
+              to: mode === 'up' ? '/sign-in' : '/welcome',
+            });
           }}
         >
           {mode === 'up' ? 'I already have an account' : 'I am new here'}
@@ -99,3 +87,10 @@ export const Welcome = (): JSX.Element => {
     </main>
   );
 };
+
+/*
+ * A page each, with fields of its own: a password manager that saw a field ask for a new password goes on
+ * treating it as one, even after it asks for the current password.
+ */
+export const Welcome = (): JSX.Element => <Entrance key="up" mode="up" />;
+export const SignIn = (): JSX.Element => <Entrance key="in" mode="in" />;
