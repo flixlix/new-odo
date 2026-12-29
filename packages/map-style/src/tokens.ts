@@ -15,26 +15,30 @@ export const colors = {
   recess: '#E9EDE8',
   danger: '#C93A32',
 
-  climbLight: '#FFDD9B',
-  climbMedium: '#FB9E1E',
-  climbHard: '#E2502B',
-  climbExtreme: '#9E1B3C',
+  /**
+   * The colours of a ride, on the map and in the graphs. Within each topic they differ in lightness as well as in hue,
+   * so that colour-blind riders can tell them apart, and each stands out from the white route and from its dark edge.
+   */
+  climbLight: '#FAC638',
+  climbMedium: '#F0801C',
+  climbHard: '#D23A2B',
+  climbExtreme: '#931F5A',
 
-  roadCycleway: '#34A853',
-  roadBackroad: '#E6B83E',
-  roadStreet: '#4B82B5',
-  roadCountry: '#E54B3E',
-  roadPath: '#8A7A5C',
+  roadCycleway: '#4DBD8B',
+  roadBackroad: '#F7C02F',
+  roadStreet: '#2A6BAE',
+  roadCountry: '#DB4A4A',
+  roadPath: '#7C4A2D',
 
-  terrainAsphalt: '#2B2B2B',
-  terrainGravel: '#C79A5B',
-  terrainCobblestones: '#8E9499',
-  terrainDirt: '#6F4E37',
-  terrainUnknown: '#D5DAD8',
+  terrainAsphalt: '#5C7288',
+  terrainGravel: '#D09A4A',
+  terrainCobblestones: '#AB9BD0',
+  terrainDirt: '#7E4322',
+  terrainUnknown: '#C4CCC8',
 
   tailwind: '#2B78B8',
   headwind: '#D9601A',
-  windNeutral: '#C9D3CF',
+  windNeutral: '#BCC7C2',
 
   warningSun: '#F28C28',
   warningConstruction: '#F2C230',
