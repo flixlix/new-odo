@@ -4,9 +4,8 @@ import { useNavigate } from '@tanstack/react-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { JSX } from 'react';
 
-import { Knob, Spinner, Steady } from '#web/components/controls.tsx';
-import { LENS_LABEL } from '#web/details/lens.ts';
-import type { Lens } from '#web/details/lens.ts';
+import { Spinner } from '#web/components/controls.tsx';
+import { LensSwitch } from '#web/details/lens-switch.tsx';
 import { RideCard } from '#web/details/ride-card.tsx';
 import { useFocus } from '#web/details/use-focus.ts';
 import type { Focus } from '#web/details/use-focus.ts';
@@ -198,34 +197,6 @@ const useKeys = (distance: number, { focus, playing, play, stop }: Ride): void =
     };
   }, [distance, focus, playing, play, stop]);
 };
-
-const LensSwitch = ({
-  lenses,
-  lens,
-  onLens,
-}: {
-  readonly lenses: readonly Lens[];
-  readonly lens: Lens | null;
-  readonly onLens: (lens: Lens) => void;
-}): JSX.Element => (
-  <fieldset className="segments shrink-0 bg-recess [--inset:0.125rem]">
-    <legend className="sr-only">Show on the map</legend>
-    <Knob at={lens === null ? -1 : lenses.indexOf(lens)} of={lenses.length} />
-    {lenses.map((value) => (
-      <button
-        key={value}
-        type="button"
-        aria-pressed={value === lens}
-        className="h-9 rounded-full px-4 text-[0.9375rem] text-muted transition-colors duration-150 hover:text-ink aria-pressed:font-bold aria-pressed:text-ink"
-        onClick={() => {
-          onLens(value);
-        }}
-      >
-        <Steady>{LENS_LABEL[value]}</Steady>
-      </button>
-    ))}
-  </fieldset>
-);
 
 /** The text on the left, and the map with the heights on all the rest. */
 const DeskLayout = (props: LayoutProps): JSX.Element => {

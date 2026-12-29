@@ -91,8 +91,8 @@ export const createFakeLand = (): Hono => {
       const { from = '0', to = '0' } = range?.groups ?? {};
       return context.body(trees.slice(Number(from), Number(to) + 1), 206);
     })
-    .get('/planet', (context) =>
-      context.json({ tiles: [`${new URL(context.req.url).origin}/planet/{z}/{x}/{y}.pbf`] }),
+    .get('/houses', (context) =>
+      context.json({ tiles: [`${new URL(context.req.url).origin}/houses/{z}/{x}/{y}.pbf`] }),
     )
-    .get('/planet/:zoom/:x/:file', (context) => context.body(houseTile()));
+    .get('/houses/:zoom/:x/:file', (context) => context.body(houseTile()));
 };

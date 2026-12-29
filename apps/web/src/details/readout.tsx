@@ -1,4 +1,4 @@
-import type { RideLight, Route, WindEffect } from '@odo/contract';
+import type { Route, WindEffect } from '@odo/contract';
 import { timeAt } from '@odo/engine';
 import type { ElevationSample } from '@odo/engine';
 import type { JSX } from 'react';
@@ -6,7 +6,7 @@ import type { JSX } from 'react';
 import { elevationAt, gradeAt, spanAt, windAt } from '#web/lib/along.ts';
 import { formatClock, formatMark, formatMetres, formatRange } from '#web/lib/format.ts';
 
-import { CLIMB_KEY, LIGHT_LABEL } from './lens.ts';
+import { CLIMB_KEY } from './lens.ts';
 import type { Lens, Topics } from './lens.ts';
 import { KIND_LABEL } from './look.ts';
 import type { Focus } from './use-focus.ts';
@@ -55,7 +55,6 @@ type ReadoutProps = {
   readonly route: Route;
   readonly samples: readonly ElevationSample[];
   readonly wind: readonly WindEffect[];
-  readonly light: RideLight | null;
   readonly topics: Topics;
   readonly startTime: string;
   readonly focus: Focus;
@@ -70,25 +69,30 @@ const AtCursor = ({
   route,
   samples,
   wind,
-  light,
+  topics,
   startTime,
   focus,
   preview,
   full,
   at,
-}: Omit<ReadoutProps, 'topics'> & { readonly at: number }): JSX.Element => {
+}: ReadoutProps & { readonly at: number }): JSX.Element => {
   const { distance, duration } = route;
   const time = timeAt({ distance, duration, start: Date.parse(startTime) }, at);
   const surface = KIND_LABEL[spanAt(route.terrain, at) ?? 'unknown'];
   const kind = spanAt(route.roads, at);
   const road = kind === undefined ? '' : KIND_LABEL[kind];
-  const sun = light === null ? undefined : spanAt(light.spans, at);
   const grade = Math.round(gradeAt(samples, at));
+  const kindOf = (lens: Lens): string => {
+    const here = spanAt(topics[lens].exact, at);
+    return topics[lens].entries.find((entry) => entry.kind === here)?.label ?? '';
+  };
   const value: Readonly<Record<Lens, string>> = {
     climbs: `${SIGN[Math.sign(grade)] ?? ''}${Math.abs(grade)}%`,
     roads: road,
-    shade: sun === undefined ? '' : LIGHT_LABEL[sun],
+    scenery: kindOf('scenery'),
+    shade: kindOf('shade'),
     surface,
+    traffic: kindOf('traffic'),
     wind: windText(windAt(wind, at)),
   };
   return (
@@ -104,7 +108,7 @@ const AtCursor = ({
               'surface',
               'roads',
               ...(wind.length > 0 ? ['wind' as const] : []),
-              ...(sun === undefined ? [] : ['shade' as const]),
+              ...(topics.shade.exact.length === 0 ? [] : ['shade' as const]),
             ] as const
           )
             .filter((lens) => preview || lens !== focus.lens)

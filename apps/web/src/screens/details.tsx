@@ -1,4 +1,6 @@
 import type { Conditions, RideLight, Route } from '@odo/contract';
+import type { Surroundings } from '@odo/engine';
+import { describeCalm, describeScenery } from '@odo/engine';
 import { useEffect, useEffectEvent, useMemo } from 'react';
 import type { JSX } from 'react';
 
@@ -22,6 +24,8 @@ type DetailsProps = {
   readonly onRetry: () => void;
   readonly focus: Focus;
   readonly reading: Reading;
+  /** What there is to see, and how much traffic. Only the editor knows. */
+  readonly around?: Surroundings;
   readonly className: string;
 };
 
@@ -34,6 +38,7 @@ export const Details = ({
   onRetry,
   focus,
   reading,
+  around,
   className,
 }: DetailsProps): JSX.Element => {
   const open = useEffectEvent(reading.onOpen);
@@ -41,7 +46,10 @@ export const Details = ({
     open();
   }, []);
   const forecast = conditions?.forecast ?? null;
-  const topics = useMemo(() => topicsOf(route, forecast?.windEffect ?? [], light), [route, forecast, light]);
+  const topics = useMemo(
+    () => topicsOf(route, forecast?.windEffect ?? [], around, light),
+    [route, forecast, around, light],
+  );
   const chosen: Focus = {
     ...focus,
     toggleKind: (lens, kind) => {
@@ -69,6 +77,22 @@ export const Details = ({
         focus={chosen}
       />
       <Composition lens="roads" text={route.texts.roads} entries={topics.roads.entries} focus={chosen} />
+      {around === undefined ? null : (
+        <>
+          <Composition
+            lens="traffic"
+            text={describeCalm(around)}
+            entries={topics.traffic.entries}
+            focus={chosen}
+          />
+          <Composition
+            lens="scenery"
+            text={describeScenery(around)}
+            entries={topics.scenery.entries}
+            focus={chosen}
+          />
+        </>
+      )}
       {forecast === null ? null : (
         <Composition lens="wind" text={forecast.windText} entries={topics.wind.entries} focus={chosen}>
           <WindHours hours={forecast.wind} />

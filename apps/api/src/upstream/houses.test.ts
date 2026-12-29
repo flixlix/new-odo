@@ -14,7 +14,7 @@ describe('the houses of the map', () => {
       service: 'Houses',
       timeout: 1000,
     });
-    const houses = await createHouses('http://land.test/planet', client, Date.now)(8602, 5705);
+    const houses = await createHouses('http://land.test/houses', client, Date.now)(8602, 5705);
     const middle = 1500 / 4096;
 
     expect(houses(middle, middle)).toBe(12);

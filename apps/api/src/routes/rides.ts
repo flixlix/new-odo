@@ -1,4 +1,4 @@
-import { GenerateInput, RerouteInput, RouteUpdate, SuggestInput } from '@odo/contract';
+import { DrawnInput, GenerateInput, RerouteInput, RouteUpdate, SuggestInput } from '@odo/contract';
 import { toGpx } from '@odo/engine';
 import { Hono } from 'hono';
 import type { Context } from 'hono';
@@ -9,6 +9,7 @@ import { createComputers } from '#api/computers.ts';
 import { conditionsFor } from '#api/conditions.ts';
 import { body, query } from '#api/context.ts';
 import type { Dependencies, SignedIn } from '#api/context.ts';
+import { storeDrawn } from '#api/drawn.ts';
 import { lightFor } from '#api/light.ts';
 import { createPlanner } from '#api/planner.ts';
 import { findProfile, findRider } from '#api/riders.ts';
@@ -43,6 +44,10 @@ export const rideRoutes = (dependencies: Dependencies): Hono<SignedIn> => {
       const look =
         input.profileId === null ? null : await findProfile(database, session.userId, input.profileId);
       const { route } = await planner.generate(session, input, look);
+      return context.json(route, 201);
+    })
+    .post('/drawn', body(DrawnInput), async (context) => {
+      const { route } = await storeDrawn(dependencies, context.var.session, context.req.valid('json'));
       return context.json(route, 201);
     })
     .get('/routes/:id', async (context) => {

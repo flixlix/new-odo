@@ -2,7 +2,16 @@ import type { Place, Rider, Route } from '@odo/contract';
 import { distanceBetween } from '@odo/engine';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { ChevronDown, ChevronLeft, Download, Ellipsis, Navigation, Pencil, Share } from 'lucide-react';
+import {
+  ChevronDown,
+  ChevronLeft,
+  Download,
+  Ellipsis,
+  Navigation,
+  Pencil,
+  Share,
+  Spline,
+} from 'lucide-react';
 import { useEffect, useId, useState } from 'react';
 import type { JSX } from 'react';
 import { z } from 'zod';
@@ -90,6 +99,11 @@ const Menu = ({
           </button>
         ) : null}
         {source.kind === 'own' && desk ? (
+          <Link className={ITEM} to="/draw/$id" params={{ id: route.id }}>
+            Edit on map <Spline className="size-5" aria-hidden />
+          </Link>
+        ) : null}
+        {source.kind === 'own' && desk ? (
           <Link className={ITEM} to="/ride/$id" params={{ id: route.id }}>
             Start navigation <Navigation className="size-5" aria-hidden />
           </Link>
@@ -113,7 +127,7 @@ const Menu = ({
   );
 };
 
-const TimeSheet = ({
+export const TimeSheet = ({
   open,
   startTime,
   onClose,

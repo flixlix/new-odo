@@ -108,6 +108,7 @@ export type NewRoute = {
   readonly name: string;
   readonly startTime: string;
   readonly suggestedFor: string | null;
+  readonly saved?: boolean;
   readonly body: RouteBody;
 };
 
@@ -148,6 +149,20 @@ export const updateRoute = async (
   }
   return only(await database.update(route).set(set).where(own(userId, id)).returning());
 };
+
+/** Puts another version of a drawn route in its place, so that a link to it keeps working. */
+export const redrawRoute = async (
+  database: Database,
+  id: string,
+  { body, name, startTime, userId }: Pick<NewRoute, 'body' | 'name' | 'startTime' | 'userId'>,
+): Promise<StoredRoute> =>
+  only(
+    await database
+      .update(route)
+      .set({ body, name, startTime: new Date(startTime) })
+      .where(own(userId, id))
+      .returning(),
+  );
 
 export const shareRoute = async (database: Database, userId: string, id: string): Promise<string> => {
   const { route: found } = await findRoute(database, userId, id);

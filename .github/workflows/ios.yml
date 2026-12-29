@@ -48,7 +48,7 @@ jobs:
         working-directory: apps/api
         env:
           BROUTER_URL: http://localhost:8788
-          HOUSES_URL: http://localhost:8788/planet
+          HOUSES_URL: http://localhost:8788/houses
           LOCAL_DATA: ${{ runner.temp }}/odo
           OPEN_METEO_URL: http://localhost:8788
           OVERPASS_URL: http://localhost:8788

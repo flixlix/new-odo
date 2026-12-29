@@ -1,4 +1,4 @@
-import type { Elevation, RideWishes, Stop, SurfacePreference } from '@odo/contract';
+import type { RideWishes, Stop } from '@odo/contract';
 import { useQuery } from '@tanstack/react-query';
 import { Coffee, GlassWater, Mountain, Waves } from 'lucide-react';
 import type { JSX } from 'react';
@@ -7,22 +7,9 @@ import { Compass } from '#web/components/compass.tsx';
 import { Chips, Segmented, Slider, Switch } from '#web/components/controls.tsx';
 import type { Option } from '#web/components/controls.tsx';
 import { formatDuration } from '#web/lib/format.ts';
-import { BIKES } from '#web/lib/options.ts';
+import { BIKES, ELEVATIONS, SURFACES } from '#web/lib/options.ts';
 import { riderQuery } from '#web/lib/queries.ts';
 import { averageSpeedOf } from '#web/lib/speed.ts';
-
-const ELEVATIONS: readonly Option<Elevation>[] = [
-  { label: 'Flat', value: 'flat' },
-  { label: 'Rolling', value: 'rolling' },
-  { label: 'Hilly', value: 'hilly' },
-  { label: 'Max', value: 'max' },
-];
-
-const SURFACES: readonly Option<SurfacePreference>[] = [
-  { label: 'Paved', value: 'paved' },
-  { label: 'Mixed', value: 'mixed' },
-  { label: 'Unpaved', value: 'unpaved' },
-];
 
 const STOPS: readonly Option<Stop>[] = [
   { label: 'No stop', value: 'none' },
