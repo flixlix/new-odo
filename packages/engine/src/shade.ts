@@ -135,7 +135,7 @@ const joined = (lights: readonly Light[], distance: number): LightSpan[] => {
   const spans: LightSpan[] = [];
   for (const [index, kind] of lights.entries()) {
     const last = spans.at(-1);
-    const to = (distance * (index + 1)) / lights.length;
+    const to = distance * ((index + 1) / lights.length);
     if (last?.kind === kind) {
       spans[spans.length - 1] = { ...last, to };
     } else {
