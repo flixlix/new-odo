@@ -3,6 +3,8 @@ import { destination, nearestOnTrack, pointAt, trackLength } from '@odo/engine';
 import type { RouteHazard, StopFinder } from '@odo/engine';
 import { z } from 'zod';
 
+import { UNNAMED } from '#api/stops/unnamed.ts';
+
 import { createClient } from './http.ts';
 import type { Fetch } from './http.ts';
 import { remember } from './remember.ts';
@@ -25,14 +27,6 @@ const FILTERS: Readonly<Record<Exclude<Stop, 'none'>, readonly string[]>> = {
   ],
   viewpoint: ['["tourism"="viewpoint"]', '["man_made"="tower"]["tower:type"="observation"]'],
   water: ['["amenity"="drinking_water"]'],
-};
-
-/** What to call a place nobody has named on the map. */
-const UNNAMED: Readonly<Record<Exclude<Stop, 'none'>, string>> = {
-  cafe: 'the Café',
-  swim: 'the Lake',
-  viewpoint: 'the Viewpoint',
-  water: 'the Fountain',
 };
 
 const positionOf = (element: z.infer<typeof Element>): LatLon | null => {
