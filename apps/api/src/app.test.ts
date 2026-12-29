@@ -271,6 +271,50 @@ describe('the API', { timeout: 30_000 }, () => {
     expect(gone.error.code).toBe('not_found');
   });
 
+  it('keeps a ride that was drawn by hand, and changes it in place', async () => {
+    const found = await suggest(false);
+    const drawn = {
+      junctions: [],
+      name: 'My own way',
+      points: Array.from({ length: 40 }, (_, index) => [9 + index * 0.002, 47.85, 420 + index]),
+      replaces: null,
+      runs: [
+        [0, 20],
+        [1, 19],
+      ],
+      startTime: RIDE,
+      tags: [
+        { highway: 'track', surface: 'gravel' },
+        { highway: 'cycleway', surface: 'asphalt' },
+      ],
+      waypoints: [
+        { at: 0, lat: 47.85, lon: 9 },
+        { at: 2990, label: 'Café Seeblick', lat: 47.85, lon: 9.04, stop: 'cafe' },
+        { at: 5830, lat: 47.85, lon: 9.078 },
+      ],
+      wishes: found.wishes,
+    };
+    const route = await send('POST', '/drawn', Route, drawn);
+
+    expect(route).toMatchObject({ name: 'My own way', saved: true });
+    expect(route.distance).toBeGreaterThan(5700);
+    expect(route.stops.map(({ label }) => label)).toStrictEqual(['Café Seeblick']);
+    expect(route.waypoints).toHaveLength(3);
+
+    const changed = await send('POST', '/drawn', Route, { ...drawn, name: 'Shorter', replaces: route.id });
+
+    expect(changed).toMatchObject({ id: route.id, name: 'Shorter' });
+
+    // A ride that odo found stays, and the changed one is kept beside it.
+    const beside = await send('POST', '/drawn', Route, { ...drawn, replaces: found.id });
+
+    expect(beside.id).not.toBe(found.id);
+
+    const damaged = await send('POST', '/drawn', ApiError, { ...drawn, runs: [[0, 5]] });
+
+    expect(damaged.error.code).toBe('invalid');
+  });
+
   it('keeps riders out of each other’s routes unless they share them', async () => {
     const route = await suggest(false);
     const other = await signUp(app, 'someone-else@example.com');

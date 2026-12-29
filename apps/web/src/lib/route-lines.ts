@@ -2,7 +2,7 @@ import type { TrackPoint } from '@odo/contract';
 import { sliceTrack } from '@odo/engine';
 import { colors } from '@odo/map-style';
 
-import type { MapLine } from '#web/components/map.tsx';
+import type { MapLine } from '#web/components/map-canvas.ts';
 
 import type { Stretch } from './along.ts';
 

@@ -50,7 +50,7 @@ const CAPACITY: Readonly<Record<RiderLevel, number>> = {
   intermediate: 85,
 };
 
-const terrainFactor = (terrain: Terrain, bike: Bike): number => {
+export const terrainFactor = (terrain: Terrain, bike: Bike): number => {
   const loose = bike === 'road' ? 0.62 : 0.84;
   switch (terrain) {
     case 'asphalt': {
@@ -80,7 +80,7 @@ export const flatSpeed = (rider: RiderModel): number =>
 /** Share of the time spent on climbs that remains after the faster ways down. */
 const CLIMB_COST = 0.45;
 
-const climbRate = (rider: RiderModel): number =>
+export const climbRate = (rider: RiderModel): number =>
   CLIMB_RATE[rider.level] * rider.pace * rider.calibration.speed * (rider.bike === 'ebike' ? 1.9 : 1);
 
 const climbHours = (rider: RiderModel, ascent: number): number => (ascent / climbRate(rider)) * CLIMB_COST;

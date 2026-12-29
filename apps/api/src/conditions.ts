@@ -1,14 +1,6 @@
 import type { Conditions } from '@odo/contract';
 import { hazard } from '@odo/db';
-import {
-  bounds,
-  buildForecast,
-  nearestOnTrack,
-  prepareFor,
-  riderModel,
-  sectionConditions,
-  warningsFor,
-} from '@odo/engine';
+import { bounds, describeConditions, nearestOnTrack, riderModel } from '@odo/engine';
 import type { RiderFacts, RouteHazard } from '@odo/engine';
 import { and, between, gt } from 'drizzle-orm';
 
@@ -65,20 +57,13 @@ export const conditionsFor = async (
     reportedAlong(dependencies, stored),
     orElse(services.map.findConstruction(route.id, route.track), []),
   ]);
-  const stations = weather?.stations ?? [];
-  // Without a forecast there is no time zone either, so take the one the sun would give.
-  const offset = weather?.offsetSeconds ?? Math.round(route.start.lon / 15) * 3600;
-  return {
-    forecast: buildForecast(route.track, stations, moving),
-    prepare: prepareFor(riderModel(rider, route.wishes.bike), stations, moving, route.ascent),
-    sections: route.sections.map((section) => sectionConditions(section, stations, moving, offset)),
+  return describeConditions({
+    hazards: [...reported, ...construction],
+    moving,
+    rider: riderModel(rider, route.wishes.bike),
+    route,
+    shade,
     startTime,
-    warnings: warningsFor({
-      hazards: [...reported, ...construction],
-      moving,
-      shade,
-      stations,
-      terrain: route.terrain,
-    }),
-  };
+    weather,
+  });
 };

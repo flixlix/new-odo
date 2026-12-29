@@ -1,14 +1,16 @@
 import type { Place, RideWishes, Rider, Route } from '@odo/contract';
-import { useNavigate } from '@tanstack/react-router';
-import { X } from 'lucide-react';
+import { Link, useNavigate } from '@tanstack/react-router';
+import { ChevronRight, Spline, X } from 'lucide-react';
 import { useRef, useState } from 'react';
 import type { JSX } from 'react';
 
 import { Button, Problem } from '#web/components/controls.tsx';
+import { Hint } from '#web/components/hint.tsx';
 import { Searching } from '#web/components/searching.tsx';
 import { WhenField } from '#web/components/when.tsx';
 import { toOffsetTime } from '#web/lib/format.ts';
 import { CUSTOM, useGenerate, useSearch } from '#web/lib/queries.ts';
+import { useDesk } from '#web/lib/use-media.ts';
 import { startingFrom, toLocalTime } from '#web/lib/when.ts';
 
 import { PlacePicker } from './place-picker.tsx';
@@ -42,6 +44,7 @@ export const CustomRide = ({ rider, start, route }: CustomRideProps): JSX.Elemen
   const steps = useSearch(CUSTOM);
   const search = useRef<AbortController>(null);
   const navigate = useNavigate();
+  const desk = useDesk();
   return (
     <form
       className="space-y-7"
@@ -68,6 +71,19 @@ export const CustomRide = ({ rider, start, route }: CustomRideProps): JSX.Elemen
         }
       }}
     >
+      {desk && route === undefined ? (
+        <Link
+          to="/draw"
+          className="press card flex min-h-14 items-center gap-3.5 rounded-[1.25rem]! px-4 py-2.5 leading-tight hover:bg-tint/50"
+        >
+          <Spline className="size-5.5 shrink-0 text-primary" aria-hidden />
+          <span className="min-w-0 flex-1">
+            <span className="block font-bold">Draw it yourself</span>
+            <span className="mt-0.5 block text-[0.875rem] text-muted">Point by point, on a large map</span>
+          </span>
+          <ChevronRight className="size-5 text-muted" aria-hidden />
+        </Link>
+      ) : null}
       <div>
         <h3 className="mb-2.5 text-[0.9375rem] font-bold">Start</h3>
         <PlacePicker place={from} hereLabel="Current location" onPick={setFrom} />
@@ -81,17 +97,19 @@ export const CustomRide = ({ rider, start, route }: CustomRideProps): JSX.Elemen
           <div className="card searching relative flex pt-4">
             <Searching wishes={generate.variables.input.wishes} color="#088559" steps={steps} />
             {/* Far from the button that was here, which a rider may press twice. */}
-            <button
-              type="button"
-              aria-label="Stop looking"
-              className="press absolute top-2 right-2 grid size-11 place-items-center rounded-full text-muted hover:bg-canvas hover:text-ink"
-              onClick={() => {
-                search.current?.abort();
-                generate.reset();
-              }}
-            >
-              <X className="size-5" aria-hidden />
-            </button>
+            <Hint text="Stop looking">
+              <button
+                type="button"
+                aria-label="Stop looking"
+                className="press absolute top-2 right-2 grid size-11 place-items-center rounded-full text-muted hover:bg-canvas hover:text-ink"
+                onClick={() => {
+                  search.current?.abort();
+                  generate.reset();
+                }}
+              >
+                <X className="size-5" aria-hidden />
+              </button>
+            </Hint>
           </div>
         ) : (
           <Button type="submit" disabled={from === null}>

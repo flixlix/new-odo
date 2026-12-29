@@ -1,5 +1,12 @@
 import { Conditions, Photo, Rider, Route, RouteProfile, RouteSummary } from '@odo/contract';
-import type { GenerateInput, LatLon, RouteProfileInput, RouteUpdate, SearchStep } from '@odo/contract';
+import type {
+  DrawnInput,
+  GenerateInput,
+  LatLon,
+  RouteProfileInput,
+  RouteUpdate,
+  SearchStep,
+} from '@odo/contract';
 import {
   QueryClient,
   queryOptions,
@@ -198,6 +205,19 @@ export const useGenerate = (): UseMutationResult<Route, Error, Generate> => {
     mutationFn: async ({ input, signal }) => searchFor(CUSTOM, '/routes', input, signal),
     onSuccess: (route) => {
       rememberRoute(client, route);
+    },
+  });
+};
+
+/** Keeps a route that was drawn in the editor. */
+export const useSaveDrawn = (): UseMutationResult<Route, Error, DrawnInput> => {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (input) => request('POST', '/drawn', Route, input),
+    onSuccess: async (route) => {
+      rememberRoute(client, route);
+      client.removeQueries({ queryKey: ['conditions', 'own', route.id] });
+      await client.invalidateQueries({ queryKey: ['saved'] });
     },
   });
 };

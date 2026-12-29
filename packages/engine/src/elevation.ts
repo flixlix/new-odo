@@ -106,6 +106,35 @@ const trim = (samples: readonly ElevationSample[], range: Range): Range => {
   return { from, to };
 };
 
+/** The part of a long, gentle rise that is a real climb: what gains the most over a grade of 3 %. */
+const steepCore = (samples: readonly ElevationSample[], range: Range): Range => {
+  let best = { ...range, to: range.from };
+  let most = 0;
+  let { from } = range;
+  let gain = 0;
+  for (let index = range.from; index < range.to; index += 1) {
+    const [a, b] = [samples[index], samples[index + 1]];
+    gain += a === undefined || b === undefined ? 0 : b.elevation - a.elevation - (b.at - a.at) * 0.03;
+    if (gain <= 0) {
+      gain = 0;
+      from = index + 1;
+    } else if (gain > most) {
+      most = gain;
+      best = { from, to: index + 1 };
+    }
+  }
+  return best;
+};
+
+const averageOf = (samples: readonly ElevationSample[], { from, to }: Range): number => {
+  const [a, b] = [samples[from], samples[to]];
+  return a === undefined || b === undefined || b.at <= a.at
+    ? 0
+    : ((b.elevation - a.elevation) / (b.at - a.at)) * 100;
+};
+
+const GENTLE = 2.5;
+
 const climbDifficulty = (ascent: number, averageGrade: number): Difficulty => {
   // Length times steepness, the idea behind most climb categories.
   const score = ascent * averageGrade;
@@ -145,7 +174,8 @@ const piecesOf = (samples: readonly ElevationSample[]): Climb['pieces'] => {
 
 export const findClimbs = (samples: readonly ElevationSample[]): Climb[] =>
   findRises(samples).flatMap((rise) => {
-    const range = trim(samples, rise);
+    const whole = trim(samples, rise);
+    const range = averageOf(samples, whole) < GENTLE ? steepCore(samples, whole) : whole;
     const part = samples.slice(range.from, range.to + 1);
     const [first] = part;
     const last = part.at(-1);
@@ -155,7 +185,7 @@ export const findClimbs = (samples: readonly ElevationSample[]): Climb[] =>
     const length = last.at - first.at;
     const ascent = last.elevation - first.elevation;
     const averageGrade = length > 0 ? (ascent / length) * 100 : 0;
-    if (ascent < 15 || averageGrade < 2.5) {
+    if (ascent < 15 || averageGrade < GENTLE) {
       return [];
     }
     const pieces = piecesOf(part);
