@@ -5,6 +5,7 @@ import process from 'node:process';
 
 import { connect } from '@odo/db';
 import type { Database } from '@odo/db';
+import { getVercelOidcToken } from '@vercel/oidc';
 import type { Hono } from 'hono';
 import { z } from 'zod';
 
@@ -12,6 +13,7 @@ import { createApp } from './app.ts';
 import { createAuth } from './auth.ts';
 import type { Dependencies } from './context.ts';
 import { PUBLIC_SERVICES, createServices } from './services.ts';
+import type { TitleAccess } from './upstream/ai-gateway.ts';
 import type { RideWithGpsAccess } from './upstream/ride-with-gps.ts';
 
 const optional = z
@@ -20,6 +22,8 @@ const optional = z
   .transform((value) => (value === undefined || value === '' ? null : value));
 
 const Environment = z.object({
+  AI_GATEWAY_API_KEY: optional,
+  AI_GATEWAY_URL: z.url().default(PUBLIC_SERVICES.aiGateway),
   BETTER_AUTH_SECRET: optional,
   BETTER_AUTH_URL: optional,
   BROUTER_URL: z.url().default(PUBLIC_SERVICES.brouter),
@@ -32,6 +36,8 @@ const Environment = z.object({
   RIDE_WITH_GPS_CLIENT_SECRET: optional,
   RIDE_WITH_GPS_URL: z.url().default(PUBLIC_SERVICES.rideWithGps),
   TERRAIN_URL: z.url().default(PUBLIC_SERVICES.terrain),
+  /** Cheap, quick, and one of the models that Vercel's free credit covers. */
+  TITLE_MODEL: z.string().min(1).default('google/gemini-2.5-flash-lite'),
   WIKIMEDIA_URL: z.url().default(PUBLIC_SERVICES.wikimedia),
 });
 type Environment = z.infer<typeof Environment>;
@@ -74,6 +80,14 @@ const rideWithGpsAccess = ({
 }: Environment): RideWithGpsAccess | null =>
   clientId === null || clientSecret === null ? null : { clientId, clientSecret };
 
+/** On Vercel a deployment proves who it is, so only other places need a key. */
+const titleAccess = ({ AI_GATEWAY_API_KEY: key, TITLE_MODEL: model }: Environment): TitleAccess | null => {
+  if (key !== null) {
+    return { model, token: async () => key };
+  }
+  return process.env['VERCEL'] === undefined ? null : { model, token: async () => getVercelOidcToken() };
+};
+
 export const appFromEnvironment = async (later: Dependencies['later']): Promise<Hono> => {
   const environment = Environment.parse(process.env);
   const { database, secret } = await storage(environment);
@@ -90,6 +104,7 @@ export const appFromEnvironment = async (later: Dependencies['later']): Promise<
     secret,
     services: createServices(
       {
+        aiGateway: environment.AI_GATEWAY_URL,
         brouter: environment.BROUTER_URL,
         openMeteo: environment.OPEN_METEO_URL,
         overpass: environment.OVERPASS_URL,
@@ -98,7 +113,7 @@ export const appFromEnvironment = async (later: Dependencies['later']): Promise<
         terrain: environment.TERRAIN_URL,
         wikimedia: environment.WIKIMEDIA_URL,
       },
-      rideWithGpsAccess(environment),
+      { rideWithGps: rideWithGpsAccess(environment), titles: titleAccess(environment) },
       fetch,
       now,
     ),

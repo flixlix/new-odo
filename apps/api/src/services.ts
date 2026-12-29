@@ -1,5 +1,7 @@
 import type { TerrainFinder } from '@odo/engine';
 
+import { createTitleWriter } from './upstream/ai-gateway.ts';
+import type { TitleAccess, TitleWriter } from './upstream/ai-gateway.ts';
 import { createBrouter } from './upstream/brouter.ts';
 import type { RouteEngineFor } from './upstream/brouter.ts';
 import type { Fetch } from './upstream/http.ts';
@@ -17,6 +19,7 @@ import type { PhotoSource } from './upstream/wikimedia.ts';
 
 /** Where the open map, routing and weather services live. All of them can be self-hosted. */
 export type ServiceUrls = {
+  readonly aiGateway: string;
   readonly brouter: string;
   readonly openMeteo: string;
   readonly overpass: string;
@@ -27,6 +30,7 @@ export type ServiceUrls = {
 };
 
 export const PUBLIC_SERVICES: ServiceUrls = {
+  aiGateway: 'https://ai-gateway.vercel.sh',
   brouter: 'https://brouter.de',
   openMeteo: 'https://api.open-meteo.com',
   // Knows Europe only, but is open to apps, unlike overpass-api.de, which also turns away cloud servers.
@@ -47,11 +51,16 @@ export type Services = {
   /** The way to bike computers, or `null` without access to it. */
   readonly rideWithGps: RideWithGps | null;
   readonly terrain: TerrainFinder;
+  /** Writes titles, or `null` without access to a model. */
+  readonly titles: TitleWriter | null;
 };
+
+/** What the services that know odo ask for. Without it they are left out. */
+export type Access = { readonly rideWithGps: RideWithGpsAccess | null; readonly titles: TitleAccess | null };
 
 export const createServices = (
   urls: ServiceUrls,
-  access: RideWithGpsAccess | null,
+  access: Access,
   fetch: Fetch,
   now: () => number,
 ): Services => ({
@@ -59,7 +68,9 @@ export const createServices = (
   map: createOverpass(urls.overpass, fetch, now),
   photos: createWikimedia(urls.wikimedia, fetch, now),
   places: createPhoton(urls.photon, fetch),
-  rideWithGps: access === null ? null : createRideWithGps(urls.rideWithGps, access, fetch),
+  rideWithGps:
+    access.rideWithGps === null ? null : createRideWithGps(urls.rideWithGps, access.rideWithGps, fetch),
   terrain: createTerrain(urls.terrain, fetch, now),
+  titles: access.titles === null ? null : createTitleWriter(urls.aiGateway, access.titles, fetch),
   weather: createOpenMeteo(urls.openMeteo, fetch, now),
 });
