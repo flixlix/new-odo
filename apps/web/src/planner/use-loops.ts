@@ -58,7 +58,7 @@ export const useLoops = (): UseMutationResult<LoopAnswer, Error, LoopWish> => {
           wishes,
         },
         {
-          findLines: async (places) => findLines(places, costing),
+          findLines: async (places) => findLines(places, { ...costing, use_ferry: 0 }),
           findWays: async ({ points }) => {
             const { lights, ways } = await findWays(points, true);
             return { lights, ways: await withLand(points, ways) };

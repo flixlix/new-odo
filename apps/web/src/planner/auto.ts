@@ -10,6 +10,7 @@ import {
   meritsOf,
   nearestOnTrack,
   outlookFor,
+  overlapShare,
   pointAt,
   random,
   removeSpurs,
@@ -143,7 +144,7 @@ const windCost = (outlook: RideOutlook | null, tastes: readonly Taste[]): number
 const DRAFTS = 120;
 /** So many shapes are tried on the road, and what the best of them are like is looked up. */
 const ROUTED = 5;
-const COMPARED = 4;
+const COMPARED = 5;
 const SHOWN = 3;
 /** Degrees between two shapes that set off to the same side. */
 const APART = 45;
@@ -343,6 +344,9 @@ const PLENTY = {
 /** How much each wish counts next to the length of the ride, and next to nature and quiet roads that all want. */
 const WEIGHT = { asked: 3, place: 4.5, unasked: { quiet: 0.7, scenery: 0.7 } } as const;
 
+/** How much the same road out and back counts, on top of what any ride loses for it. */
+const TWICE = 6;
+
 const costOf = (line: Line, known: LegWays, outlook: RideOutlook | null, ask: LoopAsk): number => {
   const merits = meritsOf(line, known.lights.length);
   const wanted = ask.tastes.reduce(
@@ -364,7 +368,8 @@ const costOf = (line: Line, known: LegWays, outlook: RideOutlook | null, ask: Lo
     gravel +
     always +
     windCost(outlook, ask.tastes) +
-    (line.ways.some(isFerry) ? 5 : 0)
+    overlapShare(line.track) * TWICE +
+    (line.ways.some(isFerry) ? 12 : 0)
   );
 };
 

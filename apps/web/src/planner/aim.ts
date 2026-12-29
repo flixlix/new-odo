@@ -30,7 +30,9 @@ export const landCost = async (
   const share = (kind: keyof Seen): number => seen.filter((land) => land[kind]).length / LOOKS;
   const [shore, forest] = [share('shore'), share('forest')];
   const asked = (taste: Taste, much: number): number => (tastes.includes(taste) ? much : 0);
+  // Over a lake there is only a ferry, or a long way around.
   return (
+    share('lake') * 12 +
     share('town') * (0.8 + asked('quiet', 0.6) + asked('flow', 1.2)) -
     shore * (0.5 + asked('water', 15) + asked('scenery', 1.6)) -
     forest * (0.3 + asked('shade', 12) + asked('scenery', 1))
