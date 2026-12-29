@@ -59,6 +59,9 @@ jobs:
           curl --retry 30 --retry-delay 1 --retry-all-errors -fsS http://localhost:8787/api/health
       - name: Walk through the app
         working-directory: apps/ios
+        env:
+          # Reaches the test without the prefix.
+          TEST_RUNNER_ODO_PLACES: http://localhost:8788
         run: |
           device=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
           xcrun simctl boot "$device"

@@ -9,6 +9,8 @@ nonisolated final class RideFlowTests: XCTestCase {
     @MainActor func testFromSignUpToFeedback() {
         continueAfterFailure = false
         app.launchArguments = ["-OdoSignedOut", "YES"]
+        // Without a stand-in, the public place search has to answer.
+        if let places = ProcessInfo.processInfo.environment["ODO_PLACES"] { app.launchArguments += ["-OdoPlaces", places] }
         app.resetAuthorizationStatus(for: .location)
         app.launch()
         signUp()
@@ -71,11 +73,11 @@ nonisolated final class RideFlowTests: XCTestCase {
         shoot("04-searching")
     }
 
-    /// The results have to show above the keyboard. The search service is the public one.
+    /// The results have to show above the keyboard.
     func searchPlace() {
         type("Stockach", into: app.textFields["Search for a place or address"])
         let result = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Stockach'")).firstMatch
-        XCTAssert(result.waitForExistence(timeout: 15))
+        XCTAssert(result.waitForExistence(timeout: 30))
         wait(1)
         shoot("03-places")
         XCTAssert(result.isHittable)
