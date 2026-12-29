@@ -68,7 +68,10 @@ jobs:
             -destination "id=$device" -resultBundlePath "$RUNNER_TEMP/walk.xcresult" CODE_SIGNING_ALLOWED=NO -quiet
       - name: Say what failed
         if: failure()
-        run: xcrun xcresulttool get test-results summary --path "$RUNNER_TEMP/walk.xcresult"
+        # The summary leaves out the line of the test, which the list of tests has.
+        run: |
+          xcrun xcresulttool get test-results summary --path "$RUNNER_TEMP/walk.xcresult"
+          xcrun xcresulttool get test-results tests --path "$RUNNER_TEMP/walk.xcresult"
       - name: Collect the screenshots
         if: always()
         run: xcrun xcresulttool export attachments --path "$RUNNER_TEMP/walk.xcresult" --output-path "$RUNNER_TEMP/walk"
