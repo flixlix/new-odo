@@ -19,8 +19,15 @@
     {
       "idx": 2,
       "version": "7",
-      "when": 1798558994910,
-      "tag": "0002_stops",
+      "when": 1798559306283,
+      "tag": "0002_bike_computer",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798560092720,
+      "tag": "0003_stops",
       "breakpoints": true
     }
   ]

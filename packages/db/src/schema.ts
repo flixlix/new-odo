@@ -219,3 +219,24 @@ export const stop = pgTable(
   },
   (table) => [index('stop_place_idx').on(table.kind, table.lat, table.lon)],
 );
+
+/** The Ride with GPS account through which rides reach the bike computer of a rider. */
+export const computer = pgTable('computer', {
+  userId: text('user_id')
+    .primaryKey()
+    .references(() => user.id, { onDelete: 'cascade' }),
+  /** Encrypted, because it opens an account that is not odo's. */
+  token: text().notNull(),
+  automatic: boolean().notNull().default(true),
+  createdAt,
+});
+
+export const delivery = pgTable('delivery', {
+  routeId: uuid('route_id')
+    .primaryKey()
+    .references(() => route.id, { onDelete: 'cascade' }),
+  state: text().$type<'failed' | 'sending' | 'sent'>().notNull(),
+  /** What Ride with GPS calls the route, once it has it. */
+  remoteId: integer('remote_id'),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
+});

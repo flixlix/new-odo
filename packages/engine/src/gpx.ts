@@ -1,6 +1,6 @@
 import type { StopPoint, TrackPoint } from '@odo/contract';
 
-const escapeXml = (text: string): string =>
+export const escapeXml = (text: string): string =>
   text
     .replaceAll('&', '&amp;')
     .replaceAll('<', '&lt;')

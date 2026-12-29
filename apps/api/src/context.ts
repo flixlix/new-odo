@@ -14,6 +14,10 @@ export type Dependencies = {
   readonly database: Database;
   readonly services: Services;
   readonly now: () => number;
+  /** Finishes a task after the answer went out, and keeps the server awake for it. */
+  readonly later: (task: Promise<void>) => void;
+  /** Locks up what must not be readable in the database. */
+  readonly secret: string;
 };
 
 export type SignedIn = { Variables: { session: Session } };

@@ -9,6 +9,7 @@
     "build": "vp run -r build",
     "build:vercel": "vp run -r build && node scripts/vercel-output.ts",
     "setup:vercel": "bash scripts/setup-vercel.sh",
+    "setup:garmin": "bash scripts/setup-garmin.sh",
     "check": "vp check",
     "fix": "vp check --fix",
     "test": "vp test --run",
