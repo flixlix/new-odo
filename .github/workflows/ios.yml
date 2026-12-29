@@ -69,6 +69,11 @@ jobs:
           xcrun simctl boot "$device"
           xcrun simctl bootstatus "$device"
           xcrun simctl location "$device" set 47.8528,9.0116
+          # A phone that has just started may not draw anything for minutes, and then the first picture of the walk fails.
+          for _ in $(seq 20); do
+            perl -e 'alarm 30; exec @ARGV' xcrun simctl io "$device" screenshot "$RUNNER_TEMP/started.png" && break
+            sleep 5
+          done
           xcodebuild test -project Odo.xcodeproj -scheme Odo -only-testing:OdoUITests \
             -destination "id=$device" -resultBundlePath "$RUNNER_TEMP/walk.xcresult" CODE_SIGNING_ALLOWED=NO -quiet
       - name: Say what failed
